@@ -133,7 +133,12 @@ export async function createWithdrawal(nimiqAddress: string, body: QuoteBody): P
     BigInt(swap.target_amount) < BigInt(r.receiveUnits) && "amount",
   ].filter(Boolean);
   if (problems.length) {
-    reportProblem("swap_mismatch", "lendaswap swap does not match the request; not paying it", { id, swapId: swap.id, problems }, { subject: id });
+    reportProblem(
+      "swap_mismatch",
+      "lendaswap swap does not match the request; not paying it",
+      { id, swapId: swap.id, problems },
+      { subject: id },
+    );
     throw Errors.upstream("lendaswap", "The swap provider answered with a different swap. Nothing was paid; try again.");
   }
   // The quote check above covers the rate; this covers the invoice the user really pays, which the
@@ -310,7 +315,12 @@ export async function advance(w: Withdrawal): Promise<Withdrawal> {
         "The provider couldn't complete the swap and cancelled the held payment. Nimiq Pay returns your money; this can take a few minutes.",
       );
     default:
-      reportProblem("withdrawal_needs_human", "withdrawal needs a human", { id: w.id, swapId: swap.id, providerStatus: status }, { subject: w.id });
+      reportProblem(
+        "withdrawal_needs_human",
+        "withdrawal needs a human",
+        { id: w.id, swapId: swap.id, providerStatus: status },
+        { subject: w.id },
+      );
       return setStatus(w, "failed", {}, `The provider reported "${status}". We're looking into it; keep your swap ID ${swap.id}.`);
   }
 }

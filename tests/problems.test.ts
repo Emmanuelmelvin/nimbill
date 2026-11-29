@@ -11,11 +11,13 @@ import { memoryDb } from "./memory-db.ts";
 // No real Sentry: bun loads .env.local, which may hold a DSN.
 delete process.env.NEXT_PUBLIC_SENTRY_DSN;
 
-type Call = { kind: "message" | "exception"; subject: unknown; ctx: Record<string, any> };
+// What reportProblem passes to Sentry alongside the error.
+type Ctx = { level?: string; tags?: Record<string, string>; fingerprint?: string[]; extra: Record<string, unknown> };
+type Call = { kind: "message" | "exception"; subject: unknown; ctx: Ctx };
 const calls: Call[] = [];
 mock.module("@sentry/nextjs", () => ({
-  captureMessage: (message: string, ctx: Record<string, any>) => calls.push({ kind: "message", subject: message, ctx }),
-  captureException: (error: unknown, ctx: Record<string, any>) => calls.push({ kind: "exception", subject: error, ctx }),
+  captureMessage: (message: string, ctx: Ctx) => calls.push({ kind: "message", subject: message, ctx }),
+  captureException: (error: unknown, ctx: Ctx) => calls.push({ kind: "exception", subject: error, ctx }),
   metrics: { count: () => {}, gauge: () => {}, distribution: () => {} },
 }));
 beforeEach(() => void (calls.length = 0));
@@ -89,13 +91,10 @@ test("the stuck-withdrawal job reports each stuck withdrawal once, and skips rec
     ]);
 
   assert.equal(await reportStuckWithdrawals(), 2);
-  assert.deepEqual(
-    calls.map((c) => c.ctx.fingerprint).sort(),
-    [
-      ["withdrawal_stuck", "wd_stuck1"],
-      ["withdrawal_stuck", "wd_stuck2"],
-    ],
-  );
+  assert.deepEqual(calls.map((c) => c.ctx.fingerprint).sort(), [
+    ["withdrawal_stuck", "wd_stuck1"],
+    ["withdrawal_stuck", "wd_stuck2"],
+  ]);
   for (const c of calls) assert.deepEqual(c.ctx.tags, { problem: "withdrawal_stuck", area: "money" });
 });
 

@@ -150,7 +150,12 @@ export async function advancePayin(p: Payin, now = Date.now()): Promise<Payin> {
   if (status === "awaiting_deposit" && lateEnough) status = "expired";
   if (status === "refunded") patch.refundedAmount = details.refundedAmount ?? null;
   if (status === "failed")
-    reportProblem("payin_failed", "payin failed at 1Click", { payin: p.id, invoice: p.invoiceId, correlationId: p.correlationId }, { subject: p.id });
+    reportProblem(
+      "payin_failed",
+      "payin failed at 1Click",
+      { payin: p.id, invoice: p.invoiceId, correlationId: p.correlationId },
+      { subject: p.id },
+    );
 
   if (st.status === "SUCCESS" && patch.payoutTxHash) {
     const [inv, q] = await Promise.all([getInvoice(p.invoiceId), getQuoteById(p.quoteId)]);
