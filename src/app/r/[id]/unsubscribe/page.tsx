@@ -19,6 +19,7 @@ type UnsubscribeInfo = {
 };
 
 const INTERVAL_TEXT: Record<RecurringInterval, string> = {
+  once: "scheduled",
   weekly: "weekly",
   biweekly: "bi-weekly",
   monthly: "monthly",

@@ -142,7 +142,8 @@ export const MCP_TOOLS = [
   },
   {
     name: "create_invoice",
-    description: "Create a new invoice as the agent merchant so a client or another agent can pay you.",
+    description:
+      "Create a new invoice as the agent merchant so a client or another agent can pay you. Add sendOn to send it on a later day, and repeatEvery to send a new copy on a schedule (both need clientEmail: NimBill emails each invoice there).",
     inputSchema: {
       type: "object",
       properties: {
@@ -161,15 +162,53 @@ export const MCP_TOOLS = [
             required: ["description", "quantity", "unitPrice"],
           },
         },
-        dueDate: { type: "string", description: "Optional due date (YYYY-MM-DD)." },
+        dueDate: { type: "string", description: "Optional due date (YYYY-MM-DD). Not used with repeatEvery: use paymentTermsDays." },
         note: { type: "string", description: "Optional note on the invoice." },
+        clientEmail: {
+          type: "string",
+          description: "Client's email. Required with sendOn or repeatEvery: NimBill emails the invoice there. Never shown to the client.",
+        },
+        sendOn: {
+          type: "string",
+          description:
+            "Optional day (YYYY-MM-DD, UTC) to send the invoice, up to a year ahead. Nothing is created before then. With repeatEvery, the day of the first invoice. Omit or use today to send now.",
+        },
+        repeatEvery: {
+          type: "string",
+          enum: ["weekly", "biweekly", "monthly", "quarterly", "yearly"],
+          description: "Optional: send a new copy of this invoice on this schedule until it is cancelled. The client can unsubscribe.",
+        },
+        paymentTermsDays: {
+          type: "integer",
+          description: "With repeatEvery: days after each invoice is sent that it is due (0-365, default 7).",
+        },
       },
       required: ["clientName", "currency", "items"],
     },
   },
   {
+    name: "manage_schedule",
+    description:
+      "Manage an invoice scheduled for later or a recurring schedule (ids start with rec_, from create_invoice or list_invoices): send it now, change its date, pause or resume a recurring one, or cancel it.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        scheduleId: { type: "string", description: "The schedule id (rec_…)." },
+        action: {
+          type: "string",
+          enum: ["send_now", "change_date", "pause", "resume", "cancel"],
+          description:
+            "send_now: create and email the invoice today (for a recurring schedule, the next one early). change_date: move the send date (needs sendOn). pause / resume: recurring schedules only. cancel: nothing more is sent; invoices already sent stay as they are.",
+        },
+        sendOn: { type: "string", description: "With change_date: the new day (YYYY-MM-DD, UTC), after today." },
+      },
+      required: ["scheduleId", "action"],
+    },
+  },
+  {
     name: "list_invoices",
-    description: "List the invoices created by the agent's NimBill account.",
+    description:
+      "List the invoices created by the agent's NimBill account, plus invoices scheduled for later (scheduled) and recurring schedules (recurring).",
     inputSchema: {
       type: "object",
       properties: {},
@@ -273,6 +312,7 @@ const ANNOTATIONS = {
   get_invoice: READ,
   pay_invoice: SPEND,
   create_invoice: WRITE,
+  manage_schedule: WRITE,
   list_invoices: READ,
   send_to_tag: SPEND,
   write_cheque: SPEND,
@@ -466,13 +506,39 @@ export async function executeTool(name, args = {}, client) {
         auth: true,
         body: {
           clientName: args.clientName,
+          clientEmail: args.clientEmail,
           currency: args.currency,
           items: args.items,
-          dueDate: args.dueDate,
+          dueDate: args.repeatEvery ? undefined : args.dueDate,
           note: args.note,
+          sendOn: args.sendOn,
+          recurring: args.repeatEvery ? { interval: args.repeatEvery, dueDays: args.paymentTermsDays ?? 7 } : undefined,
         },
       });
-      return { invoice: res.invoice, url: `${baseUrl}/i/${res.invoice.id}` };
+      const schedule = res.scheduled ?? res.recurring ?? null;
+      const out = { invoice: res.invoice, url: res.invoice ? `${baseUrl}/i/${res.invoice.id}` : null };
+      if (res.scheduled)
+        return {
+          ...out,
+          scheduled: res.scheduled,
+          note: `Nothing is sent yet. NimBill creates the invoice and emails it on ${schedule.nextRunDate}.`,
+        };
+      if (res.recurring) return { ...out, recurring: res.recurring, nextInvoiceOn: res.recurring.nextRunDate };
+      return out;
+    }
+
+    case "manage_schedule": {
+      const id = String(args.scheduleId).trim();
+      if (!/^rec_[a-z0-9]{6,20}$/i.test(id)) throw toolError("INVALID_ARGUMENTS", `"${id}" is not a schedule id (rec_…).`);
+      const action = { send_now: "issue_now", change_date: "reschedule", pause: "pause", resume: "resume", cancel: "cancel" }[args.action];
+      if (!action) throw toolError("INVALID_ARGUMENTS", "action must be one of send_now, change_date, pause, resume, cancel.");
+      if (action === "reschedule" && !args.sendOn) throw toolError("INVALID_ARGUMENTS", "change_date needs sendOn (YYYY-MM-DD).");
+      const res = await client.request(`/api/recurring/${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        auth: true,
+        body: action === "reschedule" ? { action, sendOn: args.sendOn } : { action },
+      });
+      return { schedule: res.recurring, invoice: res.invoice, url: res.invoice ? `${baseUrl}/i/${res.invoice.id}` : null };
     }
 
     case "list_invoices":

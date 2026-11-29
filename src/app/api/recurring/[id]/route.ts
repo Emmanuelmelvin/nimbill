@@ -8,8 +8,13 @@ import { RecurringPatchBody } from "@/lib/schemas";
 export const PATCH = handle(async (req: NextRequest, ctx: RouteContext<"/api/recurring/[id]">) => {
   const { id } = await ctx.params;
   const address = await requireSessionAddress();
-  const { action } = RecurringPatchBody.parse(await req.json());
-  const { recurring, invoice } = await updateRecurringSchedule(id, address, action);
+  const body = RecurringPatchBody.parse(await req.json());
+  const { recurring, invoice } = await updateRecurringSchedule(
+    id,
+    address,
+    body.action,
+    body.action === "reschedule" ? body.sendOn : undefined,
+  );
   return json({
     recurring: publicRecurringInvoice(recurring),
     invoice: invoice ? publicInvoice(invoice) : null,

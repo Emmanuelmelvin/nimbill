@@ -329,7 +329,8 @@ ok(
 const toolsRes = await rpc("tools/list");
 const toolNames = (toolsRes.result?.tools || []).map((t) => t.name);
 ok(
-  toolNames.length === 15 &&
+  toolNames.length === 16 &&
+    toolNames.includes("manage_schedule") &&
     toolNames.includes("wallet_status") &&
     toolNames.includes("pay_invoice") &&
     toolNames.includes("buy_from_board") &&
@@ -417,6 +418,27 @@ if (serverUp) {
 
   const listedInvs = await callTool("list_invoices");
   ok(!listedInvs.isError && listedInvs.data.invoices?.length === 1, "MCP list_invoices returns agent's invoices");
+
+  // Scheduling: nothing is created until the day, then manage_schedule moves it and sends it early.
+  const day = (n) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+  const scheduled = await callTool("create_invoice", {
+    clientName: "Tunde Client",
+    clientEmail: "tunde@example.com",
+    currency: "USD",
+    items: [{ description: "Monthly report", quantity: 1, unitPrice: 20 }],
+    sendOn: day(3),
+  });
+  ok(
+    !scheduled.isError && scheduled.data.invoice === null && scheduled.data.scheduled?.id?.startsWith("rec_"),
+    `MCP create_invoice with sendOn schedules it for ${scheduled.data?.scheduled?.nextRunDate}`,
+  );
+  const moved = await callTool("manage_schedule", { scheduleId: scheduled.data.scheduled.id, action: "change_date", sendOn: day(5) });
+  ok(!moved.isError && moved.data.schedule?.nextRunDate === day(5), "MCP manage_schedule change_date moves the send day");
+  const sentNow = await callTool("manage_schedule", { scheduleId: scheduled.data.scheduled.id, action: "send_now" });
+  ok(
+    !sentNow.isError && sentNow.data.invoice?.number?.startsWith("INV-") && sentNow.data.schedule?.status === "sent",
+    `MCP manage_schedule send_now sends ${sentNow.data?.invoice?.number}`,
+  );
 
   const dryPay = await callTool("pay_invoice", { invoiceId: createdInv.data.invoice.id, dryRun: true });
   if (dryPay.isError && /unavailable/i.test(dryPay.data?.error || "")) {

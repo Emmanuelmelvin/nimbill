@@ -1,7 +1,7 @@
 "use client";
 import { getHostFiat } from "@nimiq/mini-app-sdk";
 import { useRouter } from "next/navigation";
-import posthog from "posthog-js";
+import { posthog } from "posthog-js";
 import { useEffect, useMemo, useState } from "react";
 import {
   Alert,
@@ -23,11 +23,13 @@ import { CurrencySelect } from "@/components/CurrencySelect";
 import { api, type BookClient, type PublicInvoice, type PublicRecurringInvoice } from "@/lib/client/api";
 import { useSession } from "@/lib/client/session";
 import { CURRENCIES, formatFiat } from "@/lib/currencies";
-import type { RecurringIntervalInput } from "@/lib/schemas";
+import { latestSendOn, utcToday, type RecurringIntervalInput } from "@/lib/schemas";
 
 type Row = { description: string; quantity: string; unitPrice: string };
 const emptyRow = (): Row => ({ description: "", quantity: "1", unitPrice: "" });
 const LAST_CURRENCY = "nimbill:currency";
+const showDate = (d: string) =>
+  new Date(d + "T00:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 
 const INTERVAL_OPTIONS: { value: RecurringIntervalInput; label: string; short: string }[] = [
   { value: "weekly", label: "Weekly", short: "wk" },
@@ -56,7 +58,11 @@ export default function NewInvoice() {
   const [rows, setRows] = useState<Row[]>([emptyRow()]);
   const [note, setNote] = useState("");
   const [dueDate, setDueDate] = useState("");
-  const [today] = useState(() => new Date().toISOString().slice(0, 10));
+  // Scheduled invoices go out on UTC days, so "today" here is the UTC date too.
+  const [today] = useState(() => utcToday());
+  const [lastSendOn] = useState(() => latestSendOn());
+  // The day the invoice goes out (the first one, when repeating). Today = now.
+  const [sendOn, setSendOn] = useState(today);
   const [isRepeat, setIsRepeat] = useState(false);
   const [interval, setInterval] = useState<RecurringIntervalInput>("monthly");
   const [dueDays, setDueDays] = useState<(typeof DUE_DAYS_OPTIONS)[number]["value"]>("7");
@@ -136,6 +142,9 @@ export default function NewInvoice() {
 
   const update = (i: number, patch: Partial<Row>) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...patch } : r)));
   const intervalMeta = INTERVAL_OPTIONS.find((o) => o.value === interval) ?? INTERVAL_OPTIONS[2];
+  const later = sendOn > today;
+  // NimBill emails the invoice itself when it repeats or goes out later, so it needs an address.
+  const emailRequired = isRepeat || later;
 
   return (
     <>
@@ -150,7 +159,11 @@ export default function NewInvoice() {
           setError(null);
           try {
             localStorage.setItem(LAST_CURRENCY, currency);
-            const { invoice } = await api<{ invoice: PublicInvoice | null; recurring: PublicRecurringInvoice | null }>("/api/invoices", {
+            const { invoice, recurring, scheduled } = await api<{
+              invoice: PublicInvoice | null;
+              recurring: PublicRecurringInvoice | null;
+              scheduled: PublicRecurringInvoice | null;
+            }>("/api/invoices", {
               body: {
                 clientName,
                 clientEmail,
@@ -160,18 +173,18 @@ export default function NewInvoice() {
                   .map((r) => ({ ...r, quantity: Number(r.quantity), unitPrice: Number(r.unitPrice) })),
                 note,
                 dueDate: isRepeat ? "" : dueDate,
+                sendOn: later ? sendOn : "",
                 recurring: isRepeat ? { interval, dueDays: Number(dueDays) } : undefined,
                 // Saved clients are kept up to date (e.g. a new email); new ones only if asked.
                 saveClient: picked?.saved ? true : saveIt,
               },
             });
-            if (invoice) {
-              posthog.capture("invoice_created", { currency, item_count: rows.filter((r) => r.description || r.unitPrice).length });
-              router.replace(`/i/${invoice.id}?created=1`);
-            } else {
-              posthog.capture("recurring_invoice_started", { currency, interval });
-              router.replace("/invoices?view=recurring");
-            }
+            const itemCount = rows.filter((r) => r.description || r.unitPrice).length;
+            if (recurring) posthog.capture("recurring_invoice_started", { currency, interval, item_count: itemCount });
+            else if (scheduled) posthog.capture("invoice_scheduled", { currency, item_count: itemCount });
+            else posthog.capture("invoice_created", { currency, item_count: itemCount });
+            if (invoice) router.replace(`/i/${invoice.id}?created=1`);
+            else router.replace(recurring ? "/invoices?view=recurring" : "/invoices?view=scheduled");
           } catch (err) {
             setError((err as Error).message);
             setBusy(false);
@@ -209,11 +222,13 @@ export default function NewInvoice() {
           <Field
             label="Client email"
             htmlFor="email"
-            optional={!isRepeat}
+            optional={!emailRequired}
             hint={
               isRepeat
                 ? "Required for recurring invoices: NimBill emails each new invoice here automatically, and your client can unsubscribe anytime."
-                : "For your records only. Your client never sees it."
+                : later
+                  ? "Required for scheduled invoices: NimBill emails the invoice here on the day you picked."
+                  : "For your records only. Your client never sees it."
             }
           >
             <Input
@@ -222,7 +237,7 @@ export default function NewInvoice() {
               value={clientEmail}
               onChange={(e) => setClientEmail(e.target.value)}
               placeholder="client@example.com"
-              required={isRepeat}
+              required={emailRequired}
             />
           </Field>
           {nameKey && !picked?.saved && (
@@ -244,7 +259,7 @@ export default function NewInvoice() {
                 <CurrencySelect id="currency" value={currency} onChange={setCurrency} />
               </Field>
               <Field label="Due date" htmlFor="due" optional>
-                <Input id="due" type="date" value={dueDate} min={today} onChange={(e) => setDueDate(e.target.value)} />
+                <Input id="due" type="date" value={dueDate} min={later ? sendOn : today} onChange={(e) => setDueDate(e.target.value)} />
               </Field>
             </div>
           )}
@@ -335,8 +350,27 @@ export default function NewInvoice() {
           </Field>
         </Card>
 
-        {/* Repeating is an option on the same form: ticking it shows only the extra fields it needs. */}
+        {/* When it goes out, and whether it repeats: options on the same form that show only the fields they need. */}
         <Card className="space-y-4">
+          <Field
+            label={isRepeat ? "First invoice on" : "Send on"}
+            htmlFor="send-on"
+            hint={
+              later
+                ? `Nothing is sent before then. On ${showDate(sendOn)} NimBill creates the invoice and emails it to your client.`
+                : "Today sends it now. Pick a later day to schedule it."
+            }
+          >
+            <Input
+              id="send-on"
+              type="date"
+              value={sendOn}
+              min={today}
+              max={lastSendOn}
+              required
+              onChange={(e) => setSendOn(e.target.value || today)}
+            />
+          </Field>
           <Checkbox
             label="Repeat this invoice"
             description="NimBill sends your client a new copy automatically, on a schedule you choose."
@@ -363,8 +397,14 @@ export default function NewInvoice() {
         <Alert>
           {isRepeat ? (
             <>
-              Creates the first invoice today and repeats {intervalMeta.label.toLowerCase()}. Each cycle locks the live NIM
+              Creates the first invoice {later ? `on ${showDate(sendOn)}` : "today"} and repeats {intervalMeta.label.toLowerCase()}. Each
+              cycle locks the live NIM
               {merchant.evmAddress ? " or USDT" : ""} rate when your client pays.
+            </>
+          ) : later ? (
+            <>
+              You can send it early, change the day or cancel it under Invoices → Scheduled. Your client pays the exact amount in NIM
+              {merchant.evmAddress ? " or USDT" : ""} at the live rate when they pay.
             </>
           ) : (
             <>
@@ -377,7 +417,9 @@ export default function NewInvoice() {
         <Button type="submit" size="lg" block loading={busy} disabled={total <= 0}>
           {isRepeat
             ? `Start recurring · ${formatFiat(total, currency)} / ${intervalMeta.short}`
-            : `Create invoice · ${formatFiat(total, currency)}`}
+            : later
+              ? `Schedule for ${showDate(sendOn)} · ${formatFiat(total, currency)}`
+              : `Create invoice · ${formatFiat(total, currency)}`}
         </Button>
       </form>
     </>
