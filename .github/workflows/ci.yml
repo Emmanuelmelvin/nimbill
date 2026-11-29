@@ -233,6 +233,8 @@ jobs:
           fi
       # Trusted publishing needs npm 11.5.1 or newer, and the runner's Node may ship an older one. Run
       # it through npx: `npm install --global` fails there, as the global folder belongs to root.
+      # No --access: nimbill-mcp has no @scope, so it is always public, and setting access is an account
+      # change that trusted publishing may not make (npm answers 403 "OIDC permission denied").
       - if: steps.version.outputs.publish == 'true'
         # Verbose, so a refused trusted-publishing sign-in says why (npm otherwise only says ENEEDAUTH).
-        run: npx --yes npm@^11.5.1 publish --access public --loglevel verbose
+        run: npx --yes npm@^11.5.1 publish --loglevel verbose
