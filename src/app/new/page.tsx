@@ -73,6 +73,11 @@ export default function NewInvoice() {
 
   // Default currency: last one used, else the fiat the user picked in Nimiq Pay.
   // Read after mount (localStorage / host context don't exist during server render).
+  // Drop-off analytics: how many who open the form go on to send an invoice (invoice_created, server).
+  useEffect(() => {
+    posthog.capture("new_invoice_started");
+  }, []);
+
   useEffect(() => {
     const pick = localStorage.getItem(LAST_CURRENCY) || getHostFiat?.();
     // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time sync from browser-only storage
