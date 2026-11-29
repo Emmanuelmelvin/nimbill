@@ -8,18 +8,26 @@ import assert from "node:assert/strict";
 // No real Sentry: bun loads .env.local, which may hold a DSN.
 delete process.env.NEXT_PUBLIC_SENTRY_DSN;
 
-const checkIns: { checkIn: Record<string, unknown>; config: Record<string, any> }[] = [];
+type MonitorConfig = { schedule?: unknown; checkinMargin?: number; failureIssueThreshold?: number };
+type MetricOpts = { attributes?: Record<string, unknown> };
+const checkIns: { checkIn: Record<string, unknown>; config: MonitorConfig }[] = [];
 const spans: Record<string, unknown>[] = [];
-const exceptions: { error: unknown; ctx: Record<string, any> }[] = [];
-const metrics: { kind: string; name: string; value: number; opts: Record<string, any> }[] = [];
+const exceptions: { error: unknown; ctx: { tags?: Record<string, string> } }[] = [];
+const metrics: { kind: string; name: string; value: number; opts: MetricOpts }[] = [];
 mock.module("@sentry/nextjs", () => ({
-  captureCheckIn: (checkIn: Record<string, unknown>, config: Record<string, any>) => (checkIns.push({ checkIn, config }), "id"),
-  startSpan: (opts: Record<string, unknown>, fn: () => unknown) => (spans.push(opts), fn()),
-  captureException: (error: unknown, ctx: Record<string, any>) => exceptions.push({ error, ctx }),
+  captureCheckIn: (checkIn: Record<string, unknown>, config: MonitorConfig) => {
+    checkIns.push({ checkIn, config });
+    return "id";
+  },
+  startSpan: (opts: Record<string, unknown>, fn: () => unknown) => {
+    spans.push(opts);
+    return fn();
+  },
+  captureException: (error: unknown, ctx: { tags?: Record<string, string> }) => exceptions.push({ error, ctx }),
   captureMessage: () => {},
   metrics: {
-    count: (name: string, value: number, opts: Record<string, any>) => metrics.push({ kind: "count", name, value, opts }),
-    distribution: (name: string, value: number, opts: Record<string, any>) => metrics.push({ kind: "distribution", name, value, opts }),
+    count: (name: string, value: number, opts: MetricOpts) => metrics.push({ kind: "count", name, value, opts }),
+    distribution: (name: string, value: number, opts: MetricOpts) => metrics.push({ kind: "distribution", name, value, opts }),
     gauge: () => {},
   },
 }));
