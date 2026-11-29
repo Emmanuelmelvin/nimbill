@@ -7,6 +7,7 @@ import type { Invoice, PaymentIssue, WebhookEndpoint, WebhookEvent, WebhookEvent
 import { env, isProd } from "./env";
 import { Errors } from "./errors";
 import { logger } from "./logger";
+import { reportProblem } from "./observability";
 import { ROTATION_OVERLAP_HOURS, STORE_EVENT_TYPES, removalDate, type StoreEventType } from "./webhook-policy";
 import { checkSignature } from "./webhook-signature";
 
@@ -378,6 +379,6 @@ async function recordEvent(inv: Invoice, type: StoreEventType, issue?: PaymentIs
       .returning({ id: schema.webhookEvents.id });
     if (issue && inserted.length) logger.info("payment issue found", { invoiceId: inv.id, reason: issue.reason, txHash: issue.txHash });
   } catch (e) {
-    logger.error("webhook event not recorded", { invoiceId: inv.id, type, error: (e as Error).message });
+    reportProblem("webhook_event_not_recorded", "webhook event not recorded", { invoiceId: inv.id, type }, { error: e });
   }
 }

@@ -7,6 +7,14 @@ import type { ErrorEvent, Log } from "@sentry/nextjs";
 const EMAIL = /[^\s@"'<>]+@[^\s@"'<>]+\.[a-z]{2,}/gi;
 const scrubText = (s: string) => s.replace(EMAIL, "[email]");
 
+/** Strings anywhere in extra context (reportError, reportProblem) get the same treatment. */
+function scrubValue(value: unknown, depth = 0): unknown {
+  if (typeof value === "string") return scrubText(value);
+  if (!value || typeof value !== "object" || depth > 4) return value;
+  if (Array.isArray(value)) return value.map((v) => scrubValue(v, depth + 1));
+  return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, scrubValue(v, depth + 1)]));
+}
+
 function scrubEvent(event: ErrorEvent): ErrorEvent {
   delete event.user;
   if (event.request) {
@@ -17,6 +25,7 @@ function scrubEvent(event: ErrorEvent): ErrorEvent {
   }
   if (event.message) event.message = scrubText(event.message);
   for (const ex of event.exception?.values ?? []) if (ex.value) ex.value = scrubText(ex.value);
+  if (event.extra) event.extra = scrubValue(event.extra) as typeof event.extra;
   return event;
 }
 

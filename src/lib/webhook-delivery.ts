@@ -3,6 +3,7 @@ import { and, asc, eq, inArray, lte, sql } from "drizzle-orm";
 import { getDb, schema } from "./db";
 import type { Invoice, PaymentIssue, WebhookEvent } from "./db/schema";
 import { logger } from "./logger";
+import { reportProblem } from "./observability";
 import { safePost } from "./safe-post";
 import { siteUrl } from "./site";
 import { recordAttempt } from "./webhook-health";
@@ -197,7 +198,7 @@ export async function deliver(ev: WebhookEvent): Promise<DeliveryOutcome> {
     return "retry";
   } catch (e) {
     // Our own problem (database, unreadable secret…): try again in a minute, without counting an attempt.
-    logger.error("webhook delivery error", { eventId: ev.id, error: (e as Error).message });
+    reportProblem("webhook_delivery_error", "webhook delivery error", { eventId: ev.id }, { error: e });
     await finish(ev, { nextAttemptAt: new Date(Date.now() + 60_000) }).catch(() => {});
     return "retry";
   }

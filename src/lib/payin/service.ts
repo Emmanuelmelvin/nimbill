@@ -6,6 +6,7 @@ import { env } from "../env";
 import { AppError, Errors } from "../errors";
 import { createQuote, getInvoice, getQuoteById, isPastExpiry, newId, settleSwapPayment } from "../invoices";
 import { logger } from "../logger";
+import { reportProblem } from "../observability";
 import { oneclick, type OneClickStatus } from "./oneclick";
 import { checkRefundAddress, formatUnits, getPayinSource, roundUpTo, sourceLabel } from "./sources";
 
@@ -148,7 +149,8 @@ export async function advancePayin(p: Payin, now = Date.now()): Promise<Payin> {
   let status = statusFrom(st.status);
   if (status === "awaiting_deposit" && lateEnough) status = "expired";
   if (status === "refunded") patch.refundedAmount = details.refundedAmount ?? null;
-  if (status === "failed") logger.error("payin failed at 1Click", { payin: p.id, invoice: p.invoiceId, correlationId: p.correlationId });
+  if (status === "failed")
+    reportProblem("payin_failed", "payin failed at 1Click", { payin: p.id, invoice: p.invoiceId, correlationId: p.correlationId }, { subject: p.id });
 
   if (st.status === "SUCCESS" && patch.payoutTxHash) {
     const [inv, q] = await Promise.all([getInvoice(p.invoiceId), getQuoteById(p.quoteId)]);
