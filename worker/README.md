@@ -71,6 +71,11 @@ docker build -f worker/Dockerfile -t nimbill-worker .
 Run one instance; more are safe (events are claimed with `FOR UPDATE SKIP LOCKED`), just not needed.
 Don't give it a public port or a health-check URL: it has none.
 
+NimBill's own worker runs on Fly.io (`fly.toml`). CI's **Deploy worker** job redeploys it after CI
+passes on `main`, whenever a push changes `worker/`, `src/lib/`, `package.json`, `bun.lock`,
+`fly.toml` or `.dockerignore`. It needs the `FLY_API_TOKEN` repository secret
+(`fly tokens create deploy -a nimbill-worker`). To deploy by hand: `fly deploy --ha=false --remote-only`.
+
 ## What stores receive
 
 ```
