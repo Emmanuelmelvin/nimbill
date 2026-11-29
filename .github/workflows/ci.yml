@@ -231,4 +231,5 @@ jobs:
       # Trusted publishing needs npm 11.5.1 or newer, and the runner's Node may ship an older one. Run
       # it through npx: `npm install --global` fails there, as the global folder belongs to root.
       - if: steps.version.outputs.publish == 'true'
-        run: npx --yes npm@^11.5.1 publish --access public
+        # Verbose, so a refused trusted-publishing sign-in says why (npm otherwise only says ENEEDAUTH).
+        run: npx --yes npm@^11.5.1 publish --access public --loglevel verbose
