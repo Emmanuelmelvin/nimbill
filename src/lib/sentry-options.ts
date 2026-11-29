@@ -31,7 +31,8 @@ const isProd = process.env.NODE_ENV === "production";
 export const sentryOptions = {
   dsn,
   enabled: !!dsn,
-  environment: process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT || process.env.NODE_ENV,
+  // Without a NODE_ENV (e.g. the worker started with plain node), Sentry would label events "production".
+  environment: process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT || process.env.NODE_ENV || "development",
   // Performance tracing: every request in development, 10% in production.
   tracesSampleRate: isProd ? 0.1 : 1,
   dataCollection: {
