@@ -3,6 +3,7 @@ import { isAddress, getAddress } from "viem";
 import { z } from "zod";
 import { requireSessionAddress } from "@/lib/auth";
 import { handle, json } from "@/lib/api";
+import { track } from "@/lib/analytics";
 import { getDb, schema } from "@/lib/db";
 import { ensureMerchant } from "@/lib/invoices";
 import { CURRENCY_CODES } from "@/lib/currencies";
@@ -57,5 +58,9 @@ export const POST = handle(async (req: Request) => {
   const [merchant] = Object.keys(changes).length
     ? await db.update(schema.merchants).set(changes).where(mine).returning()
     : await db.select().from(schema.merchants).where(mine);
+  // Which fields changed, never their values.
+  track("merchant_profile_updated", address, {
+    fields: [...Object.keys(changes), ...(body.tag !== undefined ? ["tag"] : [])].sort().join(","),
+  });
   return json({ merchant });
 });

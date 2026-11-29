@@ -7,6 +7,7 @@ import { env } from "./env";
 import { Errors } from "./errors";
 import { notifyInvoicePaid } from "./notifications";
 import { metrics } from "./observability";
+import { minutesBetween, track } from "./analytics";
 import { nimbillNumber } from "./nimbill-number";
 import { getRate } from "./rates";
 import { LUNA_PER_NIM, USDT_DECIMALS } from "./currencies";
@@ -35,7 +36,12 @@ export function computeTotal(items: LineItem[]): number {
 
 export async function ensureMerchant(address: string) {
   const db = await getDb();
-  await db.insert(schema.merchants).values({ address }).onConflictDoNothing();
+  const created = await db
+    .insert(schema.merchants)
+    .values({ address })
+    .onConflictDoNothing()
+    .returning({ address: schema.merchants.address });
+  if (created.length) track("merchant_signed_up", address);
   const [m] = await db.select().from(schema.merchants).where(eq(schema.merchants.address, address));
   return m;
 }
@@ -125,7 +131,35 @@ export async function createInvoice(input: {
       recurringId: input.recurringId ?? null,
     })
     .returning();
+  if (!inv.isDemo)
+    track("invoice_created", inv.merchantAddress, {
+      kind: invoiceKind(inv),
+      currency: inv.currency,
+      item_count: inv.items.length,
+      has_due_date: !!inv.dueDate,
+    });
   return inv;
+}
+
+/** Where an invoice came from, for analytics: typed by the merchant, a board visitor, a store's API call, or a recurring schedule. */
+export function invoiceKind(inv: Pick<Invoice, "recurringId" | "source" | "integrationId">): "direct" | "board" | "store" | "recurring" {
+  if (inv.recurringId) return "recurring";
+  if (inv.source === "board") return inv.integrationId ? "store" : "board";
+  return "direct";
+}
+
+/** A payment was recorded by this caller (its markPaid won): count it in Sentry and send invoice_paid to PostHog. */
+export function countPaid(inv: Invoice, asset: "NIM" | "USDT", via: "hash" | "recovery" | "swap") {
+  metrics.invoicePaid(asset, via);
+  if (inv.isDemo) return;
+  track("invoice_paid", inv.merchantAddress, {
+    asset,
+    via,
+    currency: inv.currency,
+    kind: invoiceKind(inv),
+    amount_usd: inv.paidUsd ? Number(inv.paidUsd) : null,
+    minutes_to_pay: inv.paidAt ? minutesBetween(inv.createdAt, inv.paidAt) : null,
+  });
 }
 
 export async function getInvoice(id: string): Promise<Invoice | null> {
@@ -437,7 +471,7 @@ export async function verifyPayment(
     }
     const updated = await markPaid(inv, q, tx.hash, tx.from, new Date(tx.timestamp), BigInt(tx.value), payerEmail);
     if (updated) {
-      metrics.invoicePaid("NIM", "hash");
+      countPaid(updated, "NIM", "hash");
       return { status: "paid", invoice: updated };
     }
     const fresh = await getInvoice(inv.id);
@@ -460,7 +494,7 @@ export async function verifyPayment(
     return { status: "rejected", message: "The amount paid doesn't match the locked price for this invoice, or the price lock expired." };
   const updated = await markPaid(inv, q, txHash, t.from, new Date(t.timestamp), t.value, payerEmail);
   if (updated) {
-    metrics.invoicePaid("USDT", "hash");
+    countPaid(updated, "USDT", "hash");
     return { status: "paid", invoice: updated };
   }
   const fresh = await getInvoice(inv.id);
@@ -495,7 +529,7 @@ export async function settleSwapPayment(inv: Invoice, q: Quote, txHash: string):
   if (t.timestamp < q.createdAt.getTime() - 60_000) return { status: "rejected", message: "This payment is older than the price lock." };
   const updated = await markPaid(inv, q, txHash, t.from, new Date(t.timestamp), t.value);
   if (updated) {
-    metrics.invoicePaid("USDT", "swap");
+    countPaid(updated, "USDT", "swap");
     return { status: "paid", invoice: updated };
   }
   const fresh = await getInvoice(inv.id);
@@ -551,9 +585,10 @@ async function reconcileNim(merchantAddress: string, unpaid: Invoice[], quotes: 
     for (const tx of txs) {
       if (!nimTxMatches(inv, tx)) continue;
       const q = matchQuote(invQuotes, "NIM", BigInt(tx.value), tx.timestamp);
-      if (q && (await markPaid(inv, q, tx.hash, tx.from, new Date(tx.timestamp), BigInt(tx.value)))) {
+      const updated = q ? await markPaid(inv, q, tx.hash, tx.from, new Date(tx.timestamp), BigInt(tx.value)) : null;
+      if (updated) {
         paid.add(inv.id);
-        metrics.invoicePaid("NIM", "recovery");
+        countPaid(updated, "NIM", "recovery");
         break;
       }
     }
@@ -606,9 +641,10 @@ async function reconcileUsdt(unpaid: Invoice[], quotes: Quote[], paid: Set<strin
         .filter((h): h is { inv: Invoice; q: Quote } => !!h.q && !paid.has(h.inv.id));
       if (hits.length !== 1) continue;
       const { inv, q } = hits[0];
-      if (await markPaid(inv, q, t.hash, t.from, new Date(t.timestamp), t.value)) {
+      const updated = await markPaid(inv, q, t.hash, t.from, new Date(t.timestamp), t.value);
+      if (updated) {
         paid.add(inv.id);
-        metrics.invoicePaid("USDT", "recovery");
+        countPaid(updated, "USDT", "recovery");
       }
     }
   }

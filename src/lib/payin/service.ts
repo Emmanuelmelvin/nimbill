@@ -7,6 +7,7 @@ import { AppError, Errors } from "../errors";
 import { createQuote, getInvoice, getQuoteById, isPastExpiry, newId, settleSwapPayment } from "../invoices";
 import { logger } from "../logger";
 import { reportProblem } from "../observability";
+import { minutesBetween, track } from "../analytics";
 import { oneclick, type OneClickStatus } from "./oneclick";
 import { checkRefundAddress, formatUnits, getPayinSource, roundUpTo, sourceLabel } from "./sources";
 
@@ -92,6 +93,7 @@ export async function startPayin(
     })
     .returning();
   logger.info("payin started", { payin: row.id, invoice: inv.id, source: source.id });
+  track("payin_started", inv.merchantAddress, { source: source.id, origin_chain: source.chain, origin_asset: source.asset });
   return row;
 }
 
@@ -112,8 +114,27 @@ async function save(p: Payin, patch: Partial<Payin>): Promise<Payin> {
     .set({ ...patch, updatedAt: new Date(), checkedAt: new Date() })
     .where(and(eq(schema.payins.id, p.id), eq(schema.payins.status, p.status)))
     .returning();
+  // A final state, saved by this caller (the pay screen and the worker can both advance a payment).
+  const finalEvent = row && row.status !== p.status ? PAYIN_FINAL_EVENTS[row.status] : undefined;
+  if (finalEvent) {
+    const inv = await getInvoice(row.invoiceId);
+    if (inv)
+      track(finalEvent, inv.merchantAddress, {
+        source: row.sourceId,
+        origin_chain: getPayinSource(row.sourceId)?.chain ?? null,
+        minutes: minutesBetween(row.createdAt, new Date()),
+      });
+  }
   return row ?? (await getPayin(p.id)) ?? p;
 }
+
+const PAYIN_FINAL_EVENTS: Partial<Record<PayinStatus, Parameters<typeof track>[0]>> = {
+  paid: "payin_completed",
+  delivered_unmatched: "payin_unmatched",
+  refunded: "payin_refunded",
+  failed: "payin_failed",
+  expired: "payin_expired",
+};
 
 /** 1Click's status → ours, before the payout is checked on Polygon. */
 export function statusFrom(st: OneClickStatus["status"]): PayinStatus {

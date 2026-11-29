@@ -1,8 +1,9 @@
 import type { NextRequest } from "next/server";
 import { handle, json } from "@/lib/api";
+import { track } from "@/lib/analytics";
 import { corsPreflight, withCors } from "@/lib/cors";
 import { Errors } from "@/lib/errors";
-import { createQuote, getInvoice, paymentMemo } from "@/lib/invoices";
+import { createQuote, getInvoice, invoiceKind, paymentMemo } from "@/lib/invoices";
 import { metrics } from "@/lib/observability";
 import { QuoteBody } from "@/lib/schemas";
 
@@ -18,6 +19,7 @@ export const POST = withCors(
     if (!inv) throw Errors.notFound("Invoice not found.");
     const q = await createQuote(inv, asset, tip, payerEmail);
     metrics.quoteCreated(asset);
+    if (!inv.isDemo) track("payment_quote_created", inv.merchantAddress, { asset, currency: inv.currency, kind: invoiceKind(inv) });
     return json({
       quote: {
         id: q.id,

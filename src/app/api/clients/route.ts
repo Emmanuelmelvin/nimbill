@@ -1,4 +1,5 @@
 import { handle, json } from "@/lib/api";
+import { track } from "@/lib/analytics";
 import { requireSessionAddress } from "@/lib/auth";
 import { listClients, saveClient } from "@/lib/clients-book";
 import { ensureMerchant } from "@/lib/invoices";
@@ -15,5 +16,7 @@ export const POST = handle(async (req: Request) => {
   const address = await requireSessionAddress();
   const body = ClientBody.parse(await req.json());
   await ensureMerchant(address);
-  return json({ client: await saveClient(address, body) }, 201);
+  const client = await saveClient(address, body);
+  track("client_saved", address); // never the client's name or email
+  return json({ client }, 201);
 });

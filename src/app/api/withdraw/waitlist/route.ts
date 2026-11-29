@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { handle, json } from "@/lib/api";
+import { track } from "@/lib/analytics";
 import { requireSessionAddress } from "@/lib/auth";
 import { getDb, schema } from "@/lib/db";
 import { WaitlistBody } from "@/lib/withdraw/schemas";
@@ -23,5 +24,6 @@ export const POST = handle(async (req: Request) => {
     .values({ nimiqAddress: address, ...body })
     .onConflictDoUpdate({ target: schema.fiatWaitlist.nimiqAddress, set: { ...body, updatedAt: new Date() } })
     .returning();
+  track("withdrawal_waitlist_joined", address);
   return json({ entry });
 });

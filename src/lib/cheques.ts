@@ -37,6 +37,7 @@ import { normalizeAddress } from "./nimiq-address";
 import { getRate } from "./rates";
 import type { ChequeClaimBody, ChequeHtlcBody, NewChequeBody } from "./schemas";
 import { formatTag } from "./tags";
+import { track } from "./analytics";
 
 const HOUR = 3_600_000;
 /** Unfunded cheques older than a day were never paid in the wallet and are hidden from the list. */
@@ -153,6 +154,7 @@ export async function createCheque(
       note: input.note?.trim() || null,
     })
     .returning();
+  track("cheque_created", writerAddress, { currency: c.currency, has_recipient: !!c.recipientAddress });
 
   return { cheque: c, rate };
 }
@@ -191,6 +193,7 @@ async function markFunded(c: Cheque, tx: NimTx): Promise<Cheque | null> {
       .set({ status: "funded", fundTxHash: tx.hash.toLowerCase(), fundedAt: new Date(tx.timestamp) })
       .where(and(eq(schema.cheques.id, c.id), eq(schema.cheques.status, "pending"), isNull(schema.cheques.fundTxHash)))
       .returning();
+    if (updated) track("cheque_funded", updated.writerAddress, { currency: updated.currency });
     return updated ?? (await getCheque(c.id));
   } catch {
     return null;
@@ -291,6 +294,11 @@ export async function reconcileCheque(c: Cheque): Promise<Cheque> {
       })
       .where(and(eq(schema.cheques.id, current.id), inArray(schema.cheques.status, ["funded", "settling"])))
       .returning();
+    if (updated)
+      track(isCancel ? "cheque_cancelled" : "cheque_cashed", updated.writerAddress, {
+        currency: updated.currency,
+        ...(isCancel ? { timed_out: isTimeoutRefund } : {}),
+      });
     return updated ?? (await getCheque(current.id)) ?? current;
   }
 

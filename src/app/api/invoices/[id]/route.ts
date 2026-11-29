@@ -1,9 +1,10 @@
 import type { NextRequest } from "next/server";
 import { handle, json } from "@/lib/api";
+import { track } from "@/lib/analytics";
 import { getSessionAddress, requireSessionAddress } from "@/lib/auth";
 import { corsPreflight, withCors } from "@/lib/cors";
 import { Errors } from "@/lib/errors";
-import { cancelInvoice, getInvoice, markViewed, publicInvoice, reconcileMerchant } from "@/lib/invoices";
+import { cancelInvoice, getInvoice, invoiceKind, markViewed, publicInvoice, reconcileMerchant } from "@/lib/invoices";
 import { getRecurringInvoice, invoiceRecurringSummary } from "@/lib/recurring";
 
 // Reading an invoice is open to other sites (CORS), for agents; cancelling it (DELETE) is not.
@@ -41,5 +42,7 @@ export const DELETE = handle(async (_req: NextRequest, ctx: RouteContext<"/api/i
   const me = await requireSessionAddress();
   const ok = await cancelInvoice(id, me);
   if (!ok) throw Errors.badRequest("Only unpaid invoices you created can be cancelled.");
-  return json({ invoice: publicInvoice((await getInvoice(id))!) });
+  const inv = (await getInvoice(id))!;
+  track("invoice_cancelled", me, { kind: invoiceKind(inv), currency: inv.currency });
+  return json({ invoice: publicInvoice(inv) });
 });

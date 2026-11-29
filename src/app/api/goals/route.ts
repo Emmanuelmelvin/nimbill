@@ -1,4 +1,5 @@
 import { handle, json } from "@/lib/api";
+import { track } from "@/lib/analytics";
 import { requireSessionAddress } from "@/lib/auth";
 import { ensureMerchant } from "@/lib/invoices";
 import { createGoal, listGoals, publicGoal } from "@/lib/ledger";
@@ -13,5 +14,7 @@ export const POST = handle(async (req: Request) => {
   const address = await requireSessionAddress();
   const { today, ...input } = GoalBody.parse(await req.json());
   await ensureMerchant(address);
-  return json({ goal: publicGoal(await createGoal(address, input, today)) }, 201);
+  const goal = await createGoal(address, input, today);
+  track("earnings_goal_created", address, { currency: goal.currency });
+  return json({ goal: publicGoal(goal) }, 201);
 });

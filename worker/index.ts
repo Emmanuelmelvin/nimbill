@@ -24,7 +24,7 @@ import { env, isProd } from "../src/lib/env";
 import { getDb } from "../src/lib/db";
 import { logger } from "../src/lib/logger";
 import { createHeartbeat, runJobObserved } from "./observe";
-import { posthogLog, SeverityNumber, shutdownPosthogLogs } from "../src/lib/posthog-logs";
+import { setAnalyticsSource, shutdownAnalytics, track } from "../src/lib/analytics";
 import { advanceDueRecurring } from "../src/lib/recurring";
 import { deliverDue, reportBacklog, sweepMissedEvents } from "../src/lib/webhook-delivery";
 import { checkEndpointHealth } from "../src/lib/webhook-health";
@@ -61,12 +61,15 @@ const JOBS: Job[] = [
     : []),
 ];
 
+// Business events from here are labelled source "worker" in PostHog.
+setAnalyticsSource("worker");
+
 let stopping = false;
 const running = new Set<Promise<unknown>>();
 
 /** Send what Sentry and PostHog still hold in memory, then exit. A bare process.exit would drop it. */
 async function exit(code: number): Promise<never> {
-  await Promise.all([shutdownPosthogLogs(), Sentry.close(3_000)]);
+  await Promise.all([shutdownAnalytics(), Sentry.close(3_000)]);
   process.exit(code);
 }
 
@@ -123,11 +126,7 @@ async function main() {
   }
 
   logger.info("worker started", { jobs: JOBS.map((j) => `${j.name}/${j.everyMs / 1000}s`).join(", ") });
-  posthogLog.emit({
-    body: "worker started",
-    severityNumber: SeverityNumber.INFO,
-    attributes: { scheduled_job_count: JOBS.length },
-  });
+  track("worker_started", "nimbill-worker", { scheduled_job_count: JOBS.length });
   for (const job of JOBS) schedule(job);
 
   const stop = async (signal: string) => {

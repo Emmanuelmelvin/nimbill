@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { handle, json } from "@/lib/api";
+import { track } from "@/lib/analytics";
 import { requireSessionAddress } from "@/lib/auth";
 import { deleteProduct, getOwnProduct, productView, updateProduct } from "@/lib/products";
 import { ProductPatchBody } from "@/lib/schemas";
@@ -18,12 +19,15 @@ export const PATCH = handle(async (req: NextRequest, ctx: Ctx) => {
   const { id } = await ctx.params;
   const address = await requireSessionAddress();
   const body = ProductPatchBody.parse(await req.json());
-  return json({ product: productView(await updateProduct(id, address, body)) });
+  const product = await updateProduct(id, address, body);
+  track("product_updated", address, { fields: Object.keys(body).sort().join(",") });
+  return json({ product: productView(product) });
 });
 
 export const DELETE = handle(async (_req: NextRequest, ctx: Ctx) => {
   const { id } = await ctx.params;
   const address = await requireSessionAddress();
   await deleteProduct(id, address);
+  track("product_deleted", address);
   return json({ ok: true });
 });

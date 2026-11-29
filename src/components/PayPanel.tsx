@@ -105,7 +105,7 @@ export function PayPanel({
 
   const completePayment = useCallback(
     (paid: PublicInvoice, paymentAsset: Asset | "other_chain") => {
-      posthog.capture("invoice_payment_completed", {
+      posthog.capture("pay_screen_completed", {
         currency: paid.currency,
         payment_asset: paymentAsset,
         $process_person_profile: false,

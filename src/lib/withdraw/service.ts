@@ -8,6 +8,7 @@ import { Errors } from "../errors";
 import { newId } from "../invoices";
 import { logger } from "../logger";
 import { reportProblem } from "../observability";
+import { minutesBetween, track } from "../analytics";
 import { getAllRates } from "../rates";
 import { checkDestination } from "./address";
 import { findRoute, getChain, type Chain, type Token } from "./chains";
@@ -182,6 +183,7 @@ export async function createWithdrawal(nimiqAddress: string, body: QuoteBody): P
     })
     .returning();
   logger.info("withdrawal created", { id, swapId: swap.id, chain: r.chain.id, asset: body.asset, sats: swap.source_amount });
+  track("withdrawal_requested", nimiqAddress, withdrawalProps(row));
   return row;
 }
 
@@ -219,7 +221,30 @@ export async function setStatus(
     return current ?? w;
   }
   if (status !== w.status) logger.info("withdrawal status", { id: w.id, from: w.status, to: status, note });
+  // Final states only, and only from the caller whose update won (the row above), so each counts once.
+  const finalEvent = WITHDRAWAL_FINAL_EVENTS[status];
+  if (finalEvent && status !== w.status)
+    track(finalEvent, row.nimiqAddress, { ...withdrawalProps(row), minutes: minutesBetween(row.createdAt, now) });
   return row;
+}
+
+const WITHDRAWAL_FINAL_EVENTS: Partial<Record<WithdrawalStatus, Parameters<typeof track>[0]>> = {
+  delivered: "withdrawal_delivered",
+  cancelled: "withdrawal_cancelled",
+  expired: "withdrawal_expired",
+  refunded: "withdrawal_refunded",
+  failed: "withdrawal_failed",
+};
+
+/** Analytics properties for a withdrawal: where to, in what, and its dollar value (it's a dollar coin). */
+function withdrawalProps(w: Withdrawal) {
+  const token = findRoute(w.chain, w.asset, w.payWith)?.token;
+  return {
+    destination_chain: w.chain,
+    token: w.asset,
+    pay_with: w.payWith,
+    amount_usd: token ? Number(w.receiveAmount) / 10 ** token.decimals : null,
+  };
 }
 
 /** Nimiq Pay accepted the payment (`payLightningInvoice` resolved). */

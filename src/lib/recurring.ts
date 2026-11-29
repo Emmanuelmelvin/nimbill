@@ -10,6 +10,7 @@ import { Errors } from "./errors";
 import { computeTotal, createInvoice, newId } from "./invoices";
 import { notifyRecurringInvoiceIssued, notifyRecurringUnsubscribed } from "./notifications";
 import { metrics, reportProblem } from "./observability";
+import { track } from "./analytics";
 
 function unsubscribeKey(): Uint8Array {
   return utf8ToBytes(env.SESSION_SECRET || "nimbill-dev-recurring-unsubscribe-secret");
@@ -153,6 +154,12 @@ export async function createRecurringInvoice(input: {
     // first cycle; later background cycles email both the client and the merchant.
     notifyRecurringInvoiceIssued(firstInvoice, rec, { notifyMerchant: false });
   }
+  track("recurring_invoice_started", rec.merchantAddress, {
+    currency: rec.currency,
+    interval: rec.interval,
+    item_count: rec.items.length,
+    starts_now: !!firstInvoice,
+  });
 
   return { recurring: rec, invoice: firstInvoice };
 }
@@ -198,6 +205,7 @@ export async function createScheduledInvoice(input: {
       status: "active",
     })
     .returning();
+  track("invoice_scheduled", rec.merchantAddress, { currency: rec.currency, item_count: rec.items.length, has_due_date: !!rec.dueDate });
   return rec;
 }
 

@@ -3,6 +3,7 @@ import { and, eq, gt, inArray, isNotNull, lte, notExists, sql } from "drizzle-or
 import { getDb, schema } from "./db";
 import { reconcileMerchant, scanNimPaymentIssues } from "./invoices";
 import { logger } from "./logger";
+import { track } from "./analytics";
 import { WATCH_AFTER_LOCK_MIN } from "./webhook-policy";
 import { recordInvoiceExpired } from "./webhooks";
 
@@ -132,7 +133,10 @@ export async function expireStoreInvoices(limit = 100): Promise<number> {
     .set({ status: "expired" })
     .where(and(inArray(schema.invoices.id, ready), eq(schema.invoices.status, "unpaid")))
     .returning();
-  for (const inv of expired) await recordInvoiceExpired(inv);
+  for (const inv of expired) {
+    await recordInvoiceExpired(inv);
+    track("invoice_expired", inv.merchantAddress, { kind: "store", currency: inv.currency });
+  }
   if (expired.length) logger.info("expire: store invoices expired", { expired: expired.length });
   return expired.length;
 }

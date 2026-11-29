@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { track } from "@/lib/analytics";
 import { handle } from "@/lib/api";
 import { requireSessionAddress } from "@/lib/auth";
 import { LUNA_PER_NIM, USDT_DECIMALS } from "@/lib/currencies";
@@ -20,6 +21,7 @@ export const GET = handle(async (req: NextRequest) => {
   const { range } = ExportQuery.parse({ range: req.nextUrl.searchParams.get("range") ?? undefined });
   await prepareLedger(address); // fills in dollar values that are still missing
   const invoices = await listPaidInvoices(address, DAYS[range]);
+  track("invoices_exported", address, { range, count: invoices.length });
   const header = [
     "Invoice",
     "Client",

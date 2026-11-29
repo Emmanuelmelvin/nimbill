@@ -1,5 +1,4 @@
 import { eq } from "drizzle-orm";
-import { after } from "next/server";
 import { handle, json } from "@/lib/api";
 import { requireSessionAddress } from "@/lib/auth";
 import { getDb, schema } from "@/lib/db";
@@ -9,7 +8,6 @@ import { saveClient } from "@/lib/clients-book";
 import { invoiceUsd, prepareLedger } from "@/lib/ledger";
 import { logger } from "@/lib/logger";
 import { metrics } from "@/lib/observability";
-import { flushPosthogLogs, posthogLog, SeverityNumber } from "@/lib/posthog-logs";
 import {
   advanceDueRecurring,
   createRecurringInvoice,
@@ -20,15 +18,6 @@ import {
   todayDate,
 } from "@/lib/recurring";
 import { NewInvoiceBody } from "@/lib/schemas";
-
-function logInvoiceCreated(kind: "one_time" | "recurring" | "scheduled", currency: string) {
-  posthogLog.emit({
-    body: "invoice created",
-    severityNumber: SeverityNumber.INFO,
-    attributes: { invoice_kind: kind, currency },
-  });
-  after(flushPosthogLogs);
-}
 
 // Dashboard: my invoices, recurring schedules and invoices scheduled to go out later. Also sends any
 // that are due and picks up payments we haven't seen yet.
@@ -90,7 +79,6 @@ export const POST = handle(async (req: Request) => {
       startDate: body.sendOn || body.recurring.startDate || null,
     });
     if (body.saveClient) await saveClient(address, { name: body.clientName, email: body.clientEmail || null });
-    logInvoiceCreated("recurring", body.currency);
     return json(
       {
         invoice: invoice ? publicInvoice(invoice) : null,
@@ -115,7 +103,6 @@ export const POST = handle(async (req: Request) => {
       dueDate: body.dueDate || null,
     });
     if (body.saveClient) await saveClient(address, { name: body.clientName, email: body.clientEmail || null });
-    logInvoiceCreated("scheduled", body.currency);
     return json({ invoice: null, recurring: null, scheduled: publicRecurringInvoice(scheduled) }, 201);
   }
 
@@ -132,6 +119,5 @@ export const POST = handle(async (req: Request) => {
   });
   if (body.saveClient) await saveClient(address, { name: body.clientName, email: body.clientEmail || null });
   metrics.invoiceCreated(inv.currency);
-  logInvoiceCreated("one_time", inv.currency);
   return json({ invoice: publicInvoice(inv), recurring: null, scheduled: null }, 201);
 });

@@ -7,6 +7,7 @@ import { removedEmail, warningEmail, type Email } from "./emails";
 import { AppError } from "./errors";
 import { logger } from "./logger";
 import { metrics } from "./observability";
+import { track } from "./analytics";
 import { FAILING_MIN_ATTEMPTS, FAILING_REMOVE_AFTER_DAYS, FAILING_WARN_AFTER_HOURS, REMOVAL_NOTICE_HOURS } from "./webhook-policy";
 
 // Endpoints that keep failing. Modelled on Stripe and Svix: judged by how long every delivery has
@@ -53,6 +54,7 @@ export async function checkEndpointHealth(now = new Date()): Promise<{ warned: n
   for (const ep of warned) {
     logger.warn("webhook endpoint failing: merchant warned", { endpointId: ep.id, failures: ep.consecutiveFailures });
     metrics.webhookEndpoint("warned");
+    track("webhook_endpoint_warned", ep.merchantAddress, { failures: ep.consecutiveFailures });
     await emailMerchant(ep, "warning", () => warningEmail(ep, now));
   }
 
@@ -70,6 +72,7 @@ export async function checkEndpointHealth(now = new Date()): Promise<{ warned: n
   for (const ep of removed) {
     logger.warn("webhook endpoint removed after repeated failures", { endpointId: ep.id, failures: ep.consecutiveFailures });
     metrics.webhookEndpoint("removed");
+    track("webhook_endpoint_removed", ep.merchantAddress, { by: "health_job", failures: ep.consecutiveFailures });
     await emailMerchant(ep, "removed", () => removedEmail(ep));
   }
 
