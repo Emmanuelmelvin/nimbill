@@ -237,5 +237,4 @@ jobs:
       # it through npx: `npm install --global` fails there, as the global folder belongs to root.
       # No --access needed: nimbill-mcp has no @scope, so it is always public.
       - if: steps.version.outputs.publish == 'true'
-        # Verbose, so a refused trusted-publishing sign-in says why (npm otherwise only says ENEEDAUTH).
-        run: npx --yes npm@^11.5.1 publish --loglevel verbose
+        run: npx --yes npm@^11.5.1 publish
