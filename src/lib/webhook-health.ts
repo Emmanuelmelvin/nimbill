@@ -95,8 +95,10 @@ async function emailMerchant(ep: WebhookEndpoint, kind: "warning" | "removed", b
     const streak = (kind === "removed" ? ep.disabledAt : ep.failingSince)?.getTime() ?? 0;
     await mail.send({ to: m.email, ...(await build()), idempotencyKey: `webhook-${kind}/${ep.id}/${streak}` });
     logger.info("webhook health email sent", { kind, endpointId: ep.id });
+    metrics.emailSent(kind === "warning" ? "webhook_warning" : "webhook_removed", "sent");
   } catch (e) {
     const err = e as Error;
+    metrics.emailSent(kind === "warning" ? "webhook_warning" : "webhook_removed", "failed");
     logger.warn("webhook health email failed", {
       kind,
       endpointId: ep.id,

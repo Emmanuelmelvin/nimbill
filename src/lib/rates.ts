@@ -3,6 +3,7 @@ import { coingecko, type SimplePrice } from "./clients/coingecko";
 import { CURRENCY_CODES } from "./currencies";
 import { Errors } from "./errors";
 import { logger } from "./logger";
+import { metrics } from "./observability";
 import type { Fx } from "./money";
 
 // Live NIM / USDT prices in fiat from CoinGecko, cached briefly in memory.
@@ -27,6 +28,7 @@ async function fetchPrices(): Promise<SimplePrice> {
     // Fall back to a slightly stale price rather than failing the payment.
     if (cached && Date.now() - cached.at < STALE_OK_MS) {
       logger.warn("using stale prices", { ageMs: Date.now() - cached.at, error: (e as Error).message });
+      metrics.ratesStale();
       return cached.prices;
     }
     throw e;

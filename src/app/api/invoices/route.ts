@@ -7,7 +7,6 @@ import { computeTotal, createInvoice, listInvoices, publicInvoice, reconcileMerc
 import { saveClient } from "@/lib/clients-book";
 import { invoiceUsd, prepareLedger } from "@/lib/ledger";
 import { logger } from "@/lib/logger";
-import { metrics } from "@/lib/observability";
 import {
   advanceDueRecurring,
   createRecurringInvoice,
@@ -118,6 +117,5 @@ export const POST = handle(async (req: Request) => {
     dueDate: body.dueDate || null,
   });
   if (body.saveClient) await saveClient(address, { name: body.clientName, email: body.clientEmail || null });
-  metrics.invoiceCreated(inv.currency);
   return json({ invoice: publicInvoice(inv), recurring: null, scheduled: null }, 201);
 });

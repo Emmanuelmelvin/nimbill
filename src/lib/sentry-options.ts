@@ -4,6 +4,9 @@
 // scrubbed before sending.
 import type { ErrorEvent, Log } from "@sentry/nextjs";
 
+/** The parts of Sentry's sampling context that tracesSampler reads. */
+type Sampling = { name: string; attributes?: Record<string, unknown>; inheritOrSampleWith: (fallbackRate: number) => number };
+
 const EMAIL = /[^\s@"'<>]+@[^\s@"'<>]+\.[a-z]{2,}/gi;
 const scrubText = (s: string) => s.replace(EMAIL, "[email]");
 
@@ -36,14 +39,39 @@ function scrubLog(log: Log): Log {
 
 const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
 const isProd = process.env.NODE_ENV === "production";
+/** Share of requests traced when no rule below applies: every one in development, 10% in production. */
+const BASE_TRACE_RATE = isProd ? 0.1 : 1;
+
+/** Requests that move money: always traced, so a slow or failing payment can always be looked at. */
+const MONEY_ROUTE =
+  /\/api\/(invoices\/[^/\s]+\/(quote|verify|payin)|withdraw|cheques\/[^/\s]+\/(claim|verify)|transfers\/[^/\s]+\/verify)(\/|\s|$)/;
+/** Never traced: Sentry's own tunnel, and the price lookups every open pay screen polls. */
+const NOT_TRACED = /(^|\s)((GET|POST) )?\/(monitoring|api\/rates)(\/|\s|$|\?)/;
+
+/**
+ * How likely a request or page load is to be traced, from its name (e.g. "POST /api/invoices/[id]/quote")
+ * or its path. Exported for tests.
+ */
+export function traceRate(name: string, path = "", base = BASE_TRACE_RATE): number {
+  const target = `${name} ${path}`;
+  if (NOT_TRACED.test(target)) return 0;
+  if (MONEY_ROUTE.test(target)) return 1;
+  return base;
+}
 
 export const sentryOptions = {
   dsn,
   enabled: !!dsn,
   // Without a NODE_ENV (e.g. the worker started with plain node), Sentry would label events "production".
   environment: process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT || process.env.NODE_ENV || "development",
-  // Performance tracing: every request in development, 10% in production.
-  tracesSampleRate: isProd ? 0.1 : 1,
+  // Performance tracing (traceRate above). tracesSampleRate stays for code that reads the base rate.
+  tracesSampleRate: BASE_TRACE_RATE,
+  tracesSampler: ({ name, attributes, inheritOrSampleWith }: Sampling) => {
+    const path = String(attributes?.["url.path"] ?? attributes?.["http.target"] ?? attributes?.["http.route"] ?? "");
+    const rate = traceRate(name, path);
+    // Money routes and the excluded ones decide for themselves; the rest follow the browser's choice.
+    return rate === 0 || rate === 1 ? rate : inheritOrSampleWith(rate);
+  },
   dataCollection: {
     userInfo: false,
     cookies: false,

@@ -9,7 +9,7 @@ import { env } from "./env";
 import { Errors } from "./errors";
 import { computeTotal, createInvoice, newId } from "./invoices";
 import { notifyRecurringInvoiceIssued, notifyRecurringUnsubscribed } from "./notifications";
-import { metrics, reportProblem } from "./observability";
+import { reportProblem } from "./observability";
 import { track } from "./analytics";
 
 function unsubscribeKey(): Uint8Array {
@@ -122,7 +122,6 @@ export async function createRecurringInvoice(input: {
       dueDate: addDaysToDate(today, input.dueDays),
       recurringId: id,
     });
-    metrics.invoiceCreated(firstInvoice.currency);
   }
 
   const [rec] = await db
@@ -259,7 +258,6 @@ async function spawnInvoiceForSchedule(rec: RecurringInvoice, issueDate: string)
     dueDate: rec.interval === "once" ? rec.dueDate : addDaysToDate(issueDate, rec.dueDays),
     recurringId: rec.id,
   });
-  metrics.invoiceCreated(inv.currency);
   return inv;
 }
 

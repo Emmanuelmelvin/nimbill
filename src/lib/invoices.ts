@@ -6,7 +6,6 @@ import type { Invoice, LineItem, PaymentIssueReason, Quote } from "./db/schema";
 import { env } from "./env";
 import { Errors } from "./errors";
 import { notifyInvoicePaid } from "./notifications";
-import { metrics } from "./observability";
 import { minutesBetween, track } from "./analytics";
 import { nimbillNumber } from "./nimbill-number";
 import { getRate } from "./rates";
@@ -150,7 +149,6 @@ export function invoiceKind(inv: Pick<Invoice, "recurringId" | "source" | "integ
 
 /** A payment was recorded by this caller (its markPaid won): count it in Sentry and send invoice_paid to PostHog. */
 export function countPaid(inv: Invoice, asset: "NIM" | "USDT", via: "hash" | "recovery" | "swap") {
-  metrics.invoicePaid(asset, via);
   if (inv.isDemo) return;
   track("invoice_paid", inv.merchantAddress, {
     asset,

@@ -29,8 +29,8 @@ import { advanceDueRecurring } from "../src/lib/recurring";
 import { deliverDue, reportBacklog, sweepMissedEvents } from "../src/lib/webhook-delivery";
 import { checkEndpointHealth } from "../src/lib/webhook-health";
 import { expireStoreInvoices, watchStoreInvoices } from "../src/lib/webhook-watch";
-import { advanceOpenPayins, payinsLive } from "../src/lib/payin/service";
-import { advanceOpenWithdrawals, reportStuckWithdrawals, withdrawalsLive } from "../src/lib/withdraw/service";
+import { advanceOpenPayins, payinsLive, reportOpenPayins } from "../src/lib/payin/service";
+import { advanceOpenWithdrawals, reportOpenWithdrawals, reportStuckWithdrawals, withdrawalsLive } from "../src/lib/withdraw/service";
 
 type Job = { name: string; everyMs: number; run: () => Promise<unknown> };
 
@@ -50,12 +50,30 @@ const JOBS: Job[] = [
   { name: "recurring", everyMs: 5 * 60_000, run: () => advanceDueRecurring() },
   { name: "health", everyMs: 5 * 60_000, run: () => checkEndpointHealth() },
   // Payments from other chains also advance while the pay screen is open; this finishes the rest.
-  ...(payinsLive() ? [{ name: "payin", everyMs: 10_000, run: () => advanceOpenPayins() }] : []),
+  ...(payinsLive()
+    ? [
+        {
+          name: "payin",
+          everyMs: 10_000,
+          run: async () => {
+            await advanceOpenPayins();
+            await reportOpenPayins(); // payin.open, at most once a minute
+          },
+        },
+      ]
+    : []),
   // Withdrawals only run where they are switched on (WITHDRAW_LIVE). They also advance whenever
   // the Withdraw screen asks for a status, but only this job finishes them once the app is closed.
   ...(withdrawalsLive()
     ? [
-        { name: "withdraw", everyMs: 5_000, run: () => advanceOpenWithdrawals() },
+        {
+          name: "withdraw",
+          everyMs: 5_000,
+          run: async () => {
+            await advanceOpenWithdrawals();
+            await reportOpenWithdrawals(); // withdrawal.open, at most once a minute
+          },
+        },
         { name: "stuck", everyMs: 5 * 60_000, run: reportStuckWithdrawals },
       ]
     : []),

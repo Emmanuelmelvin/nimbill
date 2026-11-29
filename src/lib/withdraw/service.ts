@@ -1,5 +1,5 @@
 import "server-only";
-import { and, desc, eq, gt, inArray, lt, or } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, lt, or, sql } from "drizzle-orm";
 import { LUNA_PER_NIM } from "../currencies";
 import { getDb, schema } from "../db";
 import type { Withdrawal, WithdrawalFee, WithdrawalStatus } from "../db/schema";
@@ -7,7 +7,7 @@ import { env } from "../env";
 import { Errors } from "../errors";
 import { newId } from "../invoices";
 import { logger } from "../logger";
-import { reportProblem } from "../observability";
+import { metrics, reportProblem } from "../observability";
 import { minutesBetween, track } from "../analytics";
 import { getAllRates } from "../rates";
 import { checkDestination } from "./address";
@@ -222,6 +222,7 @@ export async function setStatus(
   }
   if (status !== w.status) logger.info("withdrawal status", { id: w.id, from: w.status, to: status, note });
   // Final states only, and only from the caller whose update won (the row above), so each counts once.
+  if (status !== w.status) metrics.statusChange("withdrawal", status);
   const finalEvent = WITHDRAWAL_FINAL_EVENTS[status];
   if (finalEvent && status !== w.status)
     track(finalEvent, row.nimiqAddress, { ...withdrawalProps(row), minutes: minutesBetween(row.createdAt, now) });
@@ -415,6 +416,29 @@ export async function advanceOpenWithdrawals(limit = 25): Promise<number> {
     }
   }
   return open.length;
+}
+
+/** Not finished yet: everything before delivered, expired, cancelled, refunded or failed. */
+const IN_PROGRESS: WithdrawalStatus[] = ["requested", "quoted", "paying", "swapping", "delivering", "refund_pending"];
+let openReportedAt = -Infinity;
+
+/**
+ * withdrawal.open: how many withdrawals are in progress, by status. At most once a minute, from the
+ * worker's withdraw job. A number that keeps growing in one status means withdrawals are stuck there.
+ */
+export async function reportOpenWithdrawals(now = Date.now()): Promise<Record<string, number> | null> {
+  if (now - openReportedAt < 60_000) return null;
+  openReportedAt = now;
+  const db = await getDb();
+  const rows = await db
+    .select({ status: schema.withdrawals.status, n: sql<number>`count(*)::int` })
+    .from(schema.withdrawals)
+    .where(inArray(schema.withdrawals.status, IN_PROGRESS))
+    .groupBy(schema.withdrawals.status);
+  const counts: Record<string, number> = Object.fromEntries(IN_PROGRESS.map((s) => [s, 0]));
+  for (const r of rows) counts[r.status] = Number(r.n);
+  for (const [status, n] of Object.entries(counts)) metrics.openCount("withdrawal", status, n);
+  return counts;
 }
 
 /** Worker job: flag withdrawals that were paid but are still not delivered after 30 minutes. */

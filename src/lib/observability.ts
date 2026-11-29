@@ -3,17 +3,43 @@ import * as Sentry from "@sentry/nextjs";
 import type { AppError } from "./errors";
 import { logger } from "./logger";
 
-/** Business metrics (Sentry Metrics; no-ops without a DSN). Keep names stable: dashboards depend on them. */
+/**
+ * Health metrics (Sentry Metrics; no-ops without a DSN): is the app working. Business numbers
+ * (invoices created, paid…) are PostHog events (lib/analytics.ts). Keep names stable: dashboards and
+ * alerts depend on them.
+ */
 export const metrics = {
-  invoiceCreated: (currency: string) => Sentry.metrics.count("invoice.created", 1, { attributes: { currency } }),
-  quoteCreated: (asset: "NIM" | "USDT") => Sentry.metrics.count("quote.created", 1, { attributes: { asset } }),
-  invoicePaid: (asset: "NIM" | "USDT", via: "hash" | "recovery" | "swap") =>
-    Sentry.metrics.count("invoice.paid", 1, { attributes: { asset, via } }),
   apiError: (code: string, status: number) => Sentry.metrics.count("api.error", 1, { attributes: { code, status: String(status) } }),
   // Worker health (worker/observe.ts).
   workerJobDuration: (job: string, ms: number) =>
     Sentry.metrics.distribution("worker.job.duration", ms, { unit: "millisecond", attributes: { job } }),
   workerJobFailed: (job: string) => Sentry.metrics.count("worker.job.failed", 1, { attributes: { job } }),
+  // Outside services: the HTTP ones through lib/clients/shared.ts, plus polygon.ts and withdraw/lendaswap.ts.
+  /** One call to an outside service: answered (ok), about to be retried, or failed for good. */
+  upstream: (service: string, outcome: "ok" | "retry" | "failed", ms?: number) => {
+    Sentry.metrics.count("upstream.request", 1, { attributes: { service, outcome } });
+    if (ms !== undefined && outcome !== "retry")
+      Sentry.metrics.distribution("upstream.duration", ms, { unit: "millisecond", attributes: { service, outcome } });
+  },
+  /** CoinGecko failed and a cached price (under the stale limit) was used instead. */
+  ratesStale: () => Sentry.metrics.count("rates.stale", 1),
+  /** An email through Resend: sent, or failed (skipped ones, like no address on file, aren't counted). */
+  emailSent: (
+    kind:
+      | "paid"
+      | "payer_receipt"
+      | "recurring_client"
+      | "recurring_merchant"
+      | "recurring_unsubscribed"
+      | "webhook_warning"
+      | "webhook_removed",
+    outcome: "sent" | "failed",
+  ) => Sentry.metrics.count("email.sent", 1, { attributes: { kind, outcome } }),
+  /** A withdrawal or cross-chain payment moved to a new status (counted by the update that won). */
+  statusChange: (what: "withdrawal" | "payin", to: string) => Sentry.metrics.count(`${what}.transition`, 1, { attributes: { to } }),
+  /** How many withdrawals or cross-chain payments are open, by status: measured by the worker job that moves them. */
+  openCount: (what: "withdrawal" | "payin", status: string, n: number) =>
+    Sentry.metrics.gauge(`${what}.open`, n, { attributes: { status } }),
   // Store webhooks (lib/webhook-delivery.ts, lib/webhook-health.ts).
   /** One real send to a store: delivered (2xx), will be retried, or failed for good after the last retry. */
   webhookAttempt: (outcome: "delivered" | "retry" | "failed", event: string, status: number | null, ms: number) => {

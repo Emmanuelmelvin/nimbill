@@ -7,6 +7,7 @@ import type { Invoice, RecurringInvoice } from "./db/schema";
 import { paidEmail, payerReceiptEmail, recurringClientEmail, recurringMerchantEmail, recurringUnsubscribedEmail } from "./emails";
 import { AppError } from "./errors";
 import { logger } from "./logger";
+import { metrics } from "./observability";
 
 // When NimBill emails merchants and invoice payers. What the emails say lives in lib/emails.
 // Addresses stay private: never exposed on PublicInvoice and never written to logs.
@@ -50,13 +51,19 @@ export function notifyInvoicePaid(inv: Invoice): void {
       if (to) {
         await mail.send({ to, ...(await paidEmail(inv)), idempotencyKey: `invoice-paid/${inv.id}` });
         logger.info("paid email sent", { invoiceId: inv.id });
+        metrics.emailSent("paid", "sent");
       }
     } catch (e) {
+      metrics.emailSent("paid", "failed");
       logFailure("paid email failed", e, { invoiceId: inv.id });
     }
     try {
-      if (await sendPayerReceiptEmail(inv)) logger.info("payer receipt email sent", { invoiceId: inv.id });
+      if (await sendPayerReceiptEmail(inv)) {
+        logger.info("payer receipt email sent", { invoiceId: inv.id });
+        metrics.emailSent("payer_receipt", "sent");
+      }
     } catch (e) {
+      metrics.emailSent("payer_receipt", "failed");
       logFailure("payer receipt email failed", e, { invoiceId: inv.id });
     }
   });
@@ -96,7 +103,9 @@ export function notifyRecurringInvoiceIssued(
       try {
         await mail.send({ to: inv.clientEmail, ...(await recurringClientEmail(inv, rec)), idempotencyKey: `recurring-client/${inv.id}` });
         logger.info("recurring client email sent", ids);
+        metrics.emailSent("recurring_client", "sent");
       } catch (e) {
+        metrics.emailSent("recurring_client", "failed");
         logFailure("recurring client email failed", e, ids);
       }
     }
@@ -106,8 +115,10 @@ export function notifyRecurringInvoiceIssued(
         if (to) {
           await mail.send({ to, ...(await recurringMerchantEmail(inv, rec)), idempotencyKey: `recurring-merchant/${inv.id}` });
           logger.info("recurring merchant email sent", ids);
+          metrics.emailSent("recurring_merchant", "sent");
         }
       } catch (e) {
+        metrics.emailSent("recurring_merchant", "failed");
         logFailure("recurring merchant email failed", e, ids);
       }
     }
@@ -123,7 +134,9 @@ export function notifyRecurringUnsubscribed(rec: RecurringInvoice): void {
       if (!to) return;
       await mail.send({ to, ...(await recurringUnsubscribedEmail(rec)), idempotencyKey: `recurring-unsubscribed/${rec.id}` });
       logger.info("recurring unsubscribed email sent", { recurringId: rec.id });
+      metrics.emailSent("recurring_unsubscribed", "sent");
     } catch (e) {
+      metrics.emailSent("recurring_unsubscribed", "failed");
       logFailure("recurring unsubscribed email failed", e, { recurringId: rec.id });
     }
   });
