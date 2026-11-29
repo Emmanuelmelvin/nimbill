@@ -1,5 +1,5 @@
 "use client";
-import posthog from "posthog-js";
+import { posthog } from "posthog-js";
 import { useState, type ReactNode } from "react";
 import { api } from "@/lib/client/api";
 import type { PublicGoal } from "@/lib/client/ledger";

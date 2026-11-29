@@ -2,7 +2,7 @@
 // Browser-side logging. Winston only runs on the server, so the browser logs to the console in
 // development and reports errors to Sentry (when configured) everywhere.
 import * as Sentry from "@sentry/nextjs";
-import posthog from "posthog-js";
+import { posthog } from "posthog-js";
 import { AppError } from "@/lib/errors";
 
 const dev = process.env.NODE_ENV !== "production";

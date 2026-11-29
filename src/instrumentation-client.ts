@@ -1,7 +1,7 @@
 // Browser startup hook. Sentry catches uncaught errors and unhandled promise rejections in the
 // browser automatically once initialised; page crashes also go through app/error.tsx.
 import * as Sentry from "@sentry/nextjs";
-import posthog from "posthog-js";
+import { posthog } from "posthog-js";
 import { sentryOptions } from "@/lib/sentry-options";
 
 const posthogKey = process.env.NEXT_PUBLIC_POSTHOG_KEY;
@@ -16,10 +16,9 @@ if (posthogKey && posthogHost) {
     debug: process.env.NODE_ENV === "development",
   });
 } else if (process.env.NODE_ENV === "development") {
+  // Analytics are optional: warn rather than break the app for anyone without PostHog set up.
   const missingVariable = posthogKey ? "NEXT_PUBLIC_POSTHOG_HOST" : "NEXT_PUBLIC_POSTHOG_KEY";
-  throw new Error(
-    `${missingVariable} variable required by PostHog is missing or un-configured, this causes events to be silently missed. This error stops appearing once ${missingVariable} is configured`,
-  );
+  console.warn(`[nimbill] ${missingVariable} is not set, so PostHog analytics are off.`);
 }
 
 Sentry.init({ ...sentryOptions });

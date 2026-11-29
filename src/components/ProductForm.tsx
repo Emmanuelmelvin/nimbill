@@ -1,6 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
-import posthog from "posthog-js";
+import { posthog } from "posthog-js";
 import { useState } from "react";
 import { api } from "@/lib/client/api";
 import { shrinkImage } from "@/lib/client/image";

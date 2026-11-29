@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import posthog from "posthog-js";
+import { posthog } from "posthog-js";
 import { api, type MerchantInfo } from "./api";
 import { getNimiq, walletErrorMessage } from "./nimiq";
 

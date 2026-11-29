@@ -1,6 +1,6 @@
 "use client";
 import { QRCodeSVG } from "qrcode.react";
-import posthog from "posthog-js";
+import { posthog } from "posthog-js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Hex } from "viem";
 import { api, type PublicInvoice } from "@/lib/client/api";
@@ -150,7 +150,7 @@ export function PayPanel({
       );
       setPhase({ k: "choose" });
     },
-    [inv.id, completePayment],
+    [inv.id, completePayment, cleanEmail, emailInvalid],
   );
 
   async function payNim(quote: Quote) {

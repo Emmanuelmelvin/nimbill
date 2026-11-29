@@ -1,5 +1,5 @@
 import "server-only";
-import { SeverityNumber } from "@opentelemetry/api-logs";
+import { SeverityNumber } from "@opentelemetry/api";
 import { OTLPLogExporter } from "@opentelemetry/exporter-logs-otlp-http";
 import { resourceFromAttributes } from "@opentelemetry/resources";
 import { BatchLogRecordProcessor, LoggerProvider } from "@opentelemetry/sdk-logs";
@@ -10,9 +10,7 @@ const configured = Boolean(token && host);
 
 if (!configured && process.env.NODE_ENV !== "production") {
   const missing = token ? "NEXT_PUBLIC_POSTHOG_HOST" : "NEXT_PUBLIC_POSTHOG_KEY";
-  console.warn(
-    `${missing} variable required by PostHog is missing or un-configured, this causes events to be silently missed. This error stops appearing once ${missing} is configured`,
-  );
+  console.warn(`[nimbill] ${missing} is not set, so PostHog logs are off.`);
 }
 
 export const posthogLogProvider = new LoggerProvider({
