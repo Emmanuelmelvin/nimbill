@@ -12,6 +12,7 @@ import {
   Dropdown,
   EmptyState,
   Field,
+  Input,
   LinkButton,
   Loader,
   SegmentedControl,
@@ -28,11 +29,24 @@ import { api, type BookClient, type PublicInvoice, type PublicRecurringInvoice }
 import { toast } from "@/lib/client/toast";
 import { formatFiat } from "@/lib/currencies";
 import { localDate, type EarningPoint } from "@/lib/earnings";
+import { latestSendOn, utcToday } from "@/lib/schemas";
 import { formatMoney, type Fx } from "@/lib/money";
 
 /** An invoice as its owner sees it: with the private client email, when the client first opened it, and a dollar value for adding up. */
-type OwnInvoice = PublicInvoice & { clientEmail: string | null; viewedAt: string | null; usd: number | null };
-type Listing = { invoices: OwnInvoice[]; recurring: PublicRecurringInvoice[]; fx: Fx | null; currency: string };
+type OwnInvoice = PublicInvoice & {
+  clientEmail: string | null;
+  viewedAt: string | null;
+  usd: number | null;
+  sentBy: "recurring" | "schedule" | null;
+};
+type Listing = {
+  invoices: OwnInvoice[];
+  recurring: PublicRecurringInvoice[];
+  /** One-off invoices waiting for their send date. */
+  scheduled: PublicRecurringInvoice[];
+  fx: Fx | null;
+  currency: string;
+};
 
 const VIEWS = [
   { value: "invoices", label: "Invoices" },
@@ -42,6 +56,7 @@ const VIEWS = [
 type View = (typeof VIEWS)[number]["value"];
 
 const INTERVAL_LABELS: Record<PublicRecurringInvoice["interval"], { badge: string; per: string }> = {
+  once: { badge: "Once", per: "" },
   weekly: { badge: "Weekly", per: "wk" },
   biweekly: { badge: "Every 2 weeks", per: "2 wk" },
   monthly: { badge: "Monthly", per: "mo" },
@@ -54,7 +69,8 @@ const FILTERS = [
   { value: "unpaid", label: "Unpaid" },
   { value: "overdue", label: "Overdue" },
   { value: "paid", label: "Paid" },
-  // Not an invoice status: shows the schedules that create invoices instead of the invoices.
+  // Not invoice statuses: these show invoices waiting to be sent, and the schedules that repeat them.
+  { value: "scheduled", label: "Scheduled" },
   { value: "recurring", label: "Recurring" },
 ] as const;
 type Filter = (typeof FILTERS)[number]["value"];
@@ -65,6 +81,14 @@ const EXPORT_RANGES = [
   { value: "1y", label: "Last 12 months" },
   { value: "all", label: "All time" },
 ] as const;
+
+const showDate = (d: string) => new Date(d + "T00:00:00").toLocaleDateString();
+
+type ScheduleAction = "pause" | "resume" | "cancel" | "issue_now";
+
+/** PATCH /api/recurring/[id]: shared by the Scheduled and Recurring lists. */
+const patchSchedule = (id: string, body: { action: ScheduleAction } | { action: "reschedule"; sendOn: string }) =>
+  api<{ recurring: PublicRecurringInvoice; invoice: PublicInvoice | null }>(`/api/recurring/${id}`, { method: "PATCH", body });
 
 const isOverdue = (i: PublicInvoice, today: string) => i.status === "unpaid" && !!i.dueDate && i.dueDate < today;
 
@@ -85,11 +109,11 @@ function InvoicesScreen() {
   const [data, setData] = useState<Listing | null>(null);
   const [error, setError] = useState<string | null>(null);
   // "/invoices?view=transfers" opens straight on transfers (linked from the send screen), and
-  // "?view=recurring" on the Recurring filter (linked from emails and after creating a schedule).
+  // "?view=recurring" / "?view=scheduled" on those filters (linked from emails and after creating one).
   const params = useSearchParams();
   const initialView = params.get("view");
   const [view, setView] = useState<View>(initialView === "transfers" ? "transfers" : "invoices");
-  const [filter, setFilter] = useState<Filter>(initialView === "recurring" ? "recurring" : "all");
+  const [filter, setFilter] = useState<Filter>(initialView === "recurring" || initialView === "scheduled" ? initialView : "all");
 
   const load = () => {
     api<Listing>("/api/invoices")
@@ -102,11 +126,12 @@ function InvoicesScreen() {
   }, []);
 
   const showingRecurring = view === "invoices" && filter === "recurring";
+  const showingScheduled = view === "invoices" && filter === "scheduled";
 
   return (
     <div className="space-y-5">
       <LinkButton href={showingRecurring ? "/new?recurring=1" : "/new"} size="lg" block>
-        {showingRecurring ? "+ New recurring invoice" : "+ New invoice"}
+        {showingRecurring ? "+ New recurring invoice" : showingScheduled ? "+ Schedule an invoice" : "+ New invoice"}
       </LinkButton>
 
       {error && <Alert kind="error">{error}</Alert>}
@@ -116,7 +141,7 @@ function InvoicesScreen() {
           <SegmentedControl label="View" options={VIEWS} value={view} onChange={setView} size="md" block />
           {view === "transfers" ? (
             <TransferList />
-          ) : data.invoices.length === 0 && (data.recurring ?? []).length === 0 ? (
+          ) : data.invoices.length === 0 && (data.recurring ?? []).length === 0 && (data.scheduled ?? []).length === 0 ? (
             <EmptyState
               title="No invoices yet"
               description="Create your first one — it takes under a minute."
@@ -127,11 +152,20 @@ function InvoicesScreen() {
               }
             />
           ) : view === "invoices" ? (
-            <InvoiceList invoices={data.invoices} recurring={data.recurring ?? []} filter={filter} onFilter={setFilter} onChanged={load} />
+            <InvoiceList
+              invoices={data.invoices}
+              recurring={data.recurring ?? []}
+              scheduled={data.scheduled ?? []}
+              filter={filter}
+              onFilter={setFilter}
+              onChanged={load}
+            />
           ) : (
             <ClientList {...data} />
           )}
-          {view !== "transfers" && !showingRecurring && data.invoices.some((i) => i.status === "paid") && <ExportCard />}
+          {view !== "transfers" && !showingRecurring && !showingScheduled && data.invoices.some((i) => i.status === "paid") && (
+            <ExportCard />
+          )}
         </>
       )}
     </div>
@@ -139,18 +173,21 @@ function InvoicesScreen() {
 }
 
 /**
- * A filterable invoice list. With `recurring`, the dropdown also offers "Recurring" (the schedules)
- * and the filter is controlled by the caller; without it (one client's invoices) it keeps its own.
+ * A filterable invoice list. With `recurring` and `scheduled`, the dropdown also offers "Scheduled"
+ * and "Recurring" and the filter is controlled by the caller; without them (one client's invoices)
+ * it keeps its own.
  */
 function InvoiceList({
   invoices,
   recurring,
+  scheduled,
   filter: controlledFilter,
   onFilter,
   onChanged,
 }: {
   invoices: OwnInvoice[];
   recurring?: PublicRecurringInvoice[];
+  scheduled?: PublicRecurringInvoice[];
   filter?: Filter;
   onFilter?: (f: Filter) => void;
   onChanged?: () => void;
@@ -158,7 +195,7 @@ function InvoiceList({
   const [ownFilter, setOwnFilter] = useState<Filter>("all");
   const filter = controlledFilter ?? ownFilter;
   const setFilter = onFilter ?? setOwnFilter;
-  const options = recurring ? FILTERS : FILTERS.filter((f) => f.value !== "recurring");
+  const options = recurring ? FILTERS : FILTERS.filter((f) => f.value !== "recurring" && f.value !== "scheduled");
   const today = localDate();
   const shown = invoices.filter((i) => filter === "all" || (filter === "overdue" ? isOverdue(i, today) : i.status === filter));
   return (
@@ -166,6 +203,8 @@ function InvoiceList({
       <Dropdown aria-label="Filter invoices" options={options} value={filter} onChange={setFilter} labels="name" />
       {filter === "recurring" && recurring ? (
         <RecurringList recurring={recurring} onChanged={onChanged ?? (() => {})} />
+      ) : filter === "scheduled" && scheduled ? (
+        <ScheduledList scheduled={scheduled} onChanged={onChanged ?? (() => {})} />
       ) : shown.length === 0 ? (
         <p className="py-6 text-center text-sm text-muted">Nothing here.</p>
       ) : (
@@ -178,7 +217,7 @@ function InvoiceList({
                     <p className="truncate font-semibold">{inv.clientName}</p>
                     <p className="font-mono text-xs text-muted">
                       {inv.number} · {new Date(inv.createdAt).toLocaleDateString()}
-                      {inv.recurringId ? " · Recurring" : ""}
+                      {inv.sentBy === "recurring" ? " · Recurring" : inv.sentBy === "schedule" ? " · Scheduled" : ""}
                     </p>
                     {inv.status === "unpaid" && <ViewedStatus viewedAt={inv.viewedAt} className="mt-1" />}
                   </div>
@@ -206,17 +245,15 @@ function InvoiceList({
 
 function RecurringList({ recurring, onChanged }: { recurring: PublicRecurringInvoice[]; onChanged: () => void }) {
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
 
-  async function runAction(rec: PublicRecurringInvoice, action: "pause" | "resume" | "cancel" | "issue_now") {
+  async function runAction(rec: PublicRecurringInvoice, action: ScheduleAction) {
     if (action === "cancel" && !confirm(`Cancel the recurring invoice for ${rec.clientName}? Past invoices will stay untouched.`)) {
       return;
     }
     setBusyId(`${rec.id}:${action}`);
     try {
-      const res = await api<{ recurring: PublicRecurringInvoice; invoice: PublicInvoice | null }>(`/api/recurring/${rec.id}`, {
-        method: "PATCH",
-        body: { action },
-      });
+      const res = await patchSchedule(rec.id, { action });
       if (action === "issue_now" && res.invoice) {
         toast.success(`Issued ${res.invoice.number}`, {
           description: `${rec.clientEmail ? `Emailed to ${rec.clientEmail}.` : `Ready to share with ${rec.clientName}.`} Next invoice on ${res.recurring.nextRunDate}.`,
@@ -290,6 +327,17 @@ function RecurringList({ recurring, onChanged }: { recurring: PublicRecurringInv
                     {rec.items.map((it) => (it.quantity > 1 ? `${it.quantity}× ${it.description}` : it.description)).join(", ")}
                   </p>
                 )}
+                {editing === rec.id && (
+                  <ChangeDate
+                    rec={rec}
+                    label="Next invoice on"
+                    onClose={() => setEditing(null)}
+                    onDone={() => {
+                      setEditing(null);
+                      onChanged();
+                    }}
+                  />
+                )}
                 <div className="flex flex-wrap items-center gap-2 pt-1">
                   {rec.lastInvoiceId && (
                     <LinkButton href={`/i/${rec.lastInvoiceId}`} variant="secondary" size="sm">
@@ -316,6 +364,11 @@ function RecurringList({ recurring, onChanged }: { recurring: PublicRecurringInv
                       >
                         {active ? "Pause" : "Resume"}
                       </Button>
+                      {active && editing !== rec.id && (
+                        <Button variant="ghost" size="sm" disabled={busyId !== null} onClick={() => setEditing(rec.id)}>
+                          Change date
+                        </Button>
+                      )}
                       <Button
                         variant="ghost"
                         size="sm"
@@ -336,6 +389,176 @@ function RecurringList({ recurring, onChanged }: { recurring: PublicRecurringInv
       <p className="text-xs text-muted">
         Each cycle creates a new invoice with its own number and emails it to your client (when an address is saved) and to you. Clients
         always pay at the live NIM or USDT rate when they open the invoice.
+      </p>
+    </section>
+  );
+}
+
+/** Inline "Change date": a date field (tomorrow at the earliest) with Save and Keep. */
+function ChangeDate({
+  rec,
+  label,
+  onDone,
+  onClose,
+}: {
+  rec: PublicRecurringInvoice;
+  label: string;
+  onDone: () => void;
+  onClose: () => void;
+}) {
+  const [day, setDay] = useState(rec.nextRunDate);
+  const [busy, setBusy] = useState(false);
+  const [tomorrow] = useState(() => {
+    const d = new Date(utcToday() + "T00:00:00Z");
+    d.setUTCDate(d.getUTCDate() + 1);
+    return d.toISOString().slice(0, 10);
+  });
+  // A scheduled invoice can't go out after its own due date.
+  const last = latestSendOn();
+  const max = rec.interval === "once" && rec.dueDate && rec.dueDate < last ? rec.dueDate : last;
+  return (
+    <form
+      className="space-y-2 border border-line bg-subtle p-3"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setBusy(true);
+        try {
+          const res = await patchSchedule(rec.id, { action: "reschedule", sendOn: day });
+          toast.success("Date changed", { description: `${label}: ${showDate(res.recurring.nextRunDate)}.` });
+          onDone();
+        } catch (err) {
+          toast.error("Couldn't change the date", { description: (err as Error).message });
+          setBusy(false);
+        }
+      }}
+    >
+      <Field label={label} htmlFor={`day-${rec.id}`}>
+        <Input id={`day-${rec.id}`} type="date" value={day} min={tomorrow} max={max} required onChange={(e) => setDay(e.target.value)} />
+      </Field>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" size="sm" loading={busy} disabled={day === rec.nextRunDate}>
+          Save date
+        </Button>
+        <Button variant="ghost" size="sm" onClick={onClose} disabled={busy}>
+          Keep {showDate(rec.nextRunDate)}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+/** One-off invoices waiting for their send date: send early, change the day, or cancel. */
+function ScheduledList({ scheduled, onChanged }: { scheduled: PublicRecurringInvoice[]; onChanged: () => void }) {
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
+
+  async function runAction(rec: PublicRecurringInvoice, action: "issue_now" | "cancel") {
+    if (
+      action === "cancel" &&
+      !confirm(`Cancel the invoice for ${rec.clientName} scheduled for ${showDate(rec.nextRunDate)}? Nothing will be sent.`)
+    ) {
+      return;
+    }
+    setBusyId(`${rec.id}:${action}`);
+    try {
+      const res = await patchSchedule(rec.id, { action });
+      if (action === "issue_now" && res.invoice) {
+        toast.success(`Sent ${res.invoice.number}`, {
+          description: rec.clientEmail ? `Emailed to ${rec.clientEmail}.` : `Ready to share with ${rec.clientName}.`,
+        });
+      } else {
+        toast.success("Scheduled invoice cancelled", { description: `Nothing will be sent to ${rec.clientName}.` });
+      }
+      onChanged();
+    } catch (e) {
+      toast.error("Couldn't update the scheduled invoice", { description: (e as Error).message });
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  if (scheduled.length === 0) {
+    return (
+      <EmptyState
+        title="No scheduled invoices"
+        description="Pick a later day under Send on when you create an invoice. NimBill creates it and emails your client on that day."
+        action={
+          <LinkButton href="/new" variant="secondary" size="sm">
+            Schedule an invoice
+          </LinkButton>
+        }
+      />
+    );
+  }
+
+  const sorted = [...scheduled].sort((a, b) => a.nextRunDate.localeCompare(b.nextRunDate));
+  return (
+    <section className="space-y-3">
+      <Card as="div" padding="none">
+        <ul className="divide-y divide-line">
+          {sorted.map((rec) => (
+            <li key={rec.id} className="space-y-3 p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="truncate font-semibold">{rec.clientName}</p>
+                  <p className="font-mono text-xs text-muted">
+                    Sends {showDate(rec.nextRunDate)}
+                    {rec.dueDate ? ` · due ${showDate(rec.dueDate)}` : ""}
+                  </p>
+                  {rec.clientEmail && <p className="mt-1 truncate font-mono text-xs text-muted">{rec.clientEmail}</p>}
+                </div>
+                <div className="flex shrink-0 flex-col items-end gap-1 text-right">
+                  <p className="font-bold tabular-nums">{formatFiat(rec.total, rec.currency)}</p>
+                  <Badge variant="muted">scheduled</Badge>
+                </div>
+              </div>
+              {rec.items.length > 0 && (
+                <p className="truncate text-xs text-muted">
+                  {rec.items.map((it) => (it.quantity > 1 ? `${it.quantity}× ${it.description}` : it.description)).join(", ")}
+                </p>
+              )}
+              {editing === rec.id ? (
+                <ChangeDate
+                  rec={rec}
+                  label="Send on"
+                  onClose={() => setEditing(null)}
+                  onDone={() => {
+                    setEditing(null);
+                    onChanged();
+                  }}
+                />
+              ) : (
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    loading={busyId === `${rec.id}:issue_now`}
+                    disabled={busyId !== null}
+                    onClick={() => runAction(rec, "issue_now")}
+                  >
+                    Send now
+                  </Button>
+                  <Button variant="ghost" size="sm" disabled={busyId !== null} onClick={() => setEditing(rec.id)}>
+                    Change date
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    loading={busyId === `${rec.id}:cancel`}
+                    disabled={busyId !== null}
+                    onClick={() => runAction(rec, "cancel")}
+                  >
+                    Cancel
+                  </Button>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      </Card>
+      <p className="text-xs text-muted">
+        Nothing reaches your client before the day you picked. Then NimBill gives the invoice its number, emails it to your client and tells
+        you it went out. Your client pays at the live NIM or USDT rate when they open it.
       </p>
     </section>
   );

@@ -301,14 +301,27 @@ export const TOOLS: ToolDoc[] = [
   {
     name: "create_invoice",
     category: "Invoicing",
-    summary: "Create a new invoice so a client or another agent can pay you",
-    description: "Creates an invoice in any of NimBill's 19 supported currencies and returns the shareable link and NMN-… number.",
+    summary: "Create an invoice now, on a later day, or on a repeating schedule",
+    description:
+      "Creates an invoice in any of NimBill's 19 supported currencies and returns the shareable link and NMN-… number. With sendOn, nothing is sent until that day; then NimBill creates the invoice and emails it to clientEmail. With repeatEvery, a new copy goes out on that schedule until it is cancelled.",
     fields: [
       { name: "clientName", type: "string", required: true, description: "Client's name." },
       { name: "currency", type: "string", required: true, description: "3-letter currency code (e.g. USD, NGN, EUR)." },
       { name: "items", type: "string", required: true, description: "Array of { description, quantity, unitPrice } line items." },
       { name: "dueDate", type: "string", description: "Optional due date (YYYY-MM-DD)." },
       { name: "note", type: "string", description: "Optional note on the invoice." },
+      {
+        name: "clientEmail",
+        type: "string",
+        description: "Client's email. Required with sendOn or repeatEvery. Never shown to the client.",
+      },
+      {
+        name: "sendOn",
+        type: "string",
+        description: "Optional day to send it (YYYY-MM-DD, UTC, up to a year ahead). With repeatEvery: the first invoice.",
+      },
+      { name: "repeatEvery", type: "string", description: "Optional: weekly, biweekly, monthly, quarterly or yearly." },
+      { name: "paymentTermsDays", type: "integer", description: "With repeatEvery: days until each invoice is due (default 7)." },
     ],
     exampleCall: {
       clientName: "Acme Corp",
@@ -321,10 +334,29 @@ export const TOOLS: ToolDoc[] = [
     },
   },
   {
+    name: "manage_schedule",
+    category: "Invoicing",
+    summary: "Send a scheduled or recurring invoice now, change its date, or stop it",
+    description:
+      "Works on the rec_… ids that create_invoice and list_invoices return. send_now creates and emails the invoice today, change_date moves it, pause and resume work on recurring schedules, and cancel stops anything more from being sent.",
+    fields: [
+      { name: "scheduleId", type: "string", required: true, description: "The schedule id (rec_…)." },
+      { name: "action", type: "string", required: true, description: "send_now, change_date, pause, resume or cancel." },
+      { name: "sendOn", type: "string", description: "With change_date: the new day (YYYY-MM-DD), after today." },
+    ],
+    exampleCall: { scheduleId: "rec_k3m9x2p7qa", action: "change_date", sendOn: "2026-12-15" },
+    exampleResult: {
+      schedule: { id: "rec_k3m9x2p7qa", interval: "once", status: "active", nextRunDate: "2026-12-15" },
+      invoice: null,
+      url: null,
+    },
+  },
+  {
     name: "list_invoices",
     category: "Invoicing",
-    summary: "List all invoices created by the agent",
-    description: "Returns the agent's invoices and their current on-chain payment status.",
+    summary: "List the agent's invoices, scheduled invoices and recurring schedules",
+    description:
+      "Returns the agent's invoices and their current on-chain payment status, invoices scheduled for a later day (scheduled) and recurring schedules (recurring).",
     exampleCall: {},
     exampleResult: {
       invoices: [{ id: "rcj9442gkh", number: "INV-0001", clientName: "Acme Corp", total: "25.00", currency: "USD", status: "unpaid" }],

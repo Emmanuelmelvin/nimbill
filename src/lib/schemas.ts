@@ -27,6 +27,29 @@ export const RecurringConfigInput = z.object({
     .or(z.literal("")),
 });
 
+/** How far ahead an invoice can be scheduled. */
+export const SCHEDULE_MAX_DAYS = 365;
+
+/** Today's YYYY-MM-DD in UTC: scheduled invoices go out on UTC days, in the browser and the server alike. */
+export function utcToday(now = new Date()): string {
+  return now.toISOString().slice(0, 10);
+}
+
+/** The last day an invoice can be scheduled for. */
+export function latestSendOn(now = new Date()): string {
+  return utcToday(new Date(now.getTime() + SCHEDULE_MAX_DAYS * 86_400_000));
+}
+
+const isLater = (d: string | undefined): d is string => !!d && d > utcToday();
+const hasEmail = (e: string | undefined) => !!e && e.trim().length > 0;
+
+/** A send date: today or later, and at most a year ahead. */
+export const SendOnDate = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a valid send date")
+  .refine((d) => d >= utcToday(), "Pick today or a later day")
+  .refine((d) => d <= latestSendOn(), "Pick a day within the next 12 months");
+
 export const NewInvoiceBody = z
   .object({
     clientName: z.string().trim().min(1, "Who is this invoice for?").max(80),
@@ -41,18 +64,33 @@ export const NewInvoiceBody = z
       .regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a valid due date")
       .optional()
       .or(z.literal("")),
+    /**
+     * Send the invoice later: on this day (UTC) NimBill creates it and emails it to the client.
+     * Empty or today = now. With `recurring`, it is the day of the first invoice.
+     */
+    sendOn: SendOnDate.optional().or(z.literal("")),
     /** Optional schedule to repeat this invoice automatically. */
     recurring: RecurringConfigInput.optional(),
   })
-  .refine((b) => !b.recurring || (!!b.clientEmail && b.clientEmail.trim().length > 0), {
+  .refine((b) => !b.recurring || hasEmail(b.clientEmail), {
     message: "Enter your client's email so NimBill can send each recurring invoice",
     path: ["clientEmail"],
+  })
+  .refine((b) => !!b.recurring || !isLater(b.sendOn) || hasEmail(b.clientEmail), {
+    message: "Enter your client's email so NimBill can send this invoice on the day you picked",
+    path: ["clientEmail"],
+  })
+  .refine((b) => !!b.recurring || !isLater(b.sendOn) || !b.dueDate || b.dueDate >= b.sendOn!, {
+    message: "Pick a due date on or after the day the invoice is sent",
+    path: ["dueDate"],
   });
 export type NewInvoiceInput = z.input<typeof NewInvoiceBody>;
 
-export const RecurringPatchBody = z.object({
-  action: z.enum(["pause", "resume", "cancel", "issue_now"]),
-});
+export const RecurringPatchBody = z.discriminatedUnion("action", [
+  z.object({ action: z.enum(["pause", "resume", "cancel", "issue_now"]) }),
+  /** Move the next send date (a scheduled invoice's day, or a recurring schedule's next cycle). */
+  z.object({ action: z.literal("reschedule"), sendOn: SendOnDate }),
+]);
 export type RecurringPatchInput = z.input<typeof RecurringPatchBody>;
 
 export const RecurringUnsubscribeBody = z.object({

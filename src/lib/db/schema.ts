@@ -93,10 +93,13 @@ export const invoices = pgTable("invoices", {
   recurringId: text("recurring_id"),
 });
 
-export type RecurringInterval = "weekly" | "biweekly" | "monthly" | "quarterly" | "yearly";
-export type RecurringStatus = "active" | "paused" | "cancelled";
+// "once": a scheduled one-off invoice, sent on `nextRunDate` and then marked "sent".
+export type RecurringInterval = "once" | "weekly" | "biweekly" | "monthly" | "quarterly" | "yearly";
+// "sent" is only used by "once" schedules, after their invoice went out.
+export type RecurringStatus = "active" | "paused" | "cancelled" | "sent";
 
-// A schedule that automatically creates and sends a new invoice on a fixed cadence.
+// A schedule that automatically creates and sends invoices: on a fixed cadence, or once on a set
+// date (interval "once", shown to merchants as a scheduled invoice).
 export const recurringInvoices = pgTable("recurring_invoices", {
   id: text("id").primaryKey(), // "rec_…"
   merchantAddress: text("merchant_address").notNull(),
@@ -110,6 +113,9 @@ export const recurringInvoices = pgTable("recurring_invoices", {
   note: text("note"),
   interval: text("interval").$type<RecurringInterval>().notNull(),
   dueDays: integer("due_days").notNull().default(7), // days after issue date the invoice is due (0 = due on issue date)
+  // "once" schedules only: the due date the merchant picked (null = none). Unlike dueDays it
+  // stays as picked when the invoice is sent early.
+  dueDate: text("due_date"),
   nextRunDate: text("next_run_date").notNull(), // YYYY-MM-DD when the next invoice will be generated
   // Day of the month (1-31) that monthly/quarterly/yearly cycles land on, clamped in short months.
   // Kept apart from nextRunDate so a schedule started on the 31st returns to the 31st after February.
@@ -742,6 +748,7 @@ CREATE TABLE IF NOT EXISTS recurring_invoices (
 );
 ALTER TABLE recurring_invoices ADD COLUMN IF NOT EXISTS cancelled_by text;
 ALTER TABLE recurring_invoices ADD COLUMN IF NOT EXISTS anchor_day integer;
+ALTER TABLE recurring_invoices ADD COLUMN IF NOT EXISTS due_date text;
 CREATE INDEX IF NOT EXISTS recurring_invoices_merchant_idx ON recurring_invoices (merchant_address, created_at DESC);
 CREATE INDEX IF NOT EXISTS recurring_invoices_due_idx ON recurring_invoices (status, next_run_date);
 ALTER TABLE invoices ADD COLUMN IF NOT EXISTS payer_email text;

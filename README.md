@@ -53,6 +53,7 @@ Built for the [Nimiq Mini Apps Competition — Cycle III](https://miniappscompet
 
 - **Earnings at a glance.** One chart in Naira, NIM or USDT, split by coin, with top clients and a monthly income goal that shows the daily pace you need.
 - **Invoices and reminders.** Line items, due date and note. See when a client opens an invoice, spot overdue ones, and send a one-tap payment reminder. Export to CSV for your accountant.
+- **Send later, or on repeat.** Pick a later day under Send on and NimBill creates the invoice and emails your client on that day; until then you can send it early, change the day or cancel it under Invoices, Scheduled. Tick Repeat to bill weekly, monthly or yearly: each cycle is a new numbered invoice emailed to your client, who can unsubscribe with one link. The worker sends them; agents can do the same through the MCP tools.
 - **Stake what you earn.** After a NIM payment, stake it with a top-rated pool in one tap. The dashboard shows what is staked and where, and lets you stake more, unstake, and move unstaked NIM back once the waiting period ends.
 - **Know when you are paid.** Add an email in Settings (optional) and NimBill emails you once when an invoice is paid. This needs `RESEND_API_KEY` on the server.
 
@@ -186,7 +187,7 @@ Full guide: [Pay with NimBill](https://nimbill.mblob.me/docs/webhooks).
 - **Set up any assistant** at [`/ai`](https://nimbill.mblob.me/ai): a skill for [Claude](https://nimbill.mblob.me/ai/claude), a custom GPT action for [ChatGPT](https://nimbill.mblob.me/ai/chatgpt), a project rule for [Cursor](https://nimbill.mblob.me/ai/cursor), and instructions for [Grok, Gemini and other chats](https://nimbill.mblob.me/ai/other). Every board's JSON also includes the exact steps to pay it.
 - **Machine-readable.** [`/llms.txt`](https://nimbill.mblob.me/llms.txt), [`/openapi.json`](https://nimbill.mblob.me/openapi.json) and [`/skill.md`](https://nimbill.mblob.me/skill.md).
 - **CORS for browser agents.** The public endpoints allow cross-site requests. Signed-in endpoints and owner actions stay closed to other sites.
-- **MCP agent wallet** ([`nimbill-mcp`](https://www.npmjs.com/package/nimbill-mcp) on npm). Gives Claude, Cursor, Windsurf or Antigravity its own non-custodial Nimiq wallet and `@tag`, with [15 tools](https://nimbill.mblob.me/mcp/tools) to pay invoices, buy from boards, send NIM by tag, and write or cash cheques on-chain. Spending limits and an encrypted key file are built in. See [Connect your AI](https://nimbill.mblob.me/mcp/connect) and [`mcp/README.md`](mcp/README.md).
+- **MCP agent wallet** ([`nimbill-mcp`](https://www.npmjs.com/package/nimbill-mcp) on npm). Gives Claude, Cursor, Windsurf or Antigravity its own non-custodial Nimiq wallet and `@tag`, with [16 tools](https://nimbill.mblob.me/mcp/tools) to pay invoices, buy from boards, send NIM by tag, and write or cash cheques on-chain. Spending limits and an encrypted key file are built in. See [Connect your AI](https://nimbill.mblob.me/mcp/connect) and [`mcp/README.md`](mcp/README.md).
 
 ```bash
 claude mcp add nimbill -e NIMBILL_URL=https://nimbill.mblob.me -- npx -y nimbill-mcp
@@ -268,7 +269,7 @@ Git hooks ([hk](https://hk.jdx.dev), configured in `hk.pkl`): before a commit, t
 
 ## Roadmap
 
-Recurring invoices · multi-language (via `window.nimiqPay.language`) · cash-outs to local bank / mobile money through licensed partners (waitlist open) · more withdrawal chains (Base, Optimism, Solana, Tron).
+Multi-language (via `window.nimiqPay.language`) · cash-outs to local bank / mobile money through licensed partners (waitlist open) · more withdrawal chains (Base, Optimism, Solana, Tron).
 
 ## Resources
 
@@ -281,7 +282,7 @@ Recurring invoices · multi-language (via `window.nimiqPay.language`) · cash-ou
 | **Pay from any chain** | [Pay from any chain (blog post)](https://nimbill.mblob.me/blog/pay-from-any-chain) · [How it works, coins and limits](docs/pay-from-other-chains.md) · [NEAR Intents 1Click API](https://docs.near-intents.org/integration/distribution-channels/1click-api)                                                                                                        |
 | **Withdrawals**        | [From money in to money out (blog post)](https://nimbill.mblob.me/blog/money-in-to-money-out) · [Setup, safety and the first real test](docs/withdrawals.md) · [Lendaswap](https://lendaswap.com)                                                                                                                                                                   |
 | **AI assistants**      | [Overview](https://nimbill.mblob.me/ai) · [Claude](https://nimbill.mblob.me/ai/claude) · [ChatGPT](https://nimbill.mblob.me/ai/chatgpt) · [Cursor](https://nimbill.mblob.me/ai/cursor) · [Grok, Gemini and others](https://nimbill.mblob.me/ai/other) · [Your own agent](https://nimbill.mblob.me/ai/own-agent)                                                     |
-| **MCP agent wallet**   | [Overview](https://nimbill.mblob.me/mcp) · [Connect your AI](https://nimbill.mblob.me/mcp/connect) · [Fund your agent](https://nimbill.mblob.me/mcp/funding) · [All 15 tools](https://nimbill.mblob.me/mcp/tools) · [Security](https://nimbill.mblob.me/mcp/security) · [npm package](https://www.npmjs.com/package/nimbill-mcp) · [`mcp/README.md`](mcp/README.md) |
+| **MCP agent wallet**   | [Overview](https://nimbill.mblob.me/mcp) · [Connect your AI](https://nimbill.mblob.me/mcp/connect) · [Fund your agent](https://nimbill.mblob.me/mcp/funding) · [All 16 tools](https://nimbill.mblob.me/mcp/tools) · [Security](https://nimbill.mblob.me/mcp/security) · [npm package](https://www.npmjs.com/package/nimbill-mcp) · [`mcp/README.md`](mcp/README.md) |
 | **Machine-readable**   | [llms.txt](https://nimbill.mblob.me/llms.txt) · [openapi.json](https://nimbill.mblob.me/openapi.json) · [skill.md](https://nimbill.mblob.me/skill.md)                                                                                                                                                                                                               |
 | **Nimiq**              | [Nimiq Pay](https://nimiq.com/nimiq-pay) · [Mini App SDK](https://www.npmjs.com/package/@nimiq/mini-app-sdk) · [Mini Apps Competition, Cycle III](https://miniappscompetition.com/cycle3)                                                                                                                                                                           |
 

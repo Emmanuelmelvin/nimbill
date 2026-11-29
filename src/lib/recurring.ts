@@ -2,7 +2,7 @@ import "server-only";
 import { hmac } from "@noble/hashes/hmac.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
-import { and, asc, desc, eq, lte, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, lte, ne, or, sql, type SQL } from "drizzle-orm";
 import { getDb, schema } from "./db";
 import type { Invoice, LineItem, RecurringInterval, RecurringInvoice, RecurringStatus } from "./db/schema";
 import { env } from "./env";
@@ -65,6 +65,7 @@ export function dayOfMonth(dateStr: string): number {
  */
 export function addInterval(dateStr: string, interval: RecurringInterval, anchorDay?: number | null): string {
   const { y, m, d } = parseIsoDate(dateStr);
+  if (interval === "once") throw new Error("A scheduled invoice runs once and has no next date.");
   if (interval === "weekly") return addDaysToDate(dateStr, 7);
   if (interval === "biweekly") return addDaysToDate(dateStr, 14);
   const monthsToAdd = interval === "monthly" ? 1 : interval === "quarterly" ? 3 : 12;
@@ -157,14 +158,74 @@ export async function createRecurringInvoice(input: {
   return { recurring: rec, invoice: firstInvoice };
 }
 
+/**
+ * Schedule a one-off invoice: nothing is created now. On `sendOn` the worker (or the merchant's
+ * "Send now") creates the invoice and emails it to the client, then the schedule is marked "sent".
+ * The invoice gets its number when it is created, so numbers stay in the order invoices go out.
+ */
+export async function createScheduledInvoice(input: {
+  merchantAddress: string;
+  merchantName: string;
+  merchantEvmAddress?: string | null;
+  clientName: string;
+  clientEmail: string;
+  items: LineItem[];
+  currency: string;
+  note?: string | null;
+  sendOn: string;
+  dueDate?: string | null;
+}): Promise<RecurringInvoice> {
+  const today = todayDate();
+  if (input.sendOn <= today) throw Errors.validation("Pick a later day to schedule this invoice, or create it now.");
+  if (input.dueDate && input.dueDate < input.sendOn) throw Errors.validation("Pick a due date on or after the day the invoice is sent.");
+  const db = await getDb();
+  const [rec] = await db
+    .insert(schema.recurringInvoices)
+    .values({
+      id: `rec_${newId(10)}`,
+      merchantAddress: input.merchantAddress,
+      merchantName: input.merchantName,
+      merchantEvmAddress: input.merchantEvmAddress ?? null,
+      clientName: input.clientName,
+      clientEmail: input.clientEmail,
+      items: input.items,
+      currency: input.currency,
+      total: computeTotal(input.items).toFixed(2),
+      note: input.note || null,
+      interval: "once",
+      dueDays: 0,
+      dueDate: input.dueDate || null,
+      nextRunDate: input.sendOn,
+      status: "active",
+    })
+    .returning();
+  return rec;
+}
+
 export async function listRecurringInvoices(merchantAddress: string): Promise<RecurringInvoice[]> {
   const db = await getDb();
   return db
     .select()
     .from(schema.recurringInvoices)
-    .where(eq(schema.recurringInvoices.merchantAddress, merchantAddress))
+    .where(
+      and(
+        eq(schema.recurringInvoices.merchantAddress, merchantAddress),
+        // A scheduled invoice that went out is an ordinary invoice now; one cancelled is gone.
+        or(ne(schema.recurringInvoices.interval, "once"), eq(schema.recurringInvoices.status, "active")),
+      ),
+    )
     .orderBy(desc(schema.recurringInvoices.createdAt))
     .limit(100);
+}
+
+/** Ids of the merchant's scheduled one-offs (sent or not), to tell their invoices apart from recurring ones. */
+export async function listOnceScheduleIds(merchantAddress: string): Promise<Set<string>> {
+  const db = await getDb();
+  const rows = await db
+    .select({ id: schema.recurringInvoices.id })
+    .from(schema.recurringInvoices)
+    .where(and(eq(schema.recurringInvoices.merchantAddress, merchantAddress), eq(schema.recurringInvoices.interval, "once")));
+  return new Set(rows.map((r) => r.id));
 }
 
 export async function getRecurringInvoice(id: string): Promise<RecurringInvoice | null> {
@@ -188,7 +249,7 @@ async function spawnInvoiceForSchedule(rec: RecurringInvoice, issueDate: string)
     items: rec.items,
     currency: rec.currency,
     note: rec.note,
-    dueDate: addDaysToDate(issueDate, rec.dueDays),
+    dueDate: rec.interval === "once" ? rec.dueDate : addDaysToDate(issueDate, rec.dueDays),
     recurringId: rec.id,
   });
   metrics.invoiceCreated(inv.currency);
@@ -203,6 +264,20 @@ async function spawnInvoiceForSchedule(rec: RecurringInvoice, issueDate: string)
 async function releaseClaim(rec: RecurringInvoice, claimedNextRunDate: string): Promise<void> {
   const db = await getDb();
   try {
+    if (rec.interval === "once") {
+      // A scheduled invoice was claimed by marking it "sent": give it back while no invoice exists.
+      await db
+        .update(schema.recurringInvoices)
+        .set({ status: "active", lastRunDate: rec.lastRunDate, updatedAt: new Date() })
+        .where(
+          and(
+            eq(schema.recurringInvoices.id, rec.id),
+            eq(schema.recurringInvoices.status, "sent"),
+            isNull(schema.recurringInvoices.lastInvoiceId),
+          ),
+        );
+      return;
+    }
     await db
       .update(schema.recurringInvoices)
       .set({ nextRunDate: rec.nextRunDate, lastRunDate: rec.lastRunDate, updatedAt: new Date() })
@@ -214,6 +289,25 @@ async function releaseClaim(rec: RecurringInvoice, claimedNextRunDate: string): 
       error: (e as Error).message,
     });
   }
+}
+
+/**
+ * Claim the cycle that is due on `rec` (as last read), so concurrent workers and requests never
+ * create two invoices for it. A repeating schedule moves on to `nextRunDate`; a scheduled one-off is
+ * marked "sent". Returns null when something else changed the schedule first.
+ */
+async function claimCycle(rec: RecurringInvoice, today: string, nextRunDate: string, statusCond: SQL): Promise<RecurringInvoice | null> {
+  const db = await getDb();
+  const [claimed] = await db
+    .update(schema.recurringInvoices)
+    .set(
+      rec.interval === "once"
+        ? { status: "sent", lastRunDate: today, updatedAt: new Date() }
+        : { nextRunDate, lastRunDate: today, updatedAt: new Date() },
+    )
+    .where(and(eq(schema.recurringInvoices.id, rec.id), statusCond, eq(schema.recurringInvoices.nextRunDate, rec.nextRunDate)))
+    .returning();
+  return claimed ?? null;
 }
 
 /**
@@ -240,24 +334,8 @@ export async function advanceDueRecurring(merchantAddress?: string): Promise<num
 
   let issued = 0;
   for (const rec of due) {
-    const nextRunDate = nextFutureDate(rec.nextRunDate, rec.interval, today, rec.anchorDay);
-    // Claim the cycle first by advancing nextRunDate conditionally, so concurrent workers/requests
-    // never generate two invoices for the same cycle.
-    const [claimed] = await db
-      .update(schema.recurringInvoices)
-      .set({
-        nextRunDate,
-        lastRunDate: today,
-        updatedAt: new Date(),
-      })
-      .where(
-        and(
-          eq(schema.recurringInvoices.id, rec.id),
-          eq(schema.recurringInvoices.status, "active"),
-          eq(schema.recurringInvoices.nextRunDate, rec.nextRunDate),
-        ),
-      )
-      .returning();
+    const nextRunDate = rec.interval === "once" ? rec.nextRunDate : nextFutureDate(rec.nextRunDate, rec.interval, today, rec.anchorDay);
+    const claimed = await claimCycle(rec, today, nextRunDate, eq(schema.recurringInvoices.status, "active"));
     if (!claimed) continue;
 
     let inv: Invoice;
@@ -294,7 +372,8 @@ export async function advanceDueRecurring(merchantAddress?: string): Promise<num
 export async function updateRecurringSchedule(
   id: string,
   merchantAddress: string,
-  action: "pause" | "resume" | "cancel" | "issue_now",
+  action: "pause" | "resume" | "cancel" | "issue_now" | "reschedule",
+  sendOn?: string,
 ): Promise<{ recurring: RecurringInvoice; invoice?: Invoice }> {
   const db = await getDb();
   const [rec] = await db
@@ -302,30 +381,49 @@ export async function updateRecurringSchedule(
     .from(schema.recurringInvoices)
     .where(and(eq(schema.recurringInvoices.id, id), eq(schema.recurringInvoices.merchantAddress, merchantAddress)));
   if (!rec) throw Errors.notFound("Recurring schedule not found.");
-  if (rec.status === "cancelled") throw Errors.badRequest("This recurring schedule was cancelled.");
+  const once = rec.interval === "once";
+  if (rec.status === "cancelled") {
+    throw Errors.badRequest(once ? "This scheduled invoice was cancelled." : "This recurring schedule was cancelled.");
+  }
+  if (rec.status === "sent") throw Errors.badRequest("This scheduled invoice was already sent.");
+  if (once && (action === "pause" || action === "resume")) {
+    throw Errors.badRequest("A scheduled invoice can't be paused. Change its date or cancel it instead.");
+  }
 
   const today = todayDate();
+
+  if (action === "reschedule") {
+    if (!sendOn || sendOn <= today) throw Errors.validation("Pick a later day, or send it now.");
+    if (once && rec.dueDate && sendOn > rec.dueDate) {
+      throw Errors.validation(`Pick a day on or before the due date (${rec.dueDate}).`);
+    }
+    const [updated] = await db
+      .update(schema.recurringInvoices)
+      // A repeating schedule bills on the new day of the month from then on.
+      .set({ nextRunDate: sendOn, ...(once ? {} : { anchorDay: dayOfMonth(sendOn) }), updatedAt: new Date() })
+      .where(
+        and(
+          eq(schema.recurringInvoices.id, rec.id),
+          eq(schema.recurringInvoices.status, rec.status),
+          eq(schema.recurringInvoices.nextRunDate, rec.nextRunDate),
+        ),
+      )
+      .returning();
+    if (!updated) throw Errors.conflict("This schedule just changed. Refresh and try again.");
+    return { recurring: updated };
+  }
 
   if (action === "issue_now") {
     // "Issue now" bills the upcoming cycle early: the schedule then moves one interval past it, so
     // the client is never billed twice for one period. If that cycle is already due, it is the one
     // the worker would have issued, and the schedule jumps to its next future date.
-    const nextRunDate =
-      rec.nextRunDate <= today
+    const nextRunDate = once
+      ? rec.nextRunDate
+      : rec.nextRunDate <= today
         ? nextFutureDate(rec.nextRunDate, rec.interval, today, rec.anchorDay)
         : addInterval(rec.nextRunDate, rec.interval, rec.anchorDay);
     // Claim the cycle exactly like the worker does, so a concurrent run can't issue it too.
-    const [claimed] = await db
-      .update(schema.recurringInvoices)
-      .set({ nextRunDate, lastRunDate: today, updatedAt: new Date() })
-      .where(
-        and(
-          eq(schema.recurringInvoices.id, rec.id),
-          ne(schema.recurringInvoices.status, "cancelled"),
-          eq(schema.recurringInvoices.nextRunDate, rec.nextRunDate),
-        ),
-      )
-      .returning();
+    const claimed = await claimCycle(rec, today, nextRunDate, eq(schema.recurringInvoices.status, rec.status));
     if (!claimed) throw Errors.conflict("This schedule just changed. Refresh and try again.");
 
     let inv: Invoice;
@@ -415,6 +513,7 @@ export function publicRecurringInvoice(rec: RecurringInvoice) {
     note: rec.note,
     interval: rec.interval,
     dueDays: rec.dueDays,
+    dueDate: rec.dueDate ?? null,
     nextRunDate: rec.nextRunDate,
     lastRunDate: rec.lastRunDate,
     lastInvoiceId: rec.lastInvoiceId,
@@ -427,8 +526,12 @@ export function publicRecurringInvoice(rec: RecurringInvoice) {
 
 export type PublicRecurringInvoice = ReturnType<typeof publicRecurringInvoice>;
 
-/** Summary attached to GET /api/invoices/[id] when an invoice belongs to a recurring schedule. */
+/**
+ * Summary attached to GET /api/invoices/[id] when an invoice belongs to a recurring schedule. Null
+ * for a scheduled one-off: once sent it is an ordinary invoice, with nothing to unsubscribe from.
+ */
 export function invoiceRecurringSummary(rec: RecurringInvoice) {
+  if (rec.interval === "once") return null;
   return {
     id: rec.id,
     interval: rec.interval,
@@ -438,4 +541,4 @@ export function invoiceRecurringSummary(rec: RecurringInvoice) {
   };
 }
 
-export type InvoiceRecurringSummary = ReturnType<typeof invoiceRecurringSummary>;
+export type InvoiceRecurringSummary = NonNullable<ReturnType<typeof invoiceRecurringSummary>>;
