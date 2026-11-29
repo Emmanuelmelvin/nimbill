@@ -8,7 +8,7 @@ import {
   recurringClientEmail,
   recurringMerchantEmail,
   recurringUnsubscribedEmail,
-} from "../src/lib/notifications.ts";
+} from "../src/lib/emails/index.ts";
 import { buildReceiptPdf } from "../src/lib/receipt-pdf.ts";
 import { BoardInvoiceBody, NewInvoiceBody, QuoteBody, ReceiptEmailBody, VerifyBody } from "../src/lib/schemas.ts";
 import type { Invoice } from "../src/lib/db/schema.ts";
@@ -81,7 +81,7 @@ const sampleInvoice: Invoice = {
   recurringId: "rec_23456789ab",
 };
 
-const clientMail = recurringClientEmail(sampleInvoice, { id: "rec_23456789ab", interval: "monthly" });
+const clientMail = await recurringClientEmail(sampleInvoice, { id: "rec_23456789ab", interval: "monthly" });
 ok(clientMail.subject === "Invoice INV-0042 from Studio Kibo ($500.00)", `client email subject: ${clientMail.subject}`);
 ok(clientMail.text.includes("/i/abc2345678") && clientMail.text.includes("NIM or USDT"), "client email includes link and accepted coins");
 ok(clientMail.html.includes("View &amp; pay invoice"), "client email HTML has CTA button");
@@ -89,15 +89,29 @@ ok(
   clientMail.text.includes("/r/rec_23456789ab/unsubscribe?token=") && clientMail.html.includes("Unsubscribe from this recurring invoice"),
   "client email includes signed unsubscribe link in text and HTML",
 );
+ok(
+  /^<https?:\/\/[^>]+\/api\/recurring\/rec_23456789ab\/unsubscribe\?token=[0-9a-f]{32}>$/.test(
+    clientMail.headers?.["List-Unsubscribe"] ?? "",
+  ) && clientMail.headers?.["List-Unsubscribe-Post"] === "List-Unsubscribe=One-Click",
+  "client email has one-click List-Unsubscribe headers pointing at the unsubscribe API",
+);
+const hostileMail = await recurringClientEmail(
+  { ...sampleInvoice, clientName: "<script>alert(1)</script>" },
+  { id: "rec_23456789ab", interval: "monthly" },
+);
+ok(
+  !hostileMail.html.includes("<script>") && hostileMail.html.includes("&lt;script&gt;"),
+  "names typed by users are escaped in the email HTML",
+);
 
-const merchantMail = recurringMerchantEmail(sampleInvoice, { interval: "monthly", nextRunDate: "2026-12-18" });
+const merchantMail = await recurringMerchantEmail(sampleInvoice, { interval: "monthly", nextRunDate: "2026-12-18" });
 ok(merchantMail.subject === "INV-0042 created for Acme Corp ($500.00)", `merchant email subject: ${merchantMail.subject}`);
 ok(
   merchantMail.text.includes("billing@acme.example") && merchantMail.text.includes("2026-12-18"),
   "merchant email notes client email delivery and next run date",
 );
 
-const unsubMail = recurringUnsubscribedEmail({
+const unsubMail = await recurringUnsubscribedEmail({
   clientName: "Acme Corp",
   clientEmail: "billing@acme.example",
   total: "500.00",
@@ -144,8 +158,8 @@ const paidSample: Invoice = {
   paidTip: "25.00",
 };
 
-const merchantPaidMail = paidEmail(paidSample);
-const payerPaidMail = payerReceiptEmail(paidSample);
+const merchantPaidMail = await paidEmail(paidSample);
+const payerPaidMail = await payerReceiptEmail(paidSample);
 for (const [label, msg] of [
   ["paidEmail", merchantPaidMail],
   ["payerReceiptEmail", payerPaidMail],

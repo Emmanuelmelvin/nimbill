@@ -11,7 +11,8 @@ import { memoryDb } from "./memory-db.ts";
 memoryDb();
 
 const { getDb } = await import("../src/lib/db/index.ts");
-const { checkEndpointHealth, recordAttempt, warningEmail, removedEmail } = await import("../src/lib/webhook-health.ts");
+const { checkEndpointHealth, recordAttempt } = await import("../src/lib/webhook-health.ts");
+const { warningEmail, removedEmail } = await import("../src/lib/emails/index.ts");
 const { endpointHealth, getEndpoint, saveEndpoint, webhookAlert } = await import("../src/lib/webhooks.ts");
 const { FAILING_MIN_ATTEMPTS, removalDate } = await import("../src/lib/webhook-policy.ts");
 
@@ -73,7 +74,7 @@ test("failing endpoints are warned after 24 h, removed after 5 days, reset on su
   assert.equal((await webhookAlert(merchant))?.state, "warned", "the dashboard shows the warning");
 
   // The warning email names the URL and the removal date.
-  const w = warningEmail(e, now);
+  const w = await warningEmail(e, now);
   assert.match(w.subject, /will be removed on/);
   assert.match(w.text, /https:\/\/shop\.example\.com\/hook/);
   assert.match(w.html, /settings#webhooks/);
@@ -93,7 +94,7 @@ test("failing endpoints are warned after 24 h, removed after 5 days, reset on su
   assert.ok(e.disabledAt);
   assert.equal(endpointHealth(e, now).state, "removed");
   assert.equal((await webhookAlert(merchant))?.state, "removed", "the dashboard shows the removal");
-  assert.match(removedEmail(e).text, /press Save/);
+  assert.match((await removedEmail(e)).text, /press Save/);
 
   // Saving with webhooks on (what Settings does after a removal) starts over.
   await saveEndpoint(merchant, { url: "https://shop.example.com/hook", enabled: true });

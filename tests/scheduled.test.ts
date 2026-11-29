@@ -1,7 +1,7 @@
 // Checks scheduled invoices: one-off invoices sent on a later day (recurring schedules with interval
 // "once"), changing the day of a schedule, the request rules and the emails. Runs against an
 // in-memory PGlite, never .data or a real database, and sends no email.
-// Run: bun --conditions=react-server test tests/scheduled.test.ts
+// Run: bun test tests/scheduled.test.ts
 import { test } from "bun:test";
 import assert from "node:assert/strict";
 import { eq } from "drizzle-orm";
@@ -13,7 +13,7 @@ memoryDb();
 const { getDb } = await import("../src/lib/db/index.ts");
 const rec = await import("../src/lib/recurring.ts");
 const { NewInvoiceBody, RecurringPatchBody, latestSendOn } = await import("../src/lib/schemas.ts");
-const { recurringClientEmail, recurringMerchantEmail } = await import("../src/lib/notifications.ts");
+const { recurringClientEmail, recurringMerchantEmail } = await import("../src/lib/emails/index.ts");
 
 const db = await getDb();
 const t = schema.recurringInvoices;
@@ -145,13 +145,14 @@ test("emails for a scheduled one-off have no schedule and nothing to unsubscribe
   const s = await rec.createScheduledInvoice({ ...base, sendOn: inDays(2) });
   const { invoice } = await rec.updateRecurringSchedule(s.id, merchant, "issue_now");
   assert.ok(invoice);
-  const client = recurringClientEmail(invoice, s);
-  assert.doesNotMatch(client.text, /unsubscribe|Schedule:/i);
+  const client = await recurringClientEmail(invoice, s);
+  assert.doesNotMatch(client.text, /unsubscribe|^Schedule /im);
+  assert.equal(client.headers, undefined, "no List-Unsubscribe header");
   assert.doesNotMatch(client.html, /unsubscribe/i);
   assert.match(client.text, /here is invoice INV-/);
-  const owner = recurringMerchantEmail(invoice, s);
+  const owner = await recurringMerchantEmail(invoice, s);
   assert.match(owner.subject, /sent to Acme/);
-  assert.doesNotMatch(owner.text, /Next invoice|Schedule:/);
+  assert.doesNotMatch(owner.text, /^(Next invoice|Schedule) /m);
   // A recurring email still offers the unsubscribe link.
-  assert.match(recurringClientEmail(invoice, { id: s.id, interval: "monthly" }).text, /Unsubscribe/);
+  assert.match((await recurringClientEmail(invoice, { id: s.id, interval: "monthly" })).text, /Unsubscribe/);
 });
