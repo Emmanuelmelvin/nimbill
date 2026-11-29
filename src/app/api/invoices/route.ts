@@ -8,10 +8,19 @@ import { saveClient } from "@/lib/clients-book";
 import { invoiceUsd, prepareLedger } from "@/lib/ledger";
 import { logger } from "@/lib/logger";
 import { metrics } from "@/lib/observability";
-import { advanceDueRecurring, createRecurringInvoice, listRecurringInvoices, publicRecurringInvoice } from "@/lib/recurring";
+import {
+  advanceDueRecurring,
+  createRecurringInvoice,
+  createScheduledInvoice,
+  listOnceScheduleIds,
+  listRecurringInvoices,
+  publicRecurringInvoice,
+  todayDate,
+} from "@/lib/recurring";
 import { NewInvoiceBody } from "@/lib/schemas";
 
-// Dashboard: my invoices. Also generates any due recurring invoices and picks up payments we haven't seen yet.
+// Dashboard: my invoices, recurring schedules and invoices scheduled to go out later. Also sends any
+// that are due and picks up payments we haven't seen yet.
 export const GET = handle(async () => {
   const address = await requireSessionAddress();
   // Best effort: the worker issues due cycles too, so a failure here must never break the dashboard.
@@ -21,7 +30,11 @@ export const GET = handle(async () => {
   await reconcileMerchant(address);
   // After reconciling, so a payment found just now gets its dollar value too.
   const { fx, currency } = await prepareLedger(address);
-  const [invoices, recurring] = await Promise.all([listInvoices(address), listRecurringInvoices(address)]);
+  const [invoices, schedules, onceIds] = await Promise.all([
+    listInvoices(address),
+    listRecurringInvoices(address),
+    listOnceScheduleIds(address),
+  ]);
   return json({
     // `usd` lets the browser add up invoices in different currencies (clients view).
     // `viewedAt`: when the client first opened it (private, like `clientEmail`).
@@ -30,8 +43,12 @@ export const GET = handle(async () => {
       clientEmail: i.clientEmail,
       viewedAt: i.viewedAt?.toISOString() ?? null,
       usd: invoiceUsd(i, fx),
+      // How NimBill sent it: from a recurring schedule, or on a day the merchant scheduled.
+      sentBy: !i.recurringId ? null : onceIds.has(i.recurringId) ? ("schedule" as const) : ("recurring" as const),
     })),
-    recurring: recurring.map(publicRecurringInvoice),
+    recurring: schedules.filter((r) => r.interval !== "once").map(publicRecurringInvoice),
+    // One-off invoices waiting for their send date (sent ones are in `invoices`).
+    scheduled: schedules.filter((r) => r.interval === "once").map(publicRecurringInvoice),
     fx,
     currency,
   });
@@ -45,6 +62,8 @@ export const POST = handle(async (req: Request) => {
   const [merchant] = await db.select().from(schema.merchants).where(eq(schema.merchants.address, address));
   if (!merchant?.name) throw Errors.badRequest("Add your name in Settings first, so clients know who is billing them.");
 
+  const sendLater = !!body.sendOn && body.sendOn > todayDate();
+
   if (body.recurring) {
     const { recurring, invoice } = await createRecurringInvoice({
       merchantAddress: address,
@@ -57,16 +76,34 @@ export const POST = handle(async (req: Request) => {
       note: body.note || null,
       interval: body.recurring.interval,
       dueDays: body.recurring.dueDays,
-      startDate: body.recurring.startDate || null,
+      startDate: body.sendOn || body.recurring.startDate || null,
     });
     if (body.saveClient) await saveClient(address, { name: body.clientName, email: body.clientEmail || null });
     return json(
       {
         invoice: invoice ? publicInvoice(invoice) : null,
         recurring: publicRecurringInvoice(recurring),
+        scheduled: null,
       },
       201,
     );
+  }
+
+  if (sendLater) {
+    const scheduled = await createScheduledInvoice({
+      merchantAddress: address,
+      merchantName: merchant.name,
+      merchantEvmAddress: merchant.evmAddress,
+      clientName: body.clientName,
+      clientEmail: body.clientEmail!, // required by NewInvoiceBody for a later send date
+      items: body.items,
+      currency: body.currency,
+      note: body.note || null,
+      sendOn: body.sendOn!,
+      dueDate: body.dueDate || null,
+    });
+    if (body.saveClient) await saveClient(address, { name: body.clientName, email: body.clientEmail || null });
+    return json({ invoice: null, recurring: null, scheduled: publicRecurringInvoice(scheduled) }, 201);
   }
 
   const inv = await createInvoice({
@@ -82,5 +119,5 @@ export const POST = handle(async (req: Request) => {
   });
   if (body.saveClient) await saveClient(address, { name: body.clientName, email: body.clientEmail || null });
   metrics.invoiceCreated(inv.currency);
-  return json({ invoice: publicInvoice(inv), recurring: null }, 201);
+  return json({ invoice: publicInvoice(inv), recurring: null, scheduled: null }, 201);
 });

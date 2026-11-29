@@ -169,7 +169,8 @@ function InvoiceScreen() {
             <LinkButton href={`/new?from=${inv.id}`} variant="secondary" block>
               Duplicate this invoice
             </LinkButton>
-            {inv.recurringId ? (
+            {/* `recurring` is null for an invoice that was only scheduled once. */}
+            {recurring ? (
               <LinkButton href="/invoices?view=recurring" variant="secondary" block>
                 Manage recurring schedule
               </LinkButton>

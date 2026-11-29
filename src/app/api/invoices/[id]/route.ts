@@ -27,7 +27,7 @@ export const GET = withCors(
     return json({
       invoice: publicInvoice(inv),
       isOwner,
-      recurring: rec ? invoiceRecurringSummary(rec) : null,
+      recurring: rec ? invoiceRecurringSummary(rec) : null, // null for a scheduled one-off
       // Private to the merchant: when the client first opened the invoice, and their email (for reminders).
       viewedAt: isOwner ? (inv.viewedAt?.toISOString() ?? null) : null,
       clientEmail: isOwner ? inv.clientEmail : null,

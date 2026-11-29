@@ -296,6 +296,7 @@ ${itemsHtml}
 }
 
 const INTERVAL_NOUN: Record<RecurringInterval, string> = {
+  once: "scheduled",
   weekly: "weekly",
   biweekly: "bi-weekly",
   monthly: "monthly",
@@ -368,12 +369,14 @@ export function notifyRecurringInvoiceIssued(
   }
 }
 
-/** Email sent to the client when a recurring invoice is generated. */
+/** Email sent to the client when a recurring invoice, or a scheduled one-off ("once"), is generated. */
 export function recurringClientEmail(inv: Invoice, rec: Pick<RecurringInvoice, "id" | "interval">): Omit<MailMessage, "to"> {
   const merchant = oneLine(inv.merchantName);
   const client = oneLine(inv.clientName);
   const amount = formatFiat(inv.total, inv.currency);
   const cadence = INTERVAL_NOUN[rec.interval] ?? rec.interval;
+  // A one-off has no future invoices: no schedule row and nothing to unsubscribe from.
+  const once = rec.interval === "once";
   const url = new URL(`/i/${inv.id}`, siteUrl()).toString();
   const unsubUrl = new URL(recurringUnsubscribePath(rec.id), siteUrl()).toString();
   const nbNumber = nimbillNumber(inv.id);
@@ -384,17 +387,30 @@ export function recurringClientEmail(inv: Invoice, rec: Pick<RecurringInvoice, "
     ["Nimbill number", nbNumber],
     ["From", merchant],
     ["Amount", amount],
-    ["Schedule", cadence.charAt(0).toUpperCase() + cadence.slice(1)],
   ];
+  if (!once) rows.push(["Schedule", cadence.charAt(0).toUpperCase() + cadence.slice(1)]);
   if (inv.dueDate) rows.push(["Due date", inv.dueDate]);
 
   const subject = `Invoice ${inv.number} from ${merchant} (${amount})`;
-  const heading = `Your ${cadence} invoice ${inv.number}`;
-  const intro = endSentence(`Hi ${client}, here is your ${cadence} invoice ${inv.number} from ${merchant}`);
+  const heading = once ? `Invoice ${inv.number} from ${merchant}` : `Your ${cadence} invoice ${inv.number}`;
+  const intro = endSentence(
+    once
+      ? `Hi ${client}, here is invoice ${inv.number} from ${merchant}`
+      : `Hi ${client}, here is your ${cadence} invoice ${inv.number} from ${merchant}`,
+  );
   const outro = `You can pay ${amount} in ${assets} at the live rate using the link above, or by entering Nimbill number ${nbNumber} in Nimiq Pay.`;
   const unsubText = `Don't want to receive future ${cadence} invoices from ${merchant}? Unsubscribe here: ${unsubUrl}`;
 
-  const text = [intro, "", ...rows.map(([k, v]) => `${k}: ${v}`), "", `Pay invoice: ${url}`, "", outro, "", unsubText].join("\n");
+  const text = [
+    intro,
+    "",
+    ...rows.map(([k, v]) => `${k}: ${v}`),
+    "",
+    `Pay invoice: ${url}`,
+    "",
+    outro,
+    ...(once ? [] : ["", unsubText]),
+  ].join("\n");
 
   const cell = "padding:10px 0;border-bottom:1px solid #e5e5e5;font-size:15px;";
   const html = `<!doctype html>
@@ -414,7 +430,7 @@ ${rows
 </table>
 <p style="margin:24px 0;"><a href="${escapeHtml(url)}" style="display:inline-block;padding:14px 24px;background:#000000;color:#ffffff;font-size:15px;font-weight:600;text-decoration:none;">View &amp; pay invoice</a></p>
 <p style="margin:0 0 16px;font-size:14px;color:#000000;">${escapeHtml(outro)}</p>
-<p style="margin:0;padding-top:16px;border-top:1px solid #e5e5e5;font-size:12px;color:#666666;">Don&rsquo;t want future ${escapeHtml(cadence)} invoices from ${escapeHtml(merchant)}? <a href="${escapeHtml(unsubUrl)}" style="color:#000000;text-decoration:underline;">Unsubscribe from this recurring invoice</a>.</p>
+${once ? "" : `<p style="margin:0;padding-top:16px;border-top:1px solid #e5e5e5;font-size:12px;color:#666666;">Don&rsquo;t want future ${escapeHtml(cadence)} invoices from ${escapeHtml(merchant)}? <a href="${escapeHtml(unsubUrl)}" style="color:#000000;text-decoration:underline;">Unsubscribe from this recurring invoice</a>.</p>`}
 </div>
 </body>
 </html>`;
@@ -422,25 +438,27 @@ ${rows
   return { subject, text, html };
 }
 
-/** Email sent to the merchant when a scheduled recurring invoice is generated. */
+/** Email sent to the merchant when a recurring invoice, or a scheduled one-off ("once"), is generated. */
 export function recurringMerchantEmail(inv: Invoice, rec: Pick<RecurringInvoice, "interval" | "nextRunDate">): Omit<MailMessage, "to"> {
   const client = oneLine(inv.clientName);
   const amount = formatFiat(inv.total, inv.currency);
   const cadence = INTERVAL_NOUN[rec.interval] ?? rec.interval;
   const url = new URL(`/i/${inv.id}`, siteUrl()).toString();
+  const once = rec.interval === "once";
 
   const rows: [string, string][] = [
     ["Invoice", inv.number],
     ["Client", client],
     ["Amount", amount],
-    ["Schedule", cadence.charAt(0).toUpperCase() + cadence.slice(1)],
-    ["Next invoice", rec.nextRunDate],
   ];
+  if (!once) rows.push(["Schedule", cadence.charAt(0).toUpperCase() + cadence.slice(1)], ["Next invoice", rec.nextRunDate]);
   if (inv.dueDate) rows.push(["Due date", inv.dueDate]);
 
-  const subject = `${inv.number} created for ${client} (${amount})`;
-  const heading = `Invoice ${inv.number} is ready`;
-  const intro = `Your ${cadence} invoice ${inv.number} for ${client} is ready.`;
+  const subject = once ? `${inv.number} sent to ${client} (${amount})` : `${inv.number} created for ${client} (${amount})`;
+  const heading = once ? `Invoice ${inv.number} went out` : `Invoice ${inv.number} is ready`;
+  const intro = once
+    ? `Your scheduled invoice ${inv.number} for ${client} went out today.`
+    : `Your ${cadence} invoice ${inv.number} for ${client} is ready.`;
   const deliveryNote = inv.clientEmail
     ? `A copy was also emailed to ${inv.clientEmail}. You can still share the payment link directly on WhatsApp or in person.`
     : endSentence(`Open the invoice to share the payment link or Nimbill number with ${client}`);

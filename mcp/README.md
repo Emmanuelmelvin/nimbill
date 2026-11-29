@@ -62,22 +62,23 @@ Running from a clone of this repo instead? Use `"command": "node"` with `"args":
 
 ---
 
-## Available MCP Tools (15 Tools)
+## Available MCP Tools (16 Tools)
 
-| Tool             | Description                                                                                              |
-| ---------------- | -------------------------------------------------------------------------------------------------------- |
-| `wallet_status`  | Check the agent's `NQ…` address, live on-chain NIM balance, and NimBill `@tag` profile                   |
-| `setup_profile`  | Set the agent's display name, bio, default currency, and claim a `@tag` (signed by the agent's wallet)   |
-| `lookup_tag`     | Resolve any `tag@nimbill` to its owner's name and Nimiq address, and check the owner's signature         |
-| `get_rates`      | Live NIM and USDT prices in 19 supported fiat currencies                                                 |
-| `get_board`      | Read a merchant's `/pay/<tag>` board and listed products                                                 |
-| `buy_from_board` | Create an order on `/pay/<tag>` and pay it on-chain from the agent's wallet                              |
-| `get_invoice`    | Read any NimBill invoice by ID or `NMN-…` number                                                         |
-| `pay_invoice`    | Lock a quote, sign & broadcast the NIM payment with memo, and verify on-chain                            |
-| `create_invoice` | Create a new invoice so clients or other agents can pay the agent                                        |
-| `list_invoices`  | List all invoices created by the agent                                                                   |
-| `send_to_tag`    | Send NIM to any `@tag` (refused if its signature fails) and verify the transfer on-chain                 |
-| `write_cheque`   | Create and fund a non-custodial cheque (free or locked to a `@tag`), returning the link and `CHQ-…` code |
-| `cash_cheque`    | Cash a cheque link or `CHQ-…` code on-chain to the agent's wallet or any `@tag`                          |
-| `cancel_cheque`  | Cancel an uncashed cheque written by the agent and reclaim the NIM                                       |
-| `list_cheques`   | List all cheques written by the agent                                                                    |
+| Tool              | Description                                                                                              |
+| ----------------- | -------------------------------------------------------------------------------------------------------- |
+| `wallet_status`   | Check the agent's `NQ…` address, live on-chain NIM balance, and NimBill `@tag` profile                   |
+| `setup_profile`   | Set the agent's display name, bio, default currency, and claim a `@tag` (signed by the agent's wallet)   |
+| `lookup_tag`      | Resolve any `tag@nimbill` to its owner's name and Nimiq address, and check the owner's signature         |
+| `get_rates`       | Live NIM and USDT prices in 19 supported fiat currencies                                                 |
+| `get_board`       | Read a merchant's `/pay/<tag>` board and listed products                                                 |
+| `buy_from_board`  | Create an order on `/pay/<tag>` and pay it on-chain from the agent's wallet                              |
+| `get_invoice`     | Read any NimBill invoice by ID or `NMN-…` number                                                         |
+| `pay_invoice`     | Lock a quote, sign & broadcast the NIM payment with memo, and verify on-chain                            |
+| `create_invoice`  | Create an invoice now, on a later day (`sendOn`) or on a repeating schedule (`repeatEvery`)              |
+| `manage_schedule` | Send a scheduled or recurring invoice now, change its date, pause, resume or cancel it                   |
+| `list_invoices`   | List the agent's invoices, plus invoices scheduled for later and recurring schedules                     |
+| `send_to_tag`     | Send NIM to any `@tag` (refused if its signature fails) and verify the transfer on-chain                 |
+| `write_cheque`    | Create and fund a non-custodial cheque (free or locked to a `@tag`), returning the link and `CHQ-…` code |
+| `cash_cheque`     | Cash a cheque link or `CHQ-…` code on-chain to the agent's wallet or any `@tag`                          |
+| `cancel_cheque`   | Cancel an uncashed cheque written by the agent and reclaim the NIM                                       |
+| `list_cheques`    | List all cheques written by the agent                                                                    |
