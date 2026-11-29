@@ -10,6 +10,10 @@ export const metrics = {
   invoicePaid: (asset: "NIM" | "USDT", via: "hash" | "recovery" | "swap") =>
     Sentry.metrics.count("invoice.paid", 1, { attributes: { asset, via } }),
   apiError: (code: string, status: number) => Sentry.metrics.count("api.error", 1, { attributes: { code, status: String(status) } }),
+  // Worker health (worker/observe.ts).
+  workerJobDuration: (job: string, ms: number) =>
+    Sentry.metrics.distribution("worker.job.duration", ms, { unit: "millisecond", attributes: { job } }),
+  workerJobFailed: (job: string) => Sentry.metrics.count("worker.job.failed", 1, { attributes: { job } }),
 };
 
 /**

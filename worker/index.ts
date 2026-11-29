@@ -23,6 +23,7 @@ import * as Sentry from "@sentry/nextjs";
 import { env, isProd } from "../src/lib/env";
 import { getDb } from "../src/lib/db";
 import { logger } from "../src/lib/logger";
+import { createHeartbeat, runJobObserved } from "./observe";
 import { posthogLog, SeverityNumber, shutdownPosthogLogs } from "../src/lib/posthog-logs";
 import { advanceDueRecurring } from "../src/lib/recurring";
 import { deliverDue, sweepMissedEvents } from "../src/lib/webhook-delivery";
@@ -88,15 +89,14 @@ function checkConfig() {
   return true;
 }
 
+// The worker's "I'm alive" signal to Sentry Crons (worker/observe.ts). Off for --once runs, which
+// exit on purpose: their missing check-ins would read as the worker going down.
+const heartbeat = process.argv.includes("--once") ? () => false : createHeartbeat();
+
 async function runJob(job: Job) {
-  const started = Date.now();
-  try {
-    await job.run();
-  } catch (e) {
-    logger.error(`worker: ${job.name} failed`, { error: (e as Error).message });
-    Sentry.captureException(e, { tags: { job: job.name } });
-  }
-  return Date.now() - started;
+  const { ms, ok } = await runJobObserved(job.name, job.run);
+  if (ok && job.name === "deliver") heartbeat();
+  return ms;
 }
 
 function schedule(job: Job) {
