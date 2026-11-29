@@ -136,3 +136,99 @@ jobs:
       - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
         run: exit 1
       - run: echo "Every job passed and stayed in budget."
+
+  # Deploys the worker to Fly.io once CI passes on main, when the push changed something its image is
+  # built from (worker/Dockerfile copies package.json, bun.lock, src/lib and worker). Needs the
+  # FLY_API_TOKEN repository secret: `fly tokens create deploy -a nimbill-worker`.
+  deploy-worker:
+    name: Deploy worker
+    needs: [ci]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # One deploy at a time, in push order; a deploy that started is never cancelled halfway.
+    concurrency:
+      group: deploy-worker
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          fetch-depth: 0
+      - name: Did this push change the worker?
+        id: changed
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          # A new branch or a force push has no earlier commit here to compare with: deploy to be safe.
+          if [ -z "$BEFORE" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            echo "No earlier commit to compare with, so deploying."
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          files=$(git diff --name-only "$BEFORE" "$GITHUB_SHA" -- worker src/lib package.json bun.lock fly.toml .dockerignore)
+          if [ -n "$files" ]; then
+            printf 'Changed for the worker:\n%s\n' "$files"
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Nothing the worker is built from changed, so no deploy."
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Check the Fly token
+        if: steps.changed.outputs.deploy == 'true'
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: |
+          if [ -z "$FLY_API_TOKEN" ]; then
+            echo "::error::Add the FLY_API_TOKEN repository secret (fly tokens create deploy -a nimbill-worker) so the worker can be deployed."
+            exit 1
+          fi
+      - if: steps.changed.outputs.deploy == 'true'
+        uses: superfly/flyctl-actions/setup-flyctl@master
+      # The same command as a manual deploy: one machine, built on Fly's builders.
+      - name: Deploy
+        if: steps.changed.outputs.deploy == 'true'
+        run: flyctl deploy --ha=false --remote-only
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+
+  # Publishes nimbill-mcp to npm once CI passes on main, when mcp/package.json has a version npm doesn't
+  # have yet. So a merge never publishes by itself: bump the version to release. Uses npm trusted
+  # publishing, so there is no npm token: on npmjs.com, nimbill-mcp → Settings → Trusted publisher →
+  # GitHub Actions, repository Emmanuelmelvin/nimbill, workflow ci.yml. npm adds provenance itself.
+  publish-mcp:
+    name: Publish MCP package
+    needs: [ci]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write # trusted publishing signs in to npm with GitHub's OIDC token
+    concurrency:
+      group: publish-mcp
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: mcp
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout: mcp
+      - name: Is this version on npm yet?
+        id: version
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if npm view "nimbill-mcp@$version" version > /dev/null 2>&1; then
+            echo "nimbill-mcp $version is already on npm, so nothing to publish."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "nimbill-mcp $version is not on npm yet: publishing."
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+      # Trusted publishing needs npm 11.5.1 or newer; the runner's Node may ship an older npm.
+      - if: steps.version.outputs.publish == 'true'
+        run: npm install --global npm@^11.5.1 && npm --version
+      - if: steps.version.outputs.publish == 'true'
+        run: npm publish --access public
