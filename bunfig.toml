@@ -4,3 +4,5 @@ root = "tests"
 # Module isolation is set on the command line (`bun run test`, and CI): bun test ignores an
 # `isolate` key here, and without it every file shares one copy of src/lib.
 randomize = true
+# Stubs `server-only` for every test file (see tests/setup.ts).
+preload = ["./tests/setup.ts"]

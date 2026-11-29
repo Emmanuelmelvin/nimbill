@@ -29,9 +29,13 @@ export const GET = handle(async (req: NextRequest, ctx: RouteContext<"/api/recur
   return json({ recurring: publicScheduleForUnsubscribe(rec) });
 });
 
+// Two callers: the unsubscribe page (JSON body with the token), and mail apps' own "Unsubscribe"
+// button from the recurring email's List-Unsubscribe header (RFC 8058 one-click: a form POST with
+// the token in the URL, see lib/emails/recurring.tsx).
 export const POST = handle(async (req: NextRequest, ctx: RouteContext<"/api/recurring/[id]/unsubscribe">) => {
   const { id } = await ctx.params;
-  const { token } = RecurringUnsubscribeBody.parse(await req.json());
+  const oneClick = req.headers.get("content-type")?.startsWith("application/x-www-form-urlencoded");
+  const { token } = RecurringUnsubscribeBody.parse(oneClick ? { token: req.nextUrl.searchParams.get("token") ?? "" } : await req.json());
   const { recurring, alreadyCancelled } = await unsubscribeRecurringSchedule(id, token);
   return json({
     recurring: publicScheduleForUnsubscribe(recurring),

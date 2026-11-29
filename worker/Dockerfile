@@ -18,4 +18,4 @@ COPY src/lib ./src/lib
 COPY worker ./worker
 
 USER node
-CMD ["node", "--conditions=react-server", "--import", "./worker/loader.mjs", "--experimental-strip-types", "--no-warnings", "worker/index.ts"]
+CMD ["node", "--import", "./worker/loader.mjs", "--experimental-strip-types", "--no-warnings", "worker/index.ts"]

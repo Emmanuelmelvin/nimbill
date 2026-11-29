@@ -46,6 +46,8 @@ export type MailMessage = {
   text: string;
   html?: string;
   attachments?: MailAttachment[];
+  /** Extra email headers, e.g. List-Unsubscribe. */
+  headers?: Record<string, string>;
   /** Same key = same email: the provider drops repeats, so a retry can never deliver twice. */
   idempotencyKey?: string;
 };
