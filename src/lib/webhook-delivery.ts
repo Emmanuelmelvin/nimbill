@@ -3,7 +3,7 @@ import { and, asc, eq, inArray, lte, sql } from "drizzle-orm";
 import { getDb, schema } from "./db";
 import type { Invoice, PaymentIssue, WebhookEvent } from "./db/schema";
 import { logger } from "./logger";
-import { reportProblem } from "./observability";
+import { metrics, reportProblem } from "./observability";
 import { safePost } from "./safe-post";
 import { siteUrl } from "./site";
 import { recordAttempt } from "./webhook-health";
@@ -138,7 +138,11 @@ async function finish(ev: WebhookEvent, changes: Partial<WebhookEvent>) {
   await db.update(schema.webhookEvents).set(changes).where(eq(schema.webhookEvents.id, ev.id));
 }
 
-const giveUp = (ev: WebhookEvent, lastError: string) => finish(ev, { status: "failed", lastError: lastError.slice(0, 300) });
+/** Give up on an event without sending it. Counted as not sent (webhook.not_sent), with the reason. */
+async function giveUp(ev: WebhookEvent, reason: Parameters<typeof metrics.webhookNotSent>[1], lastError: string) {
+  await finish(ev, { status: "failed", lastError: lastError.slice(0, 300) });
+  metrics.webhookNotSent(ev.type, reason);
+}
 
 export type DeliveryOutcome = "delivered" | "retry" | "failed" | "waiting";
 
@@ -147,17 +151,17 @@ export async function deliver(ev: WebhookEvent): Promise<DeliveryOutcome> {
   try {
     const tooOld = Date.now() - ev.createdAt.getTime() > MAX_EVENT_AGE_MS;
     const ep = await getEndpoint(ev.merchantAddress);
-    if (!ep) return (await giveUp(ev, "No webhook URL is set up anymore."), "failed");
+    if (!ep) return (await giveUp(ev, "no_endpoint", "No webhook URL is set up anymore."), "failed");
     // Queued before the merchant unticked this event in Settings: don't send it.
-    if (!wantsEvent(ep, ev.type)) return (await giveUp(ev, "You turned this event off in Settings, so it wasn't sent."), "failed");
+    if (!wantsEvent(ep, ev.type)) return (await giveUp(ev, "event_off", "You turned this event off in Settings, so it wasn't sent."), "failed");
     if (!ep.enabled) {
-      if (tooOld) return (await giveUp(ev, "Webhooks were turned off for too long."), "failed");
+      if (tooOld) return (await giveUp(ev, "disabled_too_long", "Webhooks were turned off for too long."), "failed");
       const lastError = ep.disabledReason === "failing" ? "Webhooks were removed after repeated failures." : "Webhooks are turned off.";
       await finish(ev, { nextAttemptAt: new Date(Date.now() + DISABLED_RECHECK_MS), lastError });
       return "waiting";
     }
     const payload = await buildPayload(ev);
-    if (!payload) return (await giveUp(ev, "The invoice no longer exists."), "failed");
+    if (!payload) return (await giveUp(ev, "invoice_gone", "The invoice no longer exists."), "failed");
 
     const body = JSON.stringify(payload);
     const attempt = ev.attempts + 1;
@@ -180,12 +184,14 @@ export async function deliver(ev: WebhookEvent): Promise<DeliveryOutcome> {
     if (ok) {
       await finish(ev, { status: "delivered", attempts: attempt, lastStatus: res.status, lastError: null, deliveredAt: new Date() });
       logger.info("webhook delivered", log);
+      metrics.webhookAttempt("delivered", ev.type, res.status, res.ms);
       return "delivered";
     }
     const lastError = (res.error ?? (res.body.trim() ? `HTTP ${res.status}: ${res.body.trim()}` : `HTTP ${res.status}`)).slice(0, 300);
     if (attempt >= MAX_ATTEMPTS || tooOld) {
       await finish(ev, { status: "failed", attempts: attempt, lastStatus: res.status, lastError });
       logger.warn("webhook failed for good", { ...log, error: lastError });
+      metrics.webhookAttempt("failed", ev.type, res.status, res.ms);
       return "failed";
     }
     await finish(ev, {
@@ -195,13 +201,36 @@ export async function deliver(ev: WebhookEvent): Promise<DeliveryOutcome> {
       nextAttemptAt: new Date(Date.now() + RETRY_DELAYS_MS[attempt - 1]),
     });
     logger.info("webhook will be retried", { ...log, error: lastError });
+    metrics.webhookAttempt("retry", ev.type, res.status, res.ms);
     return "retry";
   } catch (e) {
     // Our own problem (database, unreadable secret…): try again in a minute, without counting an attempt.
     reportProblem("webhook_delivery_error", "webhook delivery error", { eventId: ev.id }, { error: e });
+    metrics.webhookNotSent(ev.type, "error");
     await finish(ev, { nextAttemptAt: new Date(Date.now() + 60_000) }).catch(() => {});
     return "retry";
   }
+}
+
+/** Events still waiting this long past their send time count as backlog: normally one is sent within seconds. */
+const OVERDUE_AFTER_MS = 60_000;
+let backlogReportedAt = -Infinity;
+
+/**
+ * How many events are overdue (pending, and due over a minute ago). Recorded as webhook.backlog at
+ * most once a minute, from the deliver job: a number that keeps growing means stores aren't being told.
+ */
+export async function reportBacklog(now = Date.now()): Promise<number | null> {
+  if (now - backlogReportedAt < 60_000) return null;
+  backlogReportedAt = now;
+  const db = await getDb();
+  const [row] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(schema.webhookEvents)
+    .where(and(eq(schema.webhookEvents.status, "pending"), lte(schema.webhookEvents.nextAttemptAt, new Date(now - OVERDUE_AFTER_MS))));
+  const overdue = Number(row?.n ?? 0);
+  metrics.webhookBacklog(overdue);
+  return overdue;
 }
 
 /** Claim and send everything that is due. Returns how many events were tried. */

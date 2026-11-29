@@ -3,7 +3,7 @@
 // A separate long-running process, hosted apart from the web app (which runs on Vercel). It never
 // listens on a port: it only reads the same Postgres database and makes outgoing requests.
 //
-//   deliver   every 2 s   send queued webhook_events to stores, signed, with retries
+//   deliver   every 2 s   send queued webhook_events to stores, signed, with retries (and report the backlog)
 //   watch     every 15 s  look on-chain for payments to store invoices nobody is watching, and for
 //                         NIM that carried an invoice's memo but didn't pay it (invoice.payment_issue)
 //   expire    every 60 s  mark store invoices past their expiry "expired" (invoice.expired)
@@ -26,7 +26,7 @@ import { logger } from "../src/lib/logger";
 import { createHeartbeat, runJobObserved } from "./observe";
 import { posthogLog, SeverityNumber, shutdownPosthogLogs } from "../src/lib/posthog-logs";
 import { advanceDueRecurring } from "../src/lib/recurring";
-import { deliverDue, sweepMissedEvents } from "../src/lib/webhook-delivery";
+import { deliverDue, reportBacklog, sweepMissedEvents } from "../src/lib/webhook-delivery";
 import { checkEndpointHealth } from "../src/lib/webhook-health";
 import { expireStoreInvoices, watchStoreInvoices } from "../src/lib/webhook-watch";
 import { advanceOpenPayins, payinsLive } from "../src/lib/payin/service";
@@ -41,6 +41,7 @@ const JOBS: Job[] = [
     everyMs: 2_000,
     run: async () => {
       while ((await deliverDue(20)) === 20 && !stopping);
+      await reportBacklog(); // webhook.backlog, at most once a minute
     },
   },
   { name: "watch", everyMs: 15_000, run: watchStoreInvoices },

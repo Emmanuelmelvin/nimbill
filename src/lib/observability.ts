@@ -14,7 +14,25 @@ export const metrics = {
   workerJobDuration: (job: string, ms: number) =>
     Sentry.metrics.distribution("worker.job.duration", ms, { unit: "millisecond", attributes: { job } }),
   workerJobFailed: (job: string) => Sentry.metrics.count("worker.job.failed", 1, { attributes: { job } }),
+  // Store webhooks (lib/webhook-delivery.ts, lib/webhook-health.ts).
+  /** One real send to a store: delivered (2xx), will be retried, or failed for good after the last retry. */
+  webhookAttempt: (outcome: "delivered" | "retry" | "failed", event: string, status: number | null, ms: number) => {
+    const response = responseClass(status);
+    Sentry.metrics.count("webhook.attempt", 1, { attributes: { outcome, event, response } });
+    Sentry.metrics.distribution("webhook.duration", ms, { unit: "millisecond", attributes: { event, response } });
+  },
+  /** An event given up on without sending it (no URL anymore, event turned off…), or our own error. */
+  webhookNotSent: (event: string, reason: "no_endpoint" | "event_off" | "disabled_too_long" | "invoice_gone" | "error") =>
+    Sentry.metrics.count("webhook.not_sent", 1, { attributes: { event, reason } }),
+  /** Events that should have been sent over a minute ago and still wait: delivery isn't keeping up. */
+  webhookBacklog: (overdue: number) => Sentry.metrics.gauge("webhook.backlog", overdue),
+  webhookEndpoint: (action: "warned" | "removed") => Sentry.metrics.count("webhook.endpoint", 1, { attributes: { action } }),
 };
+
+/** "2xx", "4xx", "5xx"…, or "none" when the store never answered (timeout, refused, DNS). */
+export function responseClass(status: number | null): string {
+  return status === null ? "none" : `${Math.floor(status / 100)}xx`;
+}
 
 /**
  * Report a handled error. 4xx are expected (logged as warnings); 5xx are bugs or outages

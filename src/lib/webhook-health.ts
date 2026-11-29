@@ -6,6 +6,7 @@ import type { WebhookEndpoint } from "./db/schema";
 import { removedEmail, warningEmail, type Email } from "./emails";
 import { AppError } from "./errors";
 import { logger } from "./logger";
+import { metrics } from "./observability";
 import { FAILING_MIN_ATTEMPTS, FAILING_REMOVE_AFTER_DAYS, FAILING_WARN_AFTER_HOURS, REMOVAL_NOTICE_HOURS } from "./webhook-policy";
 
 // Endpoints that keep failing. Modelled on Stripe and Svix: judged by how long every delivery has
@@ -51,6 +52,7 @@ export async function checkEndpointHealth(now = new Date()): Promise<{ warned: n
     .returning();
   for (const ep of warned) {
     logger.warn("webhook endpoint failing: merchant warned", { endpointId: ep.id, failures: ep.consecutiveFailures });
+    metrics.webhookEndpoint("warned");
     await emailMerchant(ep, "warning", () => warningEmail(ep, now));
   }
 
@@ -67,6 +69,7 @@ export async function checkEndpointHealth(now = new Date()): Promise<{ warned: n
     .returning();
   for (const ep of removed) {
     logger.warn("webhook endpoint removed after repeated failures", { endpointId: ep.id, failures: ep.consecutiveFailures });
+    metrics.webhookEndpoint("removed");
     await emailMerchant(ep, "removed", () => removedEmail(ep));
   }
 
@@ -88,10 +91,11 @@ async function emailMerchant(ep: WebhookEndpoint, kind: "warning" | "removed", b
     // One key per failing streak, so a retry or a second worker can never send it twice.
     const streak = (kind === "removed" ? ep.disabledAt : ep.failingSince)?.getTime() ?? 0;
     await mail.send({ to: m.email, ...(await build()), idempotencyKey: `webhook-${kind}/${ep.id}/${streak}` });
-    logger.info(`webhook ${kind} email sent`, { endpointId: ep.id });
+    logger.info("webhook health email sent", { kind, endpointId: ep.id });
   } catch (e) {
     const err = e as Error;
-    logger.warn(`webhook ${kind} email failed`, {
+    logger.warn("webhook health email failed", {
+      kind,
       endpointId: ep.id,
       error: err.message,
       ...(AppError.is(err) ? { code: err.code, details: err.details } : {}),
