@@ -1,6 +1,7 @@
 "use client";
 import { getHostFiat } from "@nimiq/mini-app-sdk";
 import { useRouter } from "next/navigation";
+import { posthog } from "posthog-js";
 import { useEffect, useMemo, useState } from "react";
 import {
   Alert,
@@ -158,7 +159,7 @@ export default function NewInvoice() {
           setError(null);
           try {
             localStorage.setItem(LAST_CURRENCY, currency);
-            const { invoice, recurring } = await api<{
+            const { invoice, recurring, scheduled } = await api<{
               invoice: PublicInvoice | null;
               recurring: PublicRecurringInvoice | null;
               scheduled: PublicRecurringInvoice | null;
@@ -178,6 +179,10 @@ export default function NewInvoice() {
                 saveClient: picked?.saved ? true : saveIt,
               },
             });
+            const itemCount = rows.filter((r) => r.description || r.unitPrice).length;
+            if (recurring) posthog.capture("recurring_invoice_started", { currency, interval, item_count: itemCount });
+            else if (scheduled) posthog.capture("invoice_scheduled", { currency, item_count: itemCount });
+            else posthog.capture("invoice_created", { currency, item_count: itemCount });
             if (invoice) router.replace(`/i/${invoice.id}?created=1`);
             else router.replace(recurring ? "/invoices?view=recurring" : "/invoices?view=scheduled");
           } catch (err) {

@@ -1,5 +1,6 @@
 "use client";
 import { QRCodeSVG } from "qrcode.react";
+import { posthog } from "posthog-js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Hex } from "viem";
 import { api, type PublicInvoice } from "@/lib/client/api";
@@ -102,6 +103,18 @@ export function PayPanel({
     [inv.id, tip, cleanEmail, emailInvalid],
   );
 
+  const completePayment = useCallback(
+    (paid: PublicInvoice, paymentAsset: Asset | "other_chain") => {
+      posthog.capture("invoice_payment_completed", {
+        currency: paid.currency,
+        payment_asset: paymentAsset,
+        $process_person_profile: false,
+      });
+      onPaid(paid, cleanEmail && !emailInvalid ? cleanEmail : undefined);
+    },
+    [onPaid, cleanEmail, emailInvalid],
+  );
+
   /** Poll the server until the payment is verified on-chain (≈3 min max). */
   const watch = useCallback(
     async (quote: Quote, hash: string | null) => {
@@ -117,7 +130,7 @@ export function PayPanel({
                 ...(cleanEmail && !emailInvalid ? { payerEmail: cleanEmail } : {}),
               },
             });
-            if (r.status === "paid" && r.invoice) return onPaid(r.invoice, cleanEmail && !emailInvalid ? cleanEmail : undefined);
+            if (r.status === "paid" && r.invoice) return completePayment(r.invoice, quote.asset);
             if (r.status === "rejected") {
               setError(r.message ?? "This payment could not be matched to the invoice.");
               return setPhase({ k: "choose" });
@@ -125,7 +138,7 @@ export function PayPanel({
             if (r.message) setPhase({ k: "verifying", quote, hash, message: r.message });
           } else {
             const r = await api<{ invoice: PublicInvoice }>(`/api/invoices/${inv.id}`);
-            if (r.invoice.status === "paid") return onPaid(r.invoice, cleanEmail && !emailInvalid ? cleanEmail : undefined);
+            if (r.invoice.status === "paid") return completePayment(r.invoice, quote.asset);
           }
         } catch (e) {
           if (AppError.is(e) && e.code === "NOT_FOUND") return;
@@ -137,7 +150,7 @@ export function PayPanel({
       );
       setPhase({ k: "choose" });
     },
-    [inv.id, onPaid, cleanEmail, emailInvalid],
+    [inv.id, completePayment, cleanEmail, emailInvalid],
   );
 
   async function payNim(quote: Quote) {
@@ -225,7 +238,7 @@ export function PayPanel({
               <PayerEmailField value={payerEmail} onChange={setPayerEmail} invalid={emailInvalid} />
             </>
           }
-          onPaid={(paid) => onPaid(paid, cleanEmail && !emailInvalid ? cleanEmail : undefined)}
+          onPaid={(paid) => completePayment(paid, "other_chain")}
           onBack={() => setOtherChain(false)}
         />
       ) : phase.k === "choose" || phase.k === "quoting" ? (

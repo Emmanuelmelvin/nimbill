@@ -1,5 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
+import { posthog } from "posthog-js";
 import { useState } from "react";
 import { api } from "@/lib/client/api";
 import { shrinkImage } from "@/lib/client/image";
@@ -55,6 +56,11 @@ export function ProductForm({ product }: { product?: ProductView }) {
         : await api<{ product: ProductView }>("/api/products", { body });
       if (picture.k === "new") await api(`/api/products/${saved.id}/image`, { method: "PUT", body: { dataUrl: picture.dataUrl } });
       if (picture.k === "remove" && product?.imageUrl) await api(`/api/products/${saved.id}/image`, { method: "DELETE" });
+      posthog.capture(product ? "product_updated" : "product_created", {
+        currency,
+        active,
+        image_change: picture.k,
+      });
       toast.success(product ? "Product saved" : "Product added");
       router.push("/board/products");
     } catch (e) {
@@ -69,6 +75,7 @@ export function ProductForm({ product }: { product?: ProductView }) {
     setError(null);
     try {
       await api(`/api/products/${product.id}`, { method: "DELETE" });
+      posthog.capture("product_deleted");
       toast.success("Product deleted");
       router.push("/board/products");
     } catch (e) {

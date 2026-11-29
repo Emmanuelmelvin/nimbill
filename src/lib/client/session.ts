@@ -1,9 +1,17 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import { posthog } from "posthog-js";
 import { api, type MerchantInfo } from "./api";
 import { getNimiq, walletErrorMessage } from "./nimiq";
 
 let cache: MerchantInfo | null | undefined;
+
+function identifyMerchant(merchant: MerchantInfo) {
+  posthog.identify(merchant.address, {
+    email: merchant.email ?? undefined,
+    name: merchant.name || undefined,
+  });
+}
 const listeners = new Set<(m: MerchantInfo | null) => void>();
 function publish(m: MerchantInfo | null) {
   cache = m;
@@ -16,7 +24,10 @@ export function useSession() {
     listeners.add(setMerchant);
     if (cache === undefined) {
       api<{ merchant: MerchantInfo | null }>("/api/auth/me")
-        .then((r) => publish(r.merchant))
+        .then((r) => {
+          if (r.merchant) identifyMerchant(r.merchant);
+          publish(r.merchant);
+        })
         .catch(() => publish(null));
     }
     return () => {
@@ -40,6 +51,8 @@ export function useSignIn() {
       const { merchant } = await api<{ merchant: MerchantInfo }>("/api/auth/verify", {
         body: { message, publicKey, signature },
       });
+      if (cache && cache.address !== merchant.address) posthog.reset();
+      identifyMerchant(merchant);
       publish(merchant);
     } catch (e) {
       const msg = walletErrorMessage(e);
@@ -53,5 +66,6 @@ export function useSignIn() {
 
 export async function signOut() {
   await api("/api/auth/logout", { method: "POST" }).catch(() => {});
+  posthog.reset();
   publish(null);
 }
