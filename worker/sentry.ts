@@ -9,4 +9,8 @@ Sentry.init({
   ...sentryOptions,
   // Tells worker events apart from the web app's in the same Sentry project.
   initialScope: { tags: { process: "worker" } },
+  // Each job run is a transaction (worker/observe.ts). `deliver` runs every 2 seconds, so it's
+  // traced 10 times less often than the rest (1% in production) to keep the trace volume sane.
+  tracesSampler: ({ name, inheritOrSampleWith }) =>
+    inheritOrSampleWith(name === "worker.deliver" ? sentryOptions.tracesSampleRate / 10 : sentryOptions.tracesSampleRate),
 });

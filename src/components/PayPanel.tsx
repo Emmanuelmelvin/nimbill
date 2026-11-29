@@ -41,6 +41,17 @@ type Phase =
   | { k: "wallet"; quote: Quote }
   | { k: "verifying"; quote: Quote; hash: string | null; message: string };
 
+// Drop-off analytics on the payer's side. Payers aren't NimBill users: no person profile in PostHog,
+// and only short codes (never their email or wallet). Totals of what got paid come from the server.
+const payerEvent = (event: string, props: Record<string, string | boolean>) =>
+  posthog.capture(event, { ...props, $process_person_profile: false });
+
+/** The payer's wallet didn't send: `cancelled` when they declined, otherwise the error's code. */
+function trackWalletFailed(asset: Asset, e: unknown, cancelled: boolean) {
+  const code = AppError.is(e) ? e.code : ((e as { type?: string } | null)?.type ?? "unknown");
+  payerEvent("pay_wallet_failed", { asset, code, cancelled });
+}
+
 const ASSETS = [
   { value: "NIM", label: <CurrencyLabel code="NIM" /> },
   { value: "USDT", label: <CurrencyLabel code="USDT">USDT (Polygon)</CurrencyLabel> },
@@ -85,6 +96,20 @@ export function PayPanel({
       stopped.current = true;
     };
   }, []);
+  useEffect(() => {
+    if (selfPreview) return;
+    payerEvent("pay_screen_viewed", {
+      currency: inv.currency,
+      accepts_usdt: !!inv.acceptsUsdt,
+      other_chains: !!inv.payFromOtherChains,
+      sample: !!inv.isDemo,
+    });
+  }, [inv.id, inv.currency, inv.acceptsUsdt, inv.payFromOtherChains, inv.isDemo, selfPreview]);
+  /** The payer picked how to pay. */
+  const chooseAsset = (a: Asset) => {
+    setAsset(a);
+    payerEvent("pay_asset_chosen", { asset: a });
+  };
 
   const getQuote = useCallback(
     async (a: Asset) => {
@@ -105,7 +130,7 @@ export function PayPanel({
 
   const completePayment = useCallback(
     (paid: PublicInvoice, paymentAsset: Asset | "other_chain") => {
-      posthog.capture("invoice_payment_completed", {
+      posthog.capture("pay_screen_completed", {
         currency: paid.currency,
         payment_asset: paymentAsset,
         $process_person_profile: false,
@@ -164,6 +189,7 @@ export function PayPanel({
       const err = e as { type?: string };
       if (err?.type === "TRANSACTION_OUTCOME_UNKNOWN") return watch(quote, null);
       const msg = walletErrorMessage(e);
+      trackWalletFailed("NIM", e, !msg);
       setError(msg ?? "Payment cancelled. You can try again whenever you're ready.");
       setPhase(Date.parse(quote.expiresAt) > Date.now() ? { k: "quoted", quote } : { k: "expired", quote });
     }
@@ -188,6 +214,7 @@ export function PayPanel({
       await watch(quote, hash);
     } catch (e) {
       const msg = walletErrorMessage(e);
+      trackWalletFailed("USDT", e, !msg);
       setError(msg ?? "Payment cancelled. You can try again whenever you're ready.");
       setPhase(Date.parse(quote.expiresAt) > Date.now() ? { k: "quoted", quote } : { k: "expired", quote });
     }
@@ -199,7 +226,7 @@ export function PayPanel({
 
   /** Swap the coin after a price was already locked: the old quote is dropped for a fresh one. */
   function switchAsset(a: Asset) {
-    setAsset(a);
+    chooseAsset(a);
     void getQuote(a);
   }
 
@@ -244,7 +271,7 @@ export function PayPanel({
       ) : phase.k === "choose" || phase.k === "quoting" ? (
         <>
           {canSwitch && (
-            <SegmentedControl kind="radio" label="Pay with" size="md" block options={ASSETS} value={asset} onChange={setAsset} />
+            <SegmentedControl kind="radio" label="Pay with" size="md" block options={ASSETS} value={asset} onChange={chooseAsset} />
           )}
           {state === "checking" ? (
             <Loader compact />
@@ -278,7 +305,14 @@ export function PayPanel({
               <OpenInNimiqPay text="Pay in a few taps with the Nimiq Pay wallet." />
               {inv.payFromOtherChains && (
                 <div className="space-y-1.5">
-                  <Button variant="secondary" block onClick={() => setOtherChain(true)}>
+                  <Button
+                    variant="secondary"
+                    block
+                    onClick={() => {
+                      setOtherChain(true);
+                      payerEvent("pay_asset_chosen", { asset: "other_chain" });
+                    }}
+                  >
                     Pay from another chain or exchange
                   </Button>
                   <p className="flex items-center justify-center gap-2 text-xs text-muted">

@@ -1,9 +1,9 @@
 import type { NextRequest } from "next/server";
 import { handle, json } from "@/lib/api";
+import { track } from "@/lib/analytics";
 import { corsPreflight, withCors } from "@/lib/cors";
 import { Errors } from "@/lib/errors";
-import { createQuote, getInvoice, paymentMemo } from "@/lib/invoices";
-import { metrics } from "@/lib/observability";
+import { createQuote, getInvoice, invoiceKind, paymentMemo } from "@/lib/invoices";
 import { QuoteBody } from "@/lib/schemas";
 
 // Lock the exchange rate for 5 minutes and return the exact amount to pay.
@@ -17,7 +17,7 @@ export const POST = withCors(
     const inv = await getInvoice(id);
     if (!inv) throw Errors.notFound("Invoice not found.");
     const q = await createQuote(inv, asset, tip, payerEmail);
-    metrics.quoteCreated(asset);
+    if (!inv.isDemo) track("payment_quote_created", inv.merchantAddress, { asset, currency: inv.currency, kind: invoiceKind(inv) });
     return json({
       quote: {
         id: q.id,

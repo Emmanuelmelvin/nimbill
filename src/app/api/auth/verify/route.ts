@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { handle, json } from "@/lib/api";
+import { track } from "@/lib/analytics";
 import { setSession, verifySignIn } from "@/lib/auth";
 import { Errors } from "@/lib/errors";
 import { ensureMerchant } from "@/lib/invoices";
@@ -16,5 +17,6 @@ export const POST = handle(async (req: Request) => {
   if (!address) throw Errors.unauthorized("Sign-in could not be verified. Please try again.");
   await setSession(address);
   const merchant = await ensureMerchant(address);
+  track("merchant_signed_in", address);
   return json({ merchant });
 });

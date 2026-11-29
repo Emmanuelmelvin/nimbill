@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { handle, json } from "@/lib/api";
+import { track } from "@/lib/analytics";
 import { Errors } from "@/lib/errors";
 import { getRecurringInvoice, unsubscribeRecurringSchedule, verifyUnsubscribeToken } from "@/lib/recurring";
 import { RecurringUnsubscribeBody } from "@/lib/schemas";
@@ -37,6 +38,7 @@ export const POST = handle(async (req: NextRequest, ctx: RouteContext<"/api/recu
   const oneClick = req.headers.get("content-type")?.startsWith("application/x-www-form-urlencoded");
   const { token } = RecurringUnsubscribeBody.parse(oneClick ? { token: req.nextUrl.searchParams.get("token") ?? "" } : await req.json());
   const { recurring, alreadyCancelled } = await unsubscribeRecurringSchedule(id, token);
+  if (!alreadyCancelled) track("recurring_client_unsubscribed", recurring.merchantAddress, { interval: recurring.interval });
   return json({
     recurring: publicScheduleForUnsubscribe(recurring),
     alreadyCancelled,

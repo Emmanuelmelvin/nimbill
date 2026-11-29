@@ -431,7 +431,7 @@ function WriteChequeForm({ defaultCurrency, myTag }: { defaultCurrency: string; 
           // The refund key only matters while the cheque can still be refunded: skip the backup step
           // for a cheque that was cashed before we got here.
           const needsBackup = finalCheque.status === "funded" && !!finalCheque.htlc?.refundAddress;
-          posthog.capture("cheque_funded", { currency: finalCheque.currency, recipient_type: kind });
+          posthog.capture("cheque_fund_submitted", { currency: finalCheque.currency, recipient_type: kind });
           return setPhase({
             k: "done",
             cheque: finalCheque,

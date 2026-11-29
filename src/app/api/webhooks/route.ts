@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { handle, json } from "@/lib/api";
+import { track } from "@/lib/analytics";
 import { requireSessionAddress } from "@/lib/auth";
 import { ensureMerchant } from "@/lib/invoices";
 import { STORE_EVENT_TYPES, type StoreEventType } from "@/lib/webhook-policy";
@@ -33,11 +34,13 @@ export const POST = handle(async (req: Request) => {
   const body = Body.parse(await req.json());
   await ensureMerchant(address);
   const { secret } = await saveEndpoint(address, body);
+  track("webhook_endpoint_saved", address, { new_secret: !!secret });
   return json({ endpoint: await view(address), ...(secret ? { secret } : {}) });
 });
 
 export const DELETE = handle(async () => {
   const address = await requireSessionAddress();
   await deleteEndpoint(address);
+  track("webhook_endpoint_deleted", address);
   return json({ endpoint: null });
 });

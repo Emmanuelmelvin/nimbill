@@ -1,11 +1,13 @@
 import "server-only";
-import { and, eq, gt, inArray, isNull, lt, or } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { getDb, schema } from "../db";
 import type { Invoice, Payin, PayinStatus } from "../db/schema";
 import { env } from "../env";
 import { AppError, Errors } from "../errors";
 import { createQuote, getInvoice, getQuoteById, isPastExpiry, newId, settleSwapPayment } from "../invoices";
 import { logger } from "../logger";
+import { metrics, reportProblem } from "../observability";
+import { minutesBetween, track } from "../analytics";
 import { oneclick, type OneClickStatus } from "./oneclick";
 import { checkRefundAddress, formatUnits, getPayinSource, roundUpTo, sourceLabel } from "./sources";
 
@@ -91,6 +93,7 @@ export async function startPayin(
     })
     .returning();
   logger.info("payin started", { payin: row.id, invoice: inv.id, source: source.id });
+  track("payin_started", inv.merchantAddress, { source: source.id, origin_chain: source.chain, origin_asset: source.asset });
   return row;
 }
 
@@ -111,8 +114,28 @@ async function save(p: Payin, patch: Partial<Payin>): Promise<Payin> {
     .set({ ...patch, updatedAt: new Date(), checkedAt: new Date() })
     .where(and(eq(schema.payins.id, p.id), eq(schema.payins.status, p.status)))
     .returning();
+  // A final state, saved by this caller (the pay screen and the worker can both advance a payment).
+  if (row && row.status !== p.status) metrics.statusChange("payin", row.status);
+  const finalEvent = row && row.status !== p.status ? PAYIN_FINAL_EVENTS[row.status] : undefined;
+  if (finalEvent) {
+    const inv = await getInvoice(row.invoiceId);
+    if (inv)
+      track(finalEvent, inv.merchantAddress, {
+        source: row.sourceId,
+        origin_chain: getPayinSource(row.sourceId)?.chain ?? null,
+        minutes: minutesBetween(row.createdAt, new Date()),
+      });
+  }
   return row ?? (await getPayin(p.id)) ?? p;
 }
+
+const PAYIN_FINAL_EVENTS: Partial<Record<PayinStatus, Parameters<typeof track>[0]>> = {
+  paid: "payin_completed",
+  delivered_unmatched: "payin_unmatched",
+  refunded: "payin_refunded",
+  failed: "payin_failed",
+  expired: "payin_expired",
+};
 
 /** 1Click's status → ours, before the payout is checked on Polygon. */
 export function statusFrom(st: OneClickStatus["status"]): PayinStatus {
@@ -148,7 +171,13 @@ export async function advancePayin(p: Payin, now = Date.now()): Promise<Payin> {
   let status = statusFrom(st.status);
   if (status === "awaiting_deposit" && lateEnough) status = "expired";
   if (status === "refunded") patch.refundedAmount = details.refundedAmount ?? null;
-  if (status === "failed") logger.error("payin failed at 1Click", { payin: p.id, invoice: p.invoiceId, correlationId: p.correlationId });
+  if (status === "failed")
+    reportProblem(
+      "payin_failed",
+      "payin failed at 1Click",
+      { payin: p.id, invoice: p.invoiceId, correlationId: p.correlationId },
+      { subject: p.id },
+    );
 
   if (st.status === "SUCCESS" && patch.payoutTxHash) {
     const [inv, q] = await Promise.all([getInvoice(p.invoiceId), getQuoteById(p.quoteId)]);
@@ -166,6 +195,27 @@ export async function advancePayin(p: Payin, now = Date.now()): Promise<Payin> {
 }
 
 /** Worker: move every open payment forward, oldest checks first. */
+let openReportedAt = -Infinity;
+
+/**
+ * payin.open: how many cross-chain payments are in progress, by status (only those still watched,
+ * so abandoned ones don't count). At most once a minute, from the worker's payin job.
+ */
+export async function reportOpenPayins(now = Date.now()): Promise<Record<string, number> | null> {
+  if (now - openReportedAt < 60_000) return null;
+  openReportedAt = now;
+  const db = await getDb();
+  const rows = await db
+    .select({ status: schema.payins.status, n: sql<number>`count(*)::int` })
+    .from(schema.payins)
+    .where(and(inArray(schema.payins.status, OPEN), gt(schema.payins.createdAt, new Date(now - WATCH_FOR_MS))))
+    .groupBy(schema.payins.status);
+  const counts: Record<string, number> = Object.fromEntries(OPEN.map((s) => [s, 0]));
+  for (const r of rows) counts[r.status] = Number(r.n);
+  for (const [status, n] of Object.entries(counts)) metrics.openCount("payin", status, n);
+  return counts;
+}
+
 export async function advanceOpenPayins(limit = 50): Promise<number> {
   if (!payinsLive()) return 0;
   const db = await getDb();

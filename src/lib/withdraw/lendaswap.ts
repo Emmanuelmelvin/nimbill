@@ -3,6 +3,7 @@ import { Client } from "@lendasat/lendaswap-sdk-pure";
 import { env } from "../env";
 import { Errors } from "../errors";
 import { logger } from "../logger";
+import { metrics } from "../observability";
 import type { Chain, Token } from "./chains";
 import { mnemonic, PgSwapStorage, PgWalletStorage } from "./storage";
 
@@ -67,9 +68,13 @@ function client(): Promise<Client> {
 
 /** Turn SDK errors ("Failed to create swap: {...}") into AppErrors with a readable reason. */
 async function call<T>(what: string, fn: (c: Client) => Promise<T>): Promise<T> {
+  const started = Date.now();
   try {
-    return await fn(await client());
+    const result = await fn(await client());
+    metrics.upstream("lendaswap", "ok", Date.now() - started);
+    return result;
   } catch (e) {
+    metrics.upstream("lendaswap", "failed", Date.now() - started);
     const message = e instanceof Error ? e.message : String(e);
     logger.warn("lendaswap failed", { what, error: message.slice(0, 500) });
     throw Errors.upstream("lendaswap", `The swap provider failed to ${what}.`, { cause: e, details: { error: message.slice(0, 300) } });

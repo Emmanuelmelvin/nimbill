@@ -1,4 +1,5 @@
 import { handle, json } from "@/lib/api";
+import { track } from "@/lib/analytics";
 import { requireSessionAddress } from "@/lib/auth";
 import { soldCounts } from "@/lib/board-server";
 import { createProduct, listProducts, productView } from "@/lib/products";
@@ -15,5 +16,7 @@ export const GET = handle(async () => {
 export const POST = handle(async (req: Request) => {
   const address = await requireSessionAddress();
   const body = ProductBody.parse(await req.json());
-  return json({ product: productView(await createProduct(address, body)) }, 201);
+  const product = await createProduct(address, body);
+  track("product_created", address, { currency: product.currency });
+  return json({ product: productView(product) }, 201);
 });

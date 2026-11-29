@@ -14,6 +14,7 @@ import { polygon as polygonChain } from "viem/chains";
 import { env } from "../env";
 import { Errors } from "../errors";
 import { logger } from "../logger";
+import { metrics } from "../observability";
 
 // Polygon PoS (USDT payments), through viem's typed RPC client: retries, timeouts and request batching.
 
@@ -30,10 +31,18 @@ const client = createPublicClient({
 
 /** Run a viem call; turn its errors into UPSTREAM AppErrors. */
 async function rpc<T>(what: string, fn: () => Promise<T>): Promise<T> {
+  const started = Date.now();
   try {
-    return await fn();
+    const result = await fn();
+    metrics.upstream(SERVICE, "ok", Date.now() - started);
+    return result;
   } catch (e) {
-    if (e instanceof TransactionReceiptNotFoundError) throw e;
+    // "Not mined yet" is an answer, not a failure.
+    if (e instanceof TransactionReceiptNotFoundError) {
+      metrics.upstream(SERVICE, "ok", Date.now() - started);
+      throw e;
+    }
+    metrics.upstream(SERVICE, "failed", Date.now() - started);
     const short = e instanceof BaseError ? e.shortMessage : String(e);
     logger.warn("polygon rpc failed", { what, error: short });
     throw Errors.upstream(SERVICE, `Polygon RPC failed: ${what}`, { cause: e, details: { what, error: short } });

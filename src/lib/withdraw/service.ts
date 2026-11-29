@@ -1,5 +1,5 @@
 import "server-only";
-import { and, desc, eq, gt, inArray, lt, or } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, lt, or, sql } from "drizzle-orm";
 import { LUNA_PER_NIM } from "../currencies";
 import { getDb, schema } from "../db";
 import type { Withdrawal, WithdrawalFee, WithdrawalStatus } from "../db/schema";
@@ -7,6 +7,8 @@ import { env } from "../env";
 import { Errors } from "../errors";
 import { newId } from "../invoices";
 import { logger } from "../logger";
+import { metrics, reportProblem } from "../observability";
+import { minutesBetween, track } from "../analytics";
 import { getAllRates } from "../rates";
 import { checkDestination } from "./address";
 import { findRoute, getChain, type Chain, type Token } from "./chains";
@@ -132,7 +134,12 @@ export async function createWithdrawal(nimiqAddress: string, body: QuoteBody): P
     BigInt(swap.target_amount) < BigInt(r.receiveUnits) && "amount",
   ].filter(Boolean);
   if (problems.length) {
-    logger.error("lendaswap swap does not match the request; not paying it", { id, swapId: swap.id, problems });
+    reportProblem(
+      "swap_mismatch",
+      "lendaswap swap does not match the request; not paying it",
+      { id, swapId: swap.id, problems },
+      { subject: id },
+    );
     throw Errors.upstream("lendaswap", "The swap provider answered with a different swap. Nothing was paid; try again.");
   }
   // The quote check above covers the rate; this covers the invoice the user really pays, which the
@@ -176,6 +183,7 @@ export async function createWithdrawal(nimiqAddress: string, body: QuoteBody): P
     })
     .returning();
   logger.info("withdrawal created", { id, swapId: swap.id, chain: r.chain.id, asset: body.asset, sats: swap.source_amount });
+  track("withdrawal_requested", nimiqAddress, withdrawalProps(row));
   return row;
 }
 
@@ -213,7 +221,31 @@ export async function setStatus(
     return current ?? w;
   }
   if (status !== w.status) logger.info("withdrawal status", { id: w.id, from: w.status, to: status, note });
+  // Final states only, and only from the caller whose update won (the row above), so each counts once.
+  if (status !== w.status) metrics.statusChange("withdrawal", status);
+  const finalEvent = WITHDRAWAL_FINAL_EVENTS[status];
+  if (finalEvent && status !== w.status)
+    track(finalEvent, row.nimiqAddress, { ...withdrawalProps(row), minutes: minutesBetween(row.createdAt, now) });
   return row;
+}
+
+const WITHDRAWAL_FINAL_EVENTS: Partial<Record<WithdrawalStatus, Parameters<typeof track>[0]>> = {
+  delivered: "withdrawal_delivered",
+  cancelled: "withdrawal_cancelled",
+  expired: "withdrawal_expired",
+  refunded: "withdrawal_refunded",
+  failed: "withdrawal_failed",
+};
+
+/** Analytics properties for a withdrawal: where to, in what, and its dollar value (it's a dollar coin). */
+function withdrawalProps(w: Withdrawal) {
+  const token = findRoute(w.chain, w.asset, w.payWith)?.token;
+  return {
+    destination_chain: w.chain,
+    token: w.asset,
+    pay_with: w.payWith,
+    amount_usd: token ? Number(w.receiveAmount) / 10 ** token.decimals : null,
+  };
 }
 
 /** Nimiq Pay accepted the payment (`payLightningInvoice` resolved). */
@@ -309,7 +341,12 @@ export async function advance(w: Withdrawal): Promise<Withdrawal> {
         "The provider couldn't complete the swap and cancelled the held payment. Nimiq Pay returns your money; this can take a few minutes.",
       );
     default:
-      logger.error("withdrawal needs a human", { id: w.id, swapId: swap.id, providerStatus: status });
+      reportProblem(
+        "withdrawal_needs_human",
+        "withdrawal needs a human",
+        { id: w.id, swapId: swap.id, providerStatus: status },
+        { subject: w.id },
+      );
       return setStatus(w, "failed", {}, `The provider reported "${status}". We're looking into it; keep your swap ID ${swap.id}.`);
   }
 }
@@ -381,6 +418,29 @@ export async function advanceOpenWithdrawals(limit = 25): Promise<number> {
   return open.length;
 }
 
+/** Not finished yet: everything before delivered, expired, cancelled, refunded or failed. */
+const IN_PROGRESS: WithdrawalStatus[] = ["requested", "quoted", "paying", "swapping", "delivering", "refund_pending"];
+let openReportedAt = -Infinity;
+
+/**
+ * withdrawal.open: how many withdrawals are in progress, by status. At most once a minute, from the
+ * worker's withdraw job. A number that keeps growing in one status means withdrawals are stuck there.
+ */
+export async function reportOpenWithdrawals(now = Date.now()): Promise<Record<string, number> | null> {
+  if (now - openReportedAt < 60_000) return null;
+  openReportedAt = now;
+  const db = await getDb();
+  const rows = await db
+    .select({ status: schema.withdrawals.status, n: sql<number>`count(*)::int` })
+    .from(schema.withdrawals)
+    .where(inArray(schema.withdrawals.status, IN_PROGRESS))
+    .groupBy(schema.withdrawals.status);
+  const counts: Record<string, number> = Object.fromEntries(IN_PROGRESS.map((s) => [s, 0]));
+  for (const r of rows) counts[r.status] = Number(r.n);
+  for (const [status, n] of Object.entries(counts)) metrics.openCount("withdrawal", status, n);
+  return counts;
+}
+
 /** Worker job: flag withdrawals that were paid but are still not delivered after 30 minutes. */
 export async function reportStuckWithdrawals(): Promise<number> {
   const db = await getDb();
@@ -393,7 +453,7 @@ export async function reportStuckWithdrawals(): Promise<number> {
         lt(schema.withdrawals.createdAt, new Date(Date.now() - STUCK_AFTER_MS)),
       ),
     );
-  for (const s of stuck) logger.error("withdrawal stuck for over 30 minutes", s);
+  for (const s of stuck) reportProblem("withdrawal_stuck", "withdrawal stuck for over 30 minutes", s, { subject: s.id });
   return stuck.length;
 }
 

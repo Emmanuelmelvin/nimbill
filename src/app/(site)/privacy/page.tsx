@@ -12,8 +12,8 @@ export const metadata: Metadata = pageMetadata({
 });
 
 // Written from what the code stores (src/lib/db/schema.ts) and the services it calls (src/lib/clients,
-// sentry-options.ts). Keep it in step when either changes.
-const UPDATED = "14 November 2026";
+// sentry-options.ts, analytics.ts, instrumentation-client.ts, lib/client/replay.ts). Keep it in step when any changes.
+const UPDATED = "29 November 2026";
 
 export default function PrivacyPage() {
   return (
@@ -38,7 +38,10 @@ export default function PrivacyPage() {
             use it for advertising.
           </li>
           <li>Payments happen on public blockchains. Transactions there are public and permanent, and NimBill can&apos;t change that.</li>
-          <li>There are no advertising or analytics trackers.</li>
+          <li>
+            There are no advertising trackers. NimBill uses PostHog to see how the app is used, with merchants known only by their wallet
+            address and payers not identified at all.
+          </li>
         </ul>
 
         <h2 id="stored">What NimBill stores</h2>
@@ -91,7 +94,7 @@ export default function PrivacyPage() {
           </li>
           <li>
             Some preferences in local storage, such as the currency you last invoiced in, and the secret links of cheques you wrote, so you
-            can share them again. These stay on your device.
+            can share them again. These stay on your device. PostHog also keeps a random ID there to tell visits apart.
           </li>
         </ul>
 
@@ -127,6 +130,14 @@ export default function PrivacyPage() {
             cookies, request bodies, query strings and user details, and email addresses are removed from messages before sending.
           </li>
           <li>
+            <strong>PostHog</strong> (in the US) shows how NimBill is used: which pages are opened and clicked, and events such as
+            &quot;invoice created&quot; or &quot;invoice paid&quot; with the currency, the amount in dollars and how it was paid. Merchants
+            are known only by their wallet address; payers are not identified. PostHog never receives names, email addresses, invoice items
+            or notes, and the text of what you click is left out. It sees your IP address when your browser connects, and may use it to
+            estimate your country. If screen recording is turned on, everything you type and all text on screen is hidden, and pages that
+            payers see are never recorded.
+          </li>
+          <li>
             <strong>CoinGecko</strong> provides NIM and USDT prices. NimBill asks for prices only; no personal data is sent.
           </li>
           <li>
@@ -142,8 +153,8 @@ export default function PrivacyPage() {
         <h2 id="use">How the data is used</h2>
         <p>
           Only to run NimBill: to show your invoices and board, verify payments, send the emails you asked for, deliver your webhooks,
-          prevent abuse (for example with rate limits based on IP address, kept in memory) and fix errors. NimBill does not sell personal
-          data, show ads or build profiles.
+          prevent abuse (for example with rate limits based on IP address, kept in memory), fix errors, and see which parts of the app are
+          used so they can be improved. NimBill does not sell personal data, show ads or build advertising profiles.
         </p>
 
         <h2 id="retention">How long it is kept</h2>

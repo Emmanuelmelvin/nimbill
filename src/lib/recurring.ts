@@ -9,8 +9,8 @@ import { env } from "./env";
 import { Errors } from "./errors";
 import { computeTotal, createInvoice, newId } from "./invoices";
 import { notifyRecurringInvoiceIssued, notifyRecurringUnsubscribed } from "./notifications";
-import { logger } from "./logger";
-import { metrics } from "./observability";
+import { reportProblem } from "./observability";
+import { track } from "./analytics";
 
 function unsubscribeKey(): Uint8Array {
   return utf8ToBytes(env.SESSION_SECRET || "nimbill-dev-recurring-unsubscribe-secret");
@@ -122,7 +122,6 @@ export async function createRecurringInvoice(input: {
       dueDate: addDaysToDate(today, input.dueDays),
       recurringId: id,
     });
-    metrics.invoiceCreated(firstInvoice.currency);
   }
 
   const [rec] = await db
@@ -154,6 +153,12 @@ export async function createRecurringInvoice(input: {
     // first cycle; later background cycles email both the client and the merchant.
     notifyRecurringInvoiceIssued(firstInvoice, rec, { notifyMerchant: false });
   }
+  track("recurring_invoice_started", rec.merchantAddress, {
+    currency: rec.currency,
+    interval: rec.interval,
+    item_count: rec.items.length,
+    starts_now: !!firstInvoice,
+  });
 
   return { recurring: rec, invoice: firstInvoice };
 }
@@ -199,6 +204,7 @@ export async function createScheduledInvoice(input: {
       status: "active",
     })
     .returning();
+  track("invoice_scheduled", rec.merchantAddress, { currency: rec.currency, item_count: rec.items.length, has_due_date: !!rec.dueDate });
   return rec;
 }
 
@@ -252,7 +258,6 @@ async function spawnInvoiceForSchedule(rec: RecurringInvoice, issueDate: string)
     dueDate: rec.interval === "once" ? rec.dueDate : addDaysToDate(issueDate, rec.dueDays),
     recurringId: rec.id,
   });
-  metrics.invoiceCreated(inv.currency);
   return inv;
 }
 
@@ -283,11 +288,12 @@ async function releaseClaim(rec: RecurringInvoice, claimedNextRunDate: string): 
       .set({ nextRunDate: rec.nextRunDate, lastRunDate: rec.lastRunDate, updatedAt: new Date() })
       .where(and(eq(schema.recurringInvoices.id, rec.id), eq(schema.recurringInvoices.nextRunDate, claimedNextRunDate)));
   } catch (e) {
-    logger.error("recurring claim release failed: this cycle was skipped", {
-      recurringId: rec.id,
-      cycle: rec.nextRunDate,
-      error: (e as Error).message,
-    });
+    reportProblem(
+      "recurring_claim_release_failed",
+      "recurring claim release failed: this cycle was skipped",
+      { recurringId: rec.id, cycle: rec.nextRunDate },
+      { subject: rec.id, error: e },
+    );
   }
 }
 
@@ -342,11 +348,12 @@ export async function advanceDueRecurring(merchantAddress?: string): Promise<num
     try {
       inv = await spawnInvoiceForSchedule(claimed, today);
     } catch (e) {
-      logger.error("recurring invoice generation failed; will retry next run", {
-        recurringId: rec.id,
-        cycle: rec.nextRunDate,
-        error: (e as Error).message,
-      });
+      reportProblem(
+        "recurring_generation_failed",
+        "recurring invoice generation failed; will retry next run",
+        { recurringId: rec.id, cycle: rec.nextRunDate },
+        { subject: rec.id, error: e },
+      );
       await releaseClaim(rec, nextRunDate);
       continue;
     }

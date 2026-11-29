@@ -73,6 +73,11 @@ export default function NewInvoice() {
 
   // Default currency: last one used, else the fiat the user picked in Nimiq Pay.
   // Read after mount (localStorage / host context don't exist during server render).
+  // Drop-off analytics: how many who open the form go on to send an invoice (invoice_created, server).
+  useEffect(() => {
+    posthog.capture("new_invoice_started");
+  }, []);
+
   useEffect(() => {
     const pick = localStorage.getItem(LAST_CURRENCY) || getHostFiat?.();
     // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time sync from browser-only storage
@@ -180,9 +185,9 @@ export default function NewInvoice() {
               },
             });
             const itemCount = rows.filter((r) => r.description || r.unitPrice).length;
-            if (recurring) posthog.capture("recurring_invoice_started", { currency, interval, item_count: itemCount });
-            else if (scheduled) posthog.capture("invoice_scheduled", { currency, item_count: itemCount });
-            else posthog.capture("invoice_created", { currency, item_count: itemCount });
+            if (recurring) posthog.capture("recurring_form_submitted", { currency, interval, item_count: itemCount });
+            else if (scheduled) posthog.capture("invoice_schedule_submitted", { currency, item_count: itemCount });
+            else posthog.capture("invoice_form_submitted", { currency, item_count: itemCount });
             if (invoice) router.replace(`/i/${invoice.id}?created=1`);
             else router.replace(recurring ? "/invoices?view=recurring" : "/invoices?view=scheduled");
           } catch (err) {

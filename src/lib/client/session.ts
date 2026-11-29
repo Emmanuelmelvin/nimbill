@@ -6,11 +6,22 @@ import { getNimiq, walletErrorMessage } from "./nimiq";
 
 let cache: MerchantInfo | null | undefined;
 
+const FORGOT_DETAILS = "nimbill.posthog-details-removed";
+
+/**
+ * Tie this browser's events to the merchant's wallet address, and nothing else: PostHog holds no
+ * email or name. Until November 2026 they were sent here, so each browser removes them from the
+ * merchant's PostHog profile once.
+ */
 function identifyMerchant(merchant: MerchantInfo) {
-  posthog.identify(merchant.address, {
-    email: merchant.email ?? undefined,
-    name: merchant.name || undefined,
-  });
+  posthog.identify(merchant.address);
+  try {
+    if (localStorage.getItem(FORGOT_DETAILS) === merchant.address) return;
+    posthog.capture("$set", { $unset: ["email", "name"] });
+    localStorage.setItem(FORGOT_DETAILS, merchant.address);
+  } catch {
+    // Storage blocked (private mode): skip; the next browser that can will do it.
+  }
 }
 const listeners = new Set<(m: MerchantInfo | null) => void>();
 function publish(m: MerchantInfo | null) {

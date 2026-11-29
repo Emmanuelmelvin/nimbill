@@ -3,7 +3,7 @@
 // A separate long-running process, hosted apart from the web app (which runs on Vercel). It never
 // listens on a port: it only reads the same Postgres database and makes outgoing requests.
 //
-//   deliver   every 2 s   send queued webhook_events to stores, signed, with retries
+//   deliver   every 2 s   send queued webhook_events to stores, signed, with retries (and report the backlog)
 //   watch     every 15 s  look on-chain for payments to store invoices nobody is watching, and for
 //                         NIM that carried an invoice's memo but didn't pay it (invoice.payment_issue)
 //   expire    every 60 s  mark store invoices past their expiry "expired" (invoice.expired)
@@ -23,13 +23,14 @@ import * as Sentry from "@sentry/nextjs";
 import { env, isProd } from "../src/lib/env";
 import { getDb } from "../src/lib/db";
 import { logger } from "../src/lib/logger";
-import { posthogLog, SeverityNumber, shutdownPosthogLogs } from "../src/lib/posthog-logs";
+import { createHeartbeat, runJobObserved } from "./observe";
+import { setAnalyticsSource, shutdownAnalytics, track } from "../src/lib/analytics";
 import { advanceDueRecurring } from "../src/lib/recurring";
-import { deliverDue, sweepMissedEvents } from "../src/lib/webhook-delivery";
+import { deliverDue, reportBacklog, sweepMissedEvents } from "../src/lib/webhook-delivery";
 import { checkEndpointHealth } from "../src/lib/webhook-health";
 import { expireStoreInvoices, watchStoreInvoices } from "../src/lib/webhook-watch";
-import { advanceOpenPayins, payinsLive } from "../src/lib/payin/service";
-import { advanceOpenWithdrawals, reportStuckWithdrawals, withdrawalsLive } from "../src/lib/withdraw/service";
+import { advanceOpenPayins, payinsLive, reportOpenPayins } from "../src/lib/payin/service";
+import { advanceOpenWithdrawals, reportOpenWithdrawals, reportStuckWithdrawals, withdrawalsLive } from "../src/lib/withdraw/service";
 
 type Job = { name: string; everyMs: number; run: () => Promise<unknown> };
 
@@ -40,6 +41,7 @@ const JOBS: Job[] = [
     everyMs: 2_000,
     run: async () => {
       while ((await deliverDue(20)) === 20 && !stopping);
+      await reportBacklog(); // webhook.backlog, at most once a minute
     },
   },
   { name: "watch", everyMs: 15_000, run: watchStoreInvoices },
@@ -48,23 +50,44 @@ const JOBS: Job[] = [
   { name: "recurring", everyMs: 5 * 60_000, run: () => advanceDueRecurring() },
   { name: "health", everyMs: 5 * 60_000, run: () => checkEndpointHealth() },
   // Payments from other chains also advance while the pay screen is open; this finishes the rest.
-  ...(payinsLive() ? [{ name: "payin", everyMs: 10_000, run: () => advanceOpenPayins() }] : []),
+  ...(payinsLive()
+    ? [
+        {
+          name: "payin",
+          everyMs: 10_000,
+          run: async () => {
+            await advanceOpenPayins();
+            await reportOpenPayins(); // payin.open, at most once a minute
+          },
+        },
+      ]
+    : []),
   // Withdrawals only run where they are switched on (WITHDRAW_LIVE). They also advance whenever
   // the Withdraw screen asks for a status, but only this job finishes them once the app is closed.
   ...(withdrawalsLive()
     ? [
-        { name: "withdraw", everyMs: 5_000, run: () => advanceOpenWithdrawals() },
+        {
+          name: "withdraw",
+          everyMs: 5_000,
+          run: async () => {
+            await advanceOpenWithdrawals();
+            await reportOpenWithdrawals(); // withdrawal.open, at most once a minute
+          },
+        },
         { name: "stuck", everyMs: 5 * 60_000, run: reportStuckWithdrawals },
       ]
     : []),
 ];
+
+// Business events from here are labelled source "worker" in PostHog.
+setAnalyticsSource("worker");
 
 let stopping = false;
 const running = new Set<Promise<unknown>>();
 
 /** Send what Sentry and PostHog still hold in memory, then exit. A bare process.exit would drop it. */
 async function exit(code: number): Promise<never> {
-  await Promise.all([shutdownPosthogLogs(), Sentry.close(3_000)]);
+  await Promise.all([shutdownAnalytics(), Sentry.close(3_000)]);
   process.exit(code);
 }
 
@@ -88,15 +111,14 @@ function checkConfig() {
   return true;
 }
 
+// The worker's "I'm alive" signal to Sentry Crons (worker/observe.ts). Off for --once runs, which
+// exit on purpose: their missing check-ins would read as the worker going down.
+const heartbeat = process.argv.includes("--once") ? () => false : createHeartbeat();
+
 async function runJob(job: Job) {
-  const started = Date.now();
-  try {
-    await job.run();
-  } catch (e) {
-    logger.error(`worker: ${job.name} failed`, { error: (e as Error).message });
-    Sentry.captureException(e, { tags: { job: job.name } });
-  }
-  return Date.now() - started;
+  const { ms, ok } = await runJobObserved(job.name, job.run);
+  if (ok && job.name === "deliver") heartbeat();
+  return ms;
 }
 
 function schedule(job: Job) {
@@ -122,11 +144,7 @@ async function main() {
   }
 
   logger.info("worker started", { jobs: JOBS.map((j) => `${j.name}/${j.everyMs / 1000}s`).join(", ") });
-  posthogLog.emit({
-    body: "worker started",
-    severityNumber: SeverityNumber.INFO,
-    attributes: { scheduled_job_count: JOBS.length },
-  });
+  track("worker_started", "nimbill-worker", { scheduled_job_count: JOBS.length });
   for (const job of JOBS) schedule(job);
 
   const stop = async (signal: string) => {
