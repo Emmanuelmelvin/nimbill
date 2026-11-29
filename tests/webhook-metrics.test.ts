@@ -52,21 +52,19 @@ const db = await getDb();
 const merchant = "NQ00 TEST 0000 0000 0000 0000 0000 0000 0000";
 await db.insert(schema.merchants).values({ address: merchant, name: "Test shop" });
 const { endpoint } = await saveEndpoint(merchant, { url: storeUrl });
-await db
-  .insert(schema.invoices)
-  .values({
-    id: "inv1",
-    number: "NMN-1",
-    merchantAddress: merchant,
-    merchantName: "Test shop",
-    clientName: "Shopper",
-    items: [{ description: "Mug", quantity: 1, unitPrice: 10 }],
-    currency: "USD",
-    total: "10.00",
-    source: "board",
-    integrationId: endpoint.id,
-    status: "paid",
-  });
+await db.insert(schema.invoices).values({
+  id: "inv1",
+  number: "NMN-1",
+  merchantAddress: merchant,
+  merchantName: "Test shop",
+  clientName: "Shopper",
+  items: [{ description: "Mug", quantity: 1, unitPrice: 10 }],
+  currency: "USD",
+  total: "10.00",
+  source: "board",
+  integrationId: endpoint.id,
+  status: "paid",
+});
 
 let n = 0;
 async function event(v: Partial<typeof schema.webhookEvents.$inferInsert> = {}) {

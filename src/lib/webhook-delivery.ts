@@ -153,7 +153,8 @@ export async function deliver(ev: WebhookEvent): Promise<DeliveryOutcome> {
     const ep = await getEndpoint(ev.merchantAddress);
     if (!ep) return (await giveUp(ev, "no_endpoint", "No webhook URL is set up anymore."), "failed");
     // Queued before the merchant unticked this event in Settings: don't send it.
-    if (!wantsEvent(ep, ev.type)) return (await giveUp(ev, "event_off", "You turned this event off in Settings, so it wasn't sent."), "failed");
+    if (!wantsEvent(ep, ev.type))
+      return (await giveUp(ev, "event_off", "You turned this event off in Settings, so it wasn't sent."), "failed");
     if (!ep.enabled) {
       if (tooOld) return (await giveUp(ev, "disabled_too_long", "Webhooks were turned off for too long."), "failed");
       const lastError = ep.disabledReason === "failing" ? "Webhooks were removed after repeated failures." : "Webhooks are turned off.";
