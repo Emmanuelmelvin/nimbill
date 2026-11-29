@@ -200,6 +200,8 @@ jobs:
   # have yet. So a merge never publishes by itself: bump the version to release. Uses npm trusted
   # publishing, so there is no npm token: on npmjs.com, nimbill-mcp → Settings → Trusted publisher →
   # GitHub Actions, repository Emmanuelmelvin/nimbill, workflow ci.yml. npm adds provenance itself.
+  # Under the publisher's Allowed actions, "npm publish" must be ticked: new publishers allow only
+  # `npm stage publish` by default, and a direct publish then gets 403 "OIDC permission denied".
   publish-mcp:
     name: Publish MCP package
     needs: [ci]
@@ -233,8 +235,7 @@ jobs:
           fi
       # Trusted publishing needs npm 11.5.1 or newer, and the runner's Node may ship an older one. Run
       # it through npx: `npm install --global` fails there, as the global folder belongs to root.
-      # No --access: nimbill-mcp has no @scope, so it is always public, and setting access is an account
-      # change that trusted publishing may not make (npm answers 403 "OIDC permission denied").
+      # No --access needed: nimbill-mcp has no @scope, so it is always public.
       - if: steps.version.outputs.publish == 'true'
         # Verbose, so a refused trusted-publishing sign-in says why (npm otherwise only says ENEEDAUTH).
         run: npx --yes npm@^11.5.1 publish --loglevel verbose
