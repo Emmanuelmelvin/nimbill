@@ -21,6 +21,7 @@
 import { env, isProd } from "../src/lib/env";
 import { getDb } from "../src/lib/db";
 import { logger } from "../src/lib/logger";
+import { posthogLog, SeverityNumber, shutdownPosthogLogs } from "../src/lib/posthog-logs";
 import { advanceDueRecurring } from "../src/lib/recurring";
 import { deliverDue, sweepMissedEvents } from "../src/lib/webhook-delivery";
 import { checkEndpointHealth } from "../src/lib/webhook-health";
@@ -107,10 +108,16 @@ async function main() {
       const ms = await runJob(job);
       logger.info(`worker: ${job.name} done`, { ms });
     }
+    await shutdownPosthogLogs();
     process.exit(0);
   }
 
   logger.info("worker started", { jobs: JOBS.map((j) => `${j.name}/${j.everyMs / 1000}s`).join(", ") });
+  posthogLog.emit({
+    body: "worker started",
+    severityNumber: SeverityNumber.INFO,
+    attributes: { scheduled_job_count: JOBS.length },
+  });
   for (const job of JOBS) schedule(job);
 
   const stop = async (signal: string) => {
@@ -119,6 +126,7 @@ async function main() {
     logger.info("worker stopping", { signal });
     // Let deliveries in flight finish (each is capped at 10 s), then exit.
     await Promise.race([Promise.all(running), new Promise((r) => setTimeout(r, 15_000))]);
+    await shutdownPosthogLogs();
     process.exit(0);
   };
   process.on("SIGTERM", () => void stop("SIGTERM"));

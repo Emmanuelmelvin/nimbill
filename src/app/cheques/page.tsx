@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import posthog from "posthog-js";
 import { useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/Avatar";
 import { ChequeCard } from "@/components/ChequeCard";
@@ -430,6 +431,7 @@ function WriteChequeForm({ defaultCurrency, myTag }: { defaultCurrency: string; 
           // The refund key only matters while the cheque can still be refunded: skip the backup step
           // for a cheque that was cashed before we got here.
           const needsBackup = finalCheque.status === "funded" && !!finalCheque.htlc?.refundAddress;
+          posthog.capture("cheque_funded", { currency: finalCheque.currency, recipient_type: kind });
           return setPhase({
             k: "done",
             cheque: finalCheque,

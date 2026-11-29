@@ -1,4 +1,5 @@
 "use client";
+import posthog from "posthog-js";
 import { useState, type ReactNode } from "react";
 import { api } from "@/lib/client/api";
 import type { PublicGoal } from "@/lib/client/ledger";
@@ -134,6 +135,7 @@ function GoalForm({
           await api(goal ? `/api/goals/${goal.id}` : "/api/goals", {
             body: { title, targetAmount: Number(target), currency, startDate: start, endDate: end, today: localDate() },
           });
+          posthog.capture(goal ? "earnings_goal_updated" : "earnings_goal_created", { currency });
           await onSaved();
         } catch (err) {
           setError((err as Error).message);
@@ -230,6 +232,7 @@ export function GoalsCard({
     setDeleting(g.id);
     try {
       await api(`/api/goals/${g.id}`, { method: "DELETE" });
+      posthog.capture("earnings_goal_deleted");
       await onChanged();
       toast.success("Goal deleted");
     } catch (e) {

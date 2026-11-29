@@ -1,6 +1,7 @@
 "use client";
 import { getHostFiat } from "@nimiq/mini-app-sdk";
 import { useRouter } from "next/navigation";
+import posthog from "posthog-js";
 import { useEffect, useMemo, useState } from "react";
 import {
   Alert,
@@ -164,8 +165,13 @@ export default function NewInvoice() {
                 saveClient: picked?.saved ? true : saveIt,
               },
             });
-            if (invoice) router.replace(`/i/${invoice.id}?created=1`);
-            else router.replace("/invoices?view=recurring");
+            if (invoice) {
+              posthog.capture("invoice_created", { currency, item_count: rows.filter((r) => r.description || r.unitPrice).length });
+              router.replace(`/i/${invoice.id}?created=1`);
+            } else {
+              posthog.capture("recurring_invoice_started", { currency, interval });
+              router.replace("/invoices?view=recurring");
+            }
           } catch (err) {
             setError((err as Error).message);
             setBusy(false);

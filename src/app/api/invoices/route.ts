@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { after } from "next/server";
 import { handle, json } from "@/lib/api";
 import { requireSessionAddress } from "@/lib/auth";
 import { getDb, schema } from "@/lib/db";
@@ -8,8 +9,18 @@ import { saveClient } from "@/lib/clients-book";
 import { invoiceUsd, prepareLedger } from "@/lib/ledger";
 import { logger } from "@/lib/logger";
 import { metrics } from "@/lib/observability";
+import { flushPosthogLogs, posthogLog, SeverityNumber } from "@/lib/posthog-logs";
 import { advanceDueRecurring, createRecurringInvoice, listRecurringInvoices, publicRecurringInvoice } from "@/lib/recurring";
 import { NewInvoiceBody } from "@/lib/schemas";
+
+function logInvoiceCreated(kind: "one_time" | "recurring", currency: string) {
+  posthogLog.emit({
+    body: "invoice created",
+    severityNumber: SeverityNumber.INFO,
+    attributes: { invoice_kind: kind, currency },
+  });
+  after(flushPosthogLogs);
+}
 
 // Dashboard: my invoices. Also generates any due recurring invoices and picks up payments we haven't seen yet.
 export const GET = handle(async () => {
@@ -60,6 +71,7 @@ export const POST = handle(async (req: Request) => {
       startDate: body.recurring.startDate || null,
     });
     if (body.saveClient) await saveClient(address, { name: body.clientName, email: body.clientEmail || null });
+    logInvoiceCreated("recurring", body.currency);
     return json(
       {
         invoice: invoice ? publicInvoice(invoice) : null,
@@ -82,5 +94,6 @@ export const POST = handle(async (req: Request) => {
   });
   if (body.saveClient) await saveClient(address, { name: body.clientName, email: body.clientEmail || null });
   metrics.invoiceCreated(inv.currency);
+  logInvoiceCreated("one_time", inv.currency);
   return json({ invoice: publicInvoice(inv), recurring: null }, 201);
 });
