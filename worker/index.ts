@@ -18,6 +18,8 @@
 // It runs the app's own code from src/lib (one set of payment rules, one schema), loaded by
 // worker/loader.mjs. Start it with `bun run worker`, or `bun run worker -- --once` to run every
 // job one time and exit. See worker/README.md.
+import "./sentry"; // first, so Sentry is running before the app code loads
+import * as Sentry from "@sentry/nextjs";
 import { env, isProd } from "../src/lib/env";
 import { getDb } from "../src/lib/db";
 import { logger } from "../src/lib/logger";
@@ -60,6 +62,12 @@ const JOBS: Job[] = [
 let stopping = false;
 const running = new Set<Promise<unknown>>();
 
+/** Send what Sentry and PostHog still hold in memory, then exit. A bare process.exit would drop it. */
+async function exit(code: number): Promise<never> {
+  await Promise.all([shutdownPosthogLogs(), Sentry.close(3_000)]);
+  process.exit(code);
+}
+
 function checkConfig() {
   const problems: string[] = [];
   if (isProd && !env.DATABASE_URL) problems.push("DATABASE_URL must point to the same Postgres database as the web app.");
@@ -75,8 +83,9 @@ function checkConfig() {
     );
   if (problems.length) {
     for (const p of problems) logger.error(`worker config: ${p}`);
-    process.exit(1);
+    return false;
   }
+  return true;
 }
 
 async function runJob(job: Job) {
@@ -85,6 +94,7 @@ async function runJob(job: Job) {
     await job.run();
   } catch (e) {
     logger.error(`worker: ${job.name} failed`, { error: (e as Error).message });
+    Sentry.captureException(e, { tags: { job: job.name } });
   }
   return Date.now() - started;
 }
@@ -100,7 +110,7 @@ function schedule(job: Job) {
 }
 
 async function main() {
-  checkConfig();
+  if (!checkConfig()) await exit(1);
   await getDb(); // connects and brings the schema up to date (the same idempotent SQL the app runs)
 
   if (process.argv.includes("--once")) {
@@ -108,8 +118,7 @@ async function main() {
       const ms = await runJob(job);
       logger.info(`worker: ${job.name} done`, { ms });
     }
-    await shutdownPosthogLogs();
-    process.exit(0);
+    await exit(0);
   }
 
   logger.info("worker started", { jobs: JOBS.map((j) => `${j.name}/${j.everyMs / 1000}s`).join(", ") });
@@ -126,14 +135,14 @@ async function main() {
     logger.info("worker stopping", { signal });
     // Let deliveries in flight finish (each is capped at 10 s), then exit.
     await Promise.race([Promise.all(running), new Promise((r) => setTimeout(r, 15_000))]);
-    await shutdownPosthogLogs();
-    process.exit(0);
+    await exit(0);
   };
   process.on("SIGTERM", () => void stop("SIGTERM"));
   process.on("SIGINT", () => void stop("SIGINT"));
 }
 
-main().catch((e) => {
+main().catch(async (e) => {
   logger.error("worker crashed on start", { error: (e as Error).message });
-  process.exit(1);
+  Sentry.captureException(e, { tags: { stage: "start" } });
+  await exit(1);
 });
