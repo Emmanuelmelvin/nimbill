@@ -1,8 +1,10 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Alert, OpenInNimiqPay } from "@/components/ui";
 import { inNimiqPay } from "@/lib/client/nimiq";
 import { FEEDBACK, FEEDBACK_OPTIONS } from "./FeedbackButton";
+
+const noChange = () => () => {};
 
 /**
  * The feedback board on a page of its own (/feedback, and feedback.nimbill.mblob.me). The same board as the chat
@@ -11,11 +13,15 @@ import { FEEDBACK, FEEDBACK_OPTIONS } from "./FeedbackButton";
  */
 export function FeedbackBoard() {
   const host = useRef<HTMLDivElement>(null);
-  const [outsidePay, setOutsidePay] = useState(false);
+  // Nimiq Pay is only known in the browser; the server render assumes it, so the hint never flashes inside Pay.
+  const outsidePay = useSyncExternalStore(
+    noChange,
+    () => !inNimiqPay(),
+    () => false,
+  );
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    setOutsidePay(!inNimiqPay());
     const el = host.current;
     const where = FEEDBACK;
     if (!el || !where) return;
