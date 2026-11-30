@@ -1,0 +1,42 @@
+# Fly.io config for NimBill's feedback board: a PleaseNoBugs server (https://github.com/lennylenders/PleaseNoBugs).
+# It runs the published image as it is; nothing here is built from this repo. Posts, votes and screenshots live in
+# one SQLite file on the `pnb_data` volume, so a deploy keeps them. Back up by copying /data/pleasenobugs.db.
+#
+# First time, from this folder:
+#   flyctl apps create nimbill-feedback
+#   flyctl volumes create pnb_data --region iad --size 1 --app nimbill-feedback
+#   flyctl secrets set PNB_PROJECT_OWNER="NQ.. .." --app nimbill-feedback   # the wallet that answers feedback
+#   flyctl deploy
+#   flyctl logs --app nimbill-feedback   # prints the project id for NEXT_PUBLIC_FEEDBACK_PROJECT
+#
+# The PNB_PROJECT_* values only create the project on an empty volume, except SCREENSHOTS, which is read on every start.
+
+app = "nimbill-feedback"
+primary_region = "iad"
+
+[build]
+  image = "ghcr.io/lennylenders/pleasenobugs:0.5.0"
+
+[env]
+  PNB_DB = "/data/pleasenobugs.db"
+  PNB_TRUST_PROXY = "1"
+  PNB_PROJECT_NAME = "NimBill"
+  PNB_PROJECT_ORIGINS = "https://nimbill.mblob.me,http://localhost:3000"
+  # Bug screenshots can show amounts, client names and addresses: only the owner sees them.
+  PNB_PROJECT_SCREENSHOTS = "owners"
+  PNB_TELEMETRY = "off"
+
+[[mounts]]
+  source = "pnb_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8787
+  force_https = true
+  auto_stop_machines = "suspend"
+  auto_start_machines = true
+  min_machines_running = 0
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"

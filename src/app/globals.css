@@ -373,3 +373,15 @@
     transition: none !important;
   }
 }
+
+/* The feedback board (PleaseNoBugs, see components/FeedbackButton.tsx) in NimBill's look: sharp edges, our font.
+   Nimiq Pay draws its own bar over the page, which env() cannot see; Pay puts its real insets on <html>. */
+please-no-bugs {
+  --pnb-radius: 0;
+  --pnb-radius-panel: 0;
+  --pnb-radius-sheet: 0;
+  --pnb-radius-pill: 0;
+  --pnb-font: var(--font-geist-sans);
+  --pnb-inset-top: max(var(--safe-area-inset-top, 0px), env(safe-area-inset-top, 0px));
+  --pnb-inset-bottom: max(var(--safe-area-inset-bottom, 0px), env(safe-area-inset-bottom, 0px));
+}
