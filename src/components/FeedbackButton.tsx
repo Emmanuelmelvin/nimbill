@@ -60,12 +60,13 @@ export function FeedbackButton() {
       title="Send feedback"
       aria-busy={busy || undefined}
       className={cx(
-        // Just the icon, no box. The white halo keeps it readable where it floats over text.
-        "feedback-fab no-print fixed right-4 z-40 flex h-12 w-12 items-center justify-center text-ink drop-shadow-[0_0_2px_#fff] transition-transform active:scale-90",
+        // A black circle: the one round thing in NimBill, on purpose (globals.css squares everything else off,
+        // so the radius is set here as an arbitrary value). The thin white ring keeps it clear of black UI behind it.
+        "feedback-fab no-print fixed right-4 z-40 flex h-12 w-12 items-center justify-center rounded-[50%] border border-paper bg-ink text-paper shadow-[0_6px_20px_rgba(0,0,0,0.25)] transition-transform active:scale-95",
         busy && "opacity-70",
       )}
     >
-      <svg aria-hidden viewBox="0 0 24 24" className="h-8 w-8" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinejoin="round">
+      <svg aria-hidden viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinejoin="round">
         <path d="M4 5h16v11H9l-5 4z" />
         <path d="M8 9.5h8M8 12.5h5" strokeLinecap="square" />
       </svg>
