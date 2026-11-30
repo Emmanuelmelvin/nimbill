@@ -43,6 +43,7 @@
     "country-flag-icons": "^1.6.20",
     "drizzle-orm": "^0.45.4",
     "next": "16.4.6",
+    "pleasenobugs": "0.5.0",
     "posthog-js": "^1.455.4",
     "posthog-node": "^6.2.0",
     "qrcode.react": "^4.2.0",

@@ -12,6 +12,15 @@ const nextConfig: NextConfig = {
   // 172.* covers the whole 172.16–31 private range, including iPhone hotspots (172.20.10.x).
   // *.outray.app: HTTPS tunnel for testing in Nimiq Pay from anywhere (`outray 3000`).
   allowedDevOrigins: ["192.168.*.*", "10.*.*.*", "172.*.*.*", "*.outray.app"],
+  // feedback.nimbill.mblob.me is the public feedback board: its home page is /feedback (the board itself runs on
+  // Fly, see feedback/fly.toml). The rest of the app stays on the main domain.
+  async rewrites() {
+    return {
+      beforeFiles: [{ source: "/", has: [{ type: "host", value: "feedback.nimbill.mblob.me" }], destination: "/feedback" }],
+      afterFiles: [],
+      fallback: [],
+    };
+  },
   turbopack: {
     rules: {
       "*.css": {
