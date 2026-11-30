@@ -10,6 +10,8 @@
 #   flyctl logs --app nimbill-feedback   # prints the project id for NEXT_PUBLIC_FEEDBACK_PROJECT
 #
 # The PNB_PROJECT_* values only create the project on an empty volume, except SCREENSHOTS, which is read on every start.
+# To change origins on the running server, edit the project row in /data/pleasenobugs.db (projects.data, "origins")
+# over `flyctl ssh console`, then `flyctl machine restart`.
 
 app = "nimbill-feedback"
 primary_region = "iad"
@@ -21,7 +23,7 @@ primary_region = "iad"
   PNB_DB = "/data/pleasenobugs.db"
   PNB_TRUST_PROXY = "1"
   PNB_PROJECT_NAME = "NimBill"
-  PNB_PROJECT_ORIGINS = "https://nimbill.mblob.me,http://localhost:3000"
+  PNB_PROJECT_ORIGINS = "https://nimbill.mblob.me,https://feedback.nimbill.mblob.me,http://localhost:3000"
   # Bug screenshots can show amounts, client names and addresses: only the owner sees them.
   PNB_PROJECT_SCREENSHOTS = "owners"
   PNB_TELEMETRY = "off"

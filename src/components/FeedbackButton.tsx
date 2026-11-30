@@ -8,6 +8,18 @@ import { toast } from "@/lib/client/toast";
 const project = process.env.NEXT_PUBLIC_FEEDBACK_PROJECT;
 const server = process.env.NEXT_PUBLIC_FEEDBACK_SERVER;
 
+/** Where the board lives, or null until both values are set. */
+export const FEEDBACK = project && server ? { project, server } : null;
+
+/** How the board looks and behaves, the same from the chat button and on the /feedback page. */
+export const FEEDBACK_OPTIONS = {
+  appName: "NimBill",
+  theme: "light",
+  // Screens show amounts, client names and addresses, so screenshots stay with us (the server enforces it too).
+  screenshots: "owners",
+  noise: ["nimbill", "nim", "invoice", "wallet"],
+} as const;
+
 /**
  * A chat button in the bottom-right corner of every page that opens the feedback board over the app: bugs,
  * ideas and reviews. Inside Nimiq Pay the board signs in with the user's wallet by itself; elsewhere people
@@ -16,7 +28,8 @@ const server = process.env.NEXT_PUBLIC_FEEDBACK_SERVER;
  */
 export function FeedbackButton() {
   const [busy, setBusy] = useState(false);
-  if (!project || !server) return null;
+  if (!FEEDBACK) return null;
+  const board = FEEDBACK;
 
   async function openBoard() {
     if (busy) return;
@@ -25,13 +38,9 @@ export function FeedbackButton() {
       // Loaded on tap: the widget is a custom element and needs the browser.
       const { open } = await import("pleasenobugs");
       open({
-        project: project!,
-        server: server!,
-        appName: "NimBill",
-        theme: "light",
-        // Screens show amounts, client names and addresses, so screenshots stay with us (the server enforces it too).
-        screenshots: "owners",
-        noise: ["nimbill", "nim", "invoice", "wallet"],
+        ...board,
+        ...FEEDBACK_OPTIONS,
+        noise: [...FEEDBACK_OPTIONS.noise],
         // Shown to owners only, on bug reports.
         context: { opened: inNimiqPay() ? "Nimiq Pay" : "browser", page: location.pathname },
       });

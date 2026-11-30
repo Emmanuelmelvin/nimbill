@@ -396,3 +396,7 @@ please-no-bugs {
     bottom: calc(5rem + max(var(--safe-area-inset-bottom, 0px), env(safe-area-inset-bottom, 0px)));
   }
 }
+/* The /feedback page shows the board itself, so the chat button would only open it a second time. */
+body:has([data-feedback-board]) .feedback-fab {
+  display: none;
+}
