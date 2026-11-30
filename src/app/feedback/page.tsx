@@ -1,10 +1,21 @@
+import type { Metadata } from "next";
 import { FeedbackBoard, FeedbackPayBar, FeedbackPayQr } from "@/components/FeedbackBoard";
 import { Eyebrow, LogoMark, buttonStyles } from "@/components/ui";
 import { pageMetadata, siteUrl } from "@/lib/site";
 
-const description = "Bugs, ideas and reviews from people using NimBill, and what we did about them.";
+const description =
+  "Report a bug, share an idea or review NimBill, and vote for what you want most. Everyone can read the board; post and vote in Nimiq Pay.";
 
-export const metadata = pageMetadata({ title: "Feedback", ogTitle: "NimBill feedback", description, path: "/feedback" });
+// Shared as feedback.nimbill.mblob.me, so that is the page's canonical address. The share image stays on the main
+// domain (metadataBase), which serves it for both.
+const PUBLIC_URL = "https://feedback.nimbill.mblob.me/";
+const base = pageMetadata({ title: "Feedback", ogTitle: "Help shape NimBill", description, path: PUBLIC_URL });
+
+export const metadata: Metadata = {
+  ...base,
+  openGraph: { ...base.openGraph, siteName: "NimBill Feedback" },
+  twitter: { ...base.twitter, title: "Help shape NimBill · NimBill feedback" },
+};
 
 const KINDS = [
   { dot: "bg-[#e5484d]", title: "Report a bug", text: "Something broken or confusing? Tell us where, and add a screenshot only we see." },
