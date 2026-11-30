@@ -3,7 +3,6 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Alert, Button, Card, CodeBlock, CopyButton, Eyebrow, Field, Header, OpenInNimiqPay, PageTitle } from "@/components/ui";
 import { CurrencySelect } from "@/components/CurrencySelect";
-import { FeedbackButton } from "@/components/FeedbackButton";
 import { ProfileForm } from "@/components/ProfileForm";
 import { WebhooksCard } from "@/components/WebhooksCard";
 import { api, type MerchantInfo } from "@/lib/client/api";
@@ -128,7 +127,6 @@ export default function Settings() {
         <DisplayCurrency />
         {/* Stores create invoices on the merchant's board, which needs a tag. */}
         {merchant.tag && <WebhooksCard />}
-        <FeedbackButton />
         <Button
           variant="danger"
           block

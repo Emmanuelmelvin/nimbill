@@ -385,3 +385,14 @@ please-no-bugs {
   --pnb-inset-top: max(var(--safe-area-inset-top, 0px), env(safe-area-inset-top, 0px));
   --pnb-inset-bottom: max(var(--safe-area-inset-bottom, 0px), env(safe-area-inset-bottom, 0px));
 }
+
+/* The feedback chat button (components/FeedbackButton.tsx): bottom-right on every page, above the phone tab bar
+   (nav "Main", 4rem high) where a page has one. On wide screens the tab bar is a rail, so it sits in the corner. */
+.feedback-fab {
+  bottom: calc(1rem + max(var(--safe-area-inset-bottom, 0px), env(safe-area-inset-bottom, 0px)));
+}
+@media (width < 64rem) {
+  body:has(nav[aria-label="Main"]) .feedback-fab {
+    bottom: calc(5rem + max(var(--safe-area-inset-bottom, 0px), env(safe-area-inset-bottom, 0px)));
+  }
+}

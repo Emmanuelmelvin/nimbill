@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Button } from "@/components/ui";
+import { cx } from "@/components/ui";
 import { inNimiqPay } from "@/lib/client/nimiq";
 import { toast } from "@/lib/client/toast";
 
@@ -9,14 +9,17 @@ const project = process.env.NEXT_PUBLIC_FEEDBACK_PROJECT;
 const server = process.env.NEXT_PUBLIC_FEEDBACK_SERVER;
 
 /**
- * Opens the feedback board over the page: bugs, ideas and reviews. Inside Nimiq Pay the board signs in with
- * the user's wallet by itself; elsewhere people can read it. Shows nothing until the board is configured.
+ * A chat button in the bottom-right corner of every page that opens the feedback board over the app: bugs,
+ * ideas and reviews. Inside Nimiq Pay the board signs in with the user's wallet by itself; elsewhere people
+ * can read it. Sits above the phone tab bar where there is one (see .feedback-fab in globals.css), and shows
+ * nothing until the board is configured.
  */
 export function FeedbackButton() {
   const [busy, setBusy] = useState(false);
   if (!project || !server) return null;
 
   async function openBoard() {
+    if (busy) return;
     setBusy(true);
     try {
       // Loaded on tap: the widget is a custom element and needs the browser.
@@ -30,7 +33,7 @@ export function FeedbackButton() {
         screenshots: "owners",
         noise: ["nimbill", "nim", "invoice", "wallet"],
         // Shown to owners only, on bug reports.
-        context: { opened: inNimiqPay() ? "Nimiq Pay" : "browser" },
+        context: { opened: inNimiqPay() ? "Nimiq Pay" : "browser", page: location.pathname },
       });
     } catch (e) {
       console.error("[feedback]", e);
@@ -41,8 +44,22 @@ export function FeedbackButton() {
   }
 
   return (
-    <Button variant="secondary" block loading={busy} onClick={openBoard}>
-      Send feedback
-    </Button>
+    <button
+      type="button"
+      onClick={openBoard}
+      aria-label="Send feedback"
+      title="Send feedback"
+      aria-busy={busy || undefined}
+      className={cx(
+        // Just the icon, no box. The white halo keeps it readable where it floats over text.
+        "feedback-fab no-print fixed right-4 z-40 flex h-12 w-12 items-center justify-center text-ink drop-shadow-[0_0_2px_#fff] transition-transform active:scale-90",
+        busy && "opacity-70",
+      )}
+    >
+      <svg aria-hidden viewBox="0 0 24 24" className="h-8 w-8" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinejoin="round">
+        <path d="M4 5h16v11H9l-5 4z" />
+        <path d="M8 9.5h8M8 12.5h5" strokeLinecap="square" />
+      </svg>
+    </button>
   );
 }
