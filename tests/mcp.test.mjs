@@ -329,7 +329,8 @@ ok(
 const toolsRes = await rpc("tools/list");
 const toolNames = (toolsRes.result?.tools || []).map((t) => t.name);
 ok(
-  toolNames.length === 16 &&
+  toolNames.length === 20 &&
+    toolNames.includes("use_gift_card") &&
     toolNames.includes("manage_schedule") &&
     toolNames.includes("wallet_status") &&
     toolNames.includes("pay_invoice") &&

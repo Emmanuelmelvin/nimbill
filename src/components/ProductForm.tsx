@@ -6,8 +6,10 @@ import { shrinkImage } from "@/lib/client/image";
 import { useSession } from "@/lib/client/session";
 import { toast } from "@/lib/client/toast";
 import { formatFiat } from "@/lib/currencies";
+import { DEFAULT_GIFT_CARD_DESIGN, type GiftCardDesignId } from "@/lib/gift-card-designs";
 import type { ProductView } from "@/lib/products";
 import { CurrencySelect } from "./CurrencySelect";
+import { DesignPicker, GiftCardArt } from "./GiftCardArt";
 import { ProductImage } from "./ProductImage";
 import { Alert, Button, Card, Checkbox, CoinText, Field, Input, Textarea } from "./ui";
 
@@ -23,6 +25,8 @@ export function ProductForm({ product }: { product?: ProductView }) {
   const [currency, setCurrency] = useState(product?.currency ?? merchant?.displayCurrency ?? "USD");
   const [description, setDescription] = useState(product?.description ?? "");
   const [active, setActive] = useState(product?.active ?? true);
+  const [giftCard, setGiftCard] = useState(product?.kind === "gift_card");
+  const [design, setDesign] = useState<string>(product?.design ?? DEFAULT_GIFT_CARD_DESIGN);
   const [picture, setPicture] = useState<Picture>({ k: "keep" });
   const [busy, setBusy] = useState<"save" | "delete" | "picture" | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -49,7 +53,15 @@ export function ProductForm({ product }: { product?: ProductView }) {
     setBusy("save");
     setError(null);
     try {
-      const body = { name: name.trim(), price: priceValue, currency, description: description.trim(), active };
+      const body = {
+        name: name.trim(),
+        price: priceValue,
+        currency,
+        description: description.trim(),
+        active,
+        kind: giftCard ? ("gift_card" as const) : ("item" as const),
+        design: giftCard ? (design as GiftCardDesignId) : null,
+      };
       const { product: saved } = product
         ? await api<{ product: ProductView }>(`/api/products/${product.id}`, { method: "PATCH", body })
         : await api<{ product: ProductView }>("/api/products", { body });
@@ -85,35 +97,66 @@ export function ProductForm({ product }: { product?: ProductView }) {
         if (valid && !busy) void save();
       }}
     >
-      <Card className="space-y-4">
-        <div className="flex items-center gap-4">
-          <ProductImage src={shown} alt={name ? `Picture of ${name}` : "Product picture"} className="w-28" />
-          <div className="min-w-0 flex-1 space-y-2">
-            <label className="flex min-h-11 cursor-pointer items-center justify-center border border-ink px-3 text-sm font-semibold transition-colors hover:bg-subtle has-focus-visible:outline-2 has-focus-visible:outline-ink">
-              {busy === "picture" ? "Preparing…" : shown ? "Change picture" : "Add a picture"}
-              <input
-                type="file"
-                accept="image/*"
-                className="sr-only"
-                onChange={(e) => {
-                  void pick(e.target.files?.[0]);
-                  e.target.value = "";
-                }}
-              />
-            </label>
-            {shown && (
-              <Button variant="ghost" size="sm" block onClick={() => setPicture({ k: "remove" })}>
-                Remove picture
-              </Button>
-            )}
-            <p className="text-xs text-muted">Square pictures look best. It&apos;s shrunk before upload.</p>
-          </div>
-        </div>
+      <Card>
+        <Checkbox
+          label="This is a gift card"
+          description="Buyers get a code worth the price, to spend with you later or give to someone. It never expires."
+          checked={giftCard}
+          onChange={(e) => setGiftCard(e.target.checked)}
+        />
       </Card>
+
+      {giftCard ? (
+        <Card className="space-y-4">
+          <GiftCardArt
+            kind="gift_card"
+            merchantName={merchant?.name || "Your business"}
+            currency={currency}
+            amount={valid ? priceValue : 0}
+            balance={valid ? priceValue : 0}
+            last4="ABCD"
+            design={design}
+          />
+          <DesignPicker value={design} onChange={setDesign} />
+        </Card>
+      ) : (
+        <Card className="space-y-4">
+          <div className="flex items-center gap-4">
+            <ProductImage src={shown} alt={name ? `Picture of ${name}` : "Product picture"} className="w-28" />
+            <div className="min-w-0 flex-1 space-y-2">
+              <label className="flex min-h-11 cursor-pointer items-center justify-center border border-ink px-3 text-sm font-semibold transition-colors hover:bg-subtle has-focus-visible:outline-2 has-focus-visible:outline-ink">
+                {busy === "picture" ? "Preparing…" : shown ? "Change picture" : "Add a picture"}
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="sr-only"
+                  onChange={(e) => {
+                    void pick(e.target.files?.[0]);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+              {shown && (
+                <Button variant="ghost" size="sm" block onClick={() => setPicture({ k: "remove" })}>
+                  Remove picture
+                </Button>
+              )}
+              <p className="text-xs text-muted">Square pictures look best. It&apos;s shrunk before upload.</p>
+            </div>
+          </div>
+        </Card>
+      )}
 
       <Card className="space-y-4">
         <Field label="Name" htmlFor="product-name">
-          <Input id="product-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Logo pack" maxLength={80} required />
+          <Input
+            id="product-name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder={giftCard ? "Gift card" : "Logo pack"}
+            maxLength={80}
+            required
+          />
         </Field>
         <div className="grid grid-cols-[1fr_auto] items-end gap-2">
           <Field label="Price" htmlFor="product-price">
@@ -133,7 +176,10 @@ export function ProductForm({ product }: { product?: ProductView }) {
         </div>
         {valid && (
           <p className="-mt-2 text-xs text-muted">
-            <CoinText>Buyers pay {formatFiat(priceValue, currency)} in NIM or USDT at the live rate.</CoinText>
+            <CoinText>
+              Buyers pay {formatFiat(priceValue, currency)} in NIM or USDT at the live rate
+              {giftCard && `, and get a card worth ${formatFiat(priceValue, currency)} to spend with you`}.
+            </CoinText>
           </p>
         )}
         <Field label="Description" htmlFor="product-description" optional>

@@ -67,7 +67,12 @@ export function buildReceiptPdf(inv: Invoice): Buffer {
   const total = Number(inv.total);
   const paidFiat = total + tip;
   const asset = (inv.paidAsset ?? "NIM") as "NIM" | "USDT";
-  const coinPaid = inv.paidAmount ? formatAsset(inv.paidAmount, asset) : asset;
+  // A gift card or prepaid balance that took part (or all) of the total off. With no coin payment at
+  // all (paidAsset null), the card paid everything.
+  const credit = inv.giftCardId ? Number(inv.creditApplied ?? 0) : 0;
+  const creditLabel = inv.giftCardId?.startsWith("pb_") ? "prepaid balance" : "gift card";
+  const coinsMoved = !!inv.paidAsset;
+  const coinPaid = !coinsMoved ? `Paid with a ${creditLabel}` : inv.paidAmount ? formatAsset(inv.paidAmount, asset) : asset;
   const rateNum = Number(inv.paidRate ?? 0);
   const rateStr =
     rateNum > 0
@@ -108,7 +113,7 @@ export function buildReceiptPdf(inv: Invoice): Buffer {
   const headerH = 54;
   ops.push(`0 g ${margin} ${(y - headerH).toFixed(2)} ${contentWidth.toFixed(2)} ${headerH} re f`);
   text(margin + 16, y - 24, "NIMBILL", "F2", 14, 1);
-  text(margin + 16, y - 40, "ON-CHAIN PAYMENT RECEIPT", "F3", 8.5, 0.78);
+  text(margin + 16, y - 40, coinsMoved ? "ON-CHAIN PAYMENT RECEIPT" : "PAYMENT RECEIPT", "F3", 8.5, 0.78);
 
   // "PAID" badge inside the header bar
   const badgeW = 54;
@@ -129,6 +134,10 @@ export function buildReceiptPdf(inv: Invoice): Buffer {
   y -= 16;
   if (tip > 0) {
     text(margin, y, `Includes a ${pdfFiat(tip, inv.currency)} tip`, "F1", 9.5, 0.4);
+    y -= 14;
+  }
+  if (credit > 0 && coinsMoved) {
+    text(margin, y, `Includes ${pdfFiat(credit, inv.currency)} paid with a ${creditLabel}`, "F1", 9.5, 0.4);
     y -= 14;
   }
 
@@ -189,10 +198,17 @@ export function buildReceiptPdf(inv: Invoice): Buffer {
   textRight(rightEdge, y, pdfFiat(total, inv.currency), "F2", 10, 0);
   y -= 15;
 
-  if (tip > 0) {
-    text(margin, y, "Tip", "F1", 10, 0.3);
-    textRight(rightEdge, y, pdfFiat(tip, inv.currency), "F1", 10, 0.3);
-    y -= 15;
+  if (tip > 0 || credit > 0) {
+    if (tip > 0) {
+      text(margin, y, "Tip", "F1", 10, 0.3);
+      textRight(rightEdge, y, pdfFiat(tip, inv.currency), "F1", 10, 0.3);
+      y -= 15;
+    }
+    if (credit > 0) {
+      text(margin, y, `Paid with ${creditLabel}`, "F1", 10, 0.3);
+      textRight(rightEdge, y, pdfFiat(credit, inv.currency), "F1", 10, 0.3);
+      y -= 15;
+    }
     text(margin, y, "Total Paid", "F2", 11, 0);
     textRight(rightEdge, y, pdfFiat(paidFiat, inv.currency), "F2", 11, 0);
     y -= 16;
@@ -207,15 +223,21 @@ export function buildReceiptPdf(inv: Invoice): Buffer {
   y -= 8;
 
   // On-chain settlement proof box
-  const settlementRows: [string, string, "F1" | "F2" | "F3"][] = [
-    ["Settlement Amount", coinPaid, "F2"],
-    ...(rateStr ? ([["Exchange Rate", rateStr, "F1"]] as [string, string, "F1"][]) : []),
-    ["Network", asset === "NIM" ? "Nimiq Blockchain" : "Polygon (USDT)", "F1"],
-    ["Paid To", merchantWallet, "F3"],
-    ...(inv.paidFrom ? ([["Paid From", inv.paidFrom, "F3"]] as [string, string, "F3"][]) : []),
-    ...(inv.paidTxHash ? ([["Transaction Hash", inv.paidTxHash, "F3"]] as [string, string, "F3"][]) : []),
-    ["Verify Receipt", receiptUrl, "F3"],
-  ];
+  const settlementRows: [string, string, "F1" | "F2" | "F3"][] = !coinsMoved
+    ? [
+        ["Paid With", `${creditLabel[0].toUpperCase()}${creditLabel.slice(1)} from ${truncate(inv.merchantName, 30)}`, "F2"],
+        ["Blockchain", "None: no coins moved", "F1"],
+        ["Verify Receipt", receiptUrl, "F3"],
+      ]
+    : [
+        ["Settlement Amount", coinPaid, "F2"],
+        ...(rateStr ? ([["Exchange Rate", rateStr, "F1"]] as [string, string, "F1"][]) : []),
+        ["Network", asset === "NIM" ? "Nimiq Blockchain" : "Polygon (USDT)", "F1"],
+        ["Paid To", merchantWallet, "F3"],
+        ...(inv.paidFrom ? ([["Paid From", inv.paidFrom, "F3"]] as [string, string, "F3"][]) : []),
+        ...(inv.paidTxHash ? ([["Transaction Hash", inv.paidTxHash, "F3"]] as [string, string, "F3"][]) : []),
+        ["Verify Receipt", receiptUrl, "F3"],
+      ];
 
   const boxH = 28 + settlementRows.length * 16;
   const boxTop = y;
@@ -224,7 +246,7 @@ export function buildReceiptPdf(inv: Invoice): Buffer {
   ops.push(`0 G 0.75 w ${margin} ${boxBottom.toFixed(2)} ${contentWidth.toFixed(2)} ${boxH.toFixed(2)} re s`);
 
   let sy = boxTop - 16;
-  text(margin + 12, sy, "ON-CHAIN SETTLEMENT PROOF", "F3", 8.5, 0.35);
+  text(margin + 12, sy, coinsMoved ? "ON-CHAIN SETTLEMENT PROOF" : "SETTLEMENT", "F3", 8.5, 0.35);
   sy -= 16;
 
   for (const [label, val, valFont] of settlementRows) {
@@ -235,7 +257,16 @@ export function buildReceiptPdf(inv: Invoice): Buffer {
   }
 
   y = boxBottom - 22;
-  text(margin, y, "This receipt is backed by a public blockchain transaction verified on-chain by NimBill.", "F1", 8.5, 0.45);
+  text(
+    margin,
+    y,
+    coinsMoved
+      ? "This receipt is backed by a public blockchain transaction verified on-chain by NimBill."
+      : `Paid in full with a ${creditLabel} from ${truncate(inv.merchantName, 40)}. Generated by NimBill.`,
+    "F1",
+    8.5,
+    0.45,
+  );
 
   const streamContent = ops.join("\n");
   const streamBytes = Buffer.from(streamContent, "latin1");

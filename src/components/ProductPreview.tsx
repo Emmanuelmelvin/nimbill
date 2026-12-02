@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { formatFiat } from "@/lib/currencies";
 import type { ProductView } from "@/lib/products";
+import { GiftCardArt } from "./GiftCardArt";
 import { ProductImage } from "./ProductImage";
 import { Button, Eyebrow, cx } from "./ui";
 
@@ -97,6 +98,18 @@ export function ProductPreview({
                 </a>
               </figcaption>
             </figure>
+          ) : product.kind === "gift_card" ? (
+            <div className="border-b border-line bg-subtle px-6 py-5">
+              <GiftCardArt
+                kind="gift_card"
+                merchantName={merchantName}
+                currency={product.currency}
+                amount={product.price}
+                balance={product.price}
+                last4="••••"
+                design={product.design}
+              />
+            </div>
           ) : (
             <div className="flex justify-center border-b border-line bg-subtle p-8">
               <ProductImage src={null} alt="" className="w-24 border-0" />

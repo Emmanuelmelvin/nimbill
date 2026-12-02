@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { isValidPointHex } from "./cheque-crypto";
 import { CURRENCY_CODES } from "./currencies";
+import { GIFT_CARD_DESIGN_IDS } from "./gift-card-designs";
 import { UNIT_CODES } from "./money";
 import { normalizeAddress } from "./nimiq-address";
 import { PAYIN_SOURCE_IDS } from "./payin/sources";
@@ -223,6 +224,10 @@ export const ProductBody = z.object({
   price: z.coerce.number("Enter the price as a number").positive("The price must be more than 0").max(1e12, "That price is too large"),
   currency: z.enum(CURRENCY_CODES, { error: "Unsupported currency" }),
   active: z.boolean().optional(),
+  /** "gift_card": buyers get a gift card worth the price, to spend with the merchant later. */
+  kind: z.enum(["item", "gift_card"]).optional(),
+  /** Gift card products: how the card looks. */
+  design: z.enum(GIFT_CARD_DESIGN_IDS, { error: "Pick a card design" }).optional(),
 });
 export type ProductInput = z.input<typeof ProductBody>;
 /** For edits: every field optional, only what is sent changes. */
@@ -250,6 +255,9 @@ export const BoardInvoiceBody = z
     payerEmail: PayerEmail,
     productId: z.string().trim().max(20).optional(),
     quantity: z.coerce.number().int("Quantity must be a whole number").min(1).max(100).optional(),
+    // Gift card products only: who the card is for, and a note for them. Both optional.
+    giftTo: z.string().trim().max(60, "Keep the name under 60 characters").optional(),
+    giftMessage: z.string().trim().max(200, "Keep the message under 200 characters").optional(),
     amount: z.coerce
       .number("Enter the amount as a number")
       .positive("Enter an amount above 0")
@@ -279,6 +287,44 @@ export const BoardInvoiceBody = z
     "Pick a product, or enter an amount and what it's for",
   );
 export type BoardInvoiceInput = z.input<typeof BoardInvoiceBody>;
+
+/** A gift card code as typed or pasted. Checked properly by lib/gift-cards.ts (normalizeCode). */
+export const GiftCardCodeBody = z.object({
+  code: z.string({ error: "Enter the gift card code" }).trim().min(1, "Enter the gift card code").max(40, "That code is too long"),
+});
+/** A code on an invoice. `preview`: only say what it would take off, without using it. */
+export const GiftCardApplyBody = GiftCardCodeBody.extend({ preview: z.boolean().optional() });
+
+const GiftAmount = z.coerce
+  .number("Enter the amount as a number")
+  .positive("Enter an amount above 0")
+  .max(1e12, "That amount is too large")
+  .transform((n) => Math.round(n * 100) / 100)
+  .refine((n) => n > 0, "Enter an amount above 0");
+
+/**
+ * The merchant makes something paid in advance: a gift card they hand out themselves (sold for cash,
+ * a prize), or a client's prepaid balance, which starts with an invoice for the amount.
+ */
+export const NewGiftCardBody = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("gift_card"),
+    amount: GiftAmount,
+    currency: z.enum(CURRENCY_CODES, { error: "Unsupported currency" }),
+    recipientName: z.string().trim().max(80, "Keep the name under 80 characters").optional(),
+    message: z.string().trim().max(200, "Keep the message under 200 characters").optional(),
+    design: z.enum(GIFT_CARD_DESIGN_IDS, { error: "Pick a card design" }).optional(),
+  }),
+  z.object({
+    kind: z.literal("prepaid"),
+    amount: GiftAmount,
+    currency: z.enum(CURRENCY_CODES, { error: "Unsupported currency" }),
+    clientName: z.string().trim().min(1, "Who is paying in advance?").max(80),
+    clientEmail: z.union([z.literal(""), z.email("That email does not look right")]).optional(),
+    note: z.string().trim().max(500).optional(),
+  }),
+]);
+export type NewGiftCardInput = z.input<typeof NewGiftCardBody>;
 
 export const ClientBody = z.object({
   name: z.string().trim().min(1, "Enter the client's name").max(80),

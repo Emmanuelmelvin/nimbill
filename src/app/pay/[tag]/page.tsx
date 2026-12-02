@@ -4,10 +4,12 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Avatar } from "@/components/Avatar";
 import { CurrencySelect } from "@/components/CurrencySelect";
+import { GiftTile } from "@/components/GiftCardArt";
 import { ProductImage } from "@/components/ProductImage";
 import { ProductPreview } from "@/components/ProductPreview";
 import {
   Alert,
+  Badge,
   Button,
   CoinText,
   CopyButton,
@@ -17,6 +19,7 @@ import {
   LogoMark,
   SegmentedControl,
   TextLink,
+  Textarea,
   cx,
   useHref,
 } from "@/components/ui";
@@ -294,6 +297,8 @@ function ProductPicker({ board, own }: { board: PublicBoard; own: boolean }) {
   const [quantity, setQuantity] = useState(1);
   const [payerName, setPayerName] = useState("");
   const [payerEmail, setPayerEmail] = useState("");
+  const [giftTo, setGiftTo] = useState("");
+  const [giftMessage, setGiftMessage] = useState("");
   const cleanEmail = payerEmail.trim();
   const emailInvalid = cleanEmail.length > 0 && !PayerEmail.safeParse(cleanEmail).success;
   // The product being looked at up close, if any.
@@ -301,6 +306,8 @@ function ProductPicker({ board, own }: { board: PublicBoard; own: boolean }) {
   const product = board.products.find((p) => p.id === picked) ?? null;
   const preview = board.products.find((p) => p.id === previewId) ?? null;
   const total = product ? Math.round(Number(product.price) * quantity * 100) / 100 : 0;
+  // A gift card is bought one at a time, and can carry a name and a note for the person it's for.
+  const gift = product?.kind === "gift_card";
 
   return (
     <form
@@ -309,9 +316,11 @@ function ProductPicker({ board, own }: { board: PublicBoard; own: boolean }) {
         if (product && payerName.trim() && !emailInvalid && !own)
           void start({
             productId: product.id,
-            quantity,
+            quantity: gift ? 1 : quantity,
             payerName: payerName.trim(),
             ...(cleanEmail ? { payerEmail: cleanEmail } : {}),
+            ...(gift && giftTo.trim() ? { giftTo: giftTo.trim() } : {}),
+            ...(gift && giftMessage.trim() ? { giftMessage: giftMessage.trim() } : {}),
           });
       }}
     >
@@ -327,7 +336,11 @@ function ProductPicker({ board, own }: { board: PublicBoard; own: boolean }) {
                 aria-label={`See ${p.name} up close`}
                 className="group relative shrink-0 cursor-zoom-in"
               >
-                <ProductImage src={p.imageUrl} alt="" className="w-20 transition-colors group-hover:border-ink" />
+                {p.kind === "gift_card" && !p.imageUrl ? (
+                  <GiftTile design={p.design} className="w-20" />
+                ) : (
+                  <ProductImage src={p.imageUrl} alt="" className="w-20 transition-colors group-hover:border-ink" />
+                )}
                 <span
                   aria-hidden
                   className="absolute right-0 bottom-0 flex h-6 w-6 items-center justify-center border-t border-l border-ink bg-paper"
@@ -358,7 +371,10 @@ function ProductPicker({ board, own }: { board: PublicBoard; own: boolean }) {
                     }}
                   />
                   <span className="min-w-0 flex-1">
-                    <span className="block font-semibold">{p.name}</span>
+                    <span className="flex flex-wrap items-center gap-2 font-semibold">
+                      {p.name}
+                      {p.kind === "gift_card" && <Badge variant="outline">Gift card</Badge>}
+                    </span>
                     {p.description && <span className="mt-0.5 line-clamp-2 text-sm text-muted">{p.description}</span>}
                     <span className="mt-1 block font-mono text-sm font-semibold tabular-nums">{formatFiat(p.price, p.currency)}</span>
                   </span>
@@ -396,10 +412,32 @@ function ProductPicker({ board, own }: { board: PublicBoard; own: boolean }) {
           if (!payerName.trim()) setTimeout(() => document.getElementById("buy-name")?.focus(), 50);
         }}
         onClose={() => setPreviewId(null)}
-        quantityControl={(value, onChange) => <QuantityStepper value={value} onChange={onChange} />}
+        quantityControl={(value, onChange) =>
+          preview?.kind === "gift_card" ? null : <QuantityStepper value={value} onChange={onChange} />
+        }
       />
       <div className="space-y-4 border-t border-line p-5">
-        {product && <QuantityStepper value={quantity} onChange={setQuantity} />}
+        {product && !gift && <QuantityStepper value={quantity} onChange={setQuantity} />}
+        {gift && (
+          <div className="space-y-4 rounded-[14px] border border-dashed border-ink/40 p-4">
+            <div>
+              <p className="font-semibold">Is it a present?</p>
+              <p className="text-sm text-muted">Add their name and a note. Both go on the card. Leave them blank if it&apos;s for you.</p>
+            </div>
+            <Field label="Who it's for" optional htmlFor="gift-to" size="sm">
+              <Input id="gift-to" value={giftTo} onChange={(e) => setGiftTo(e.target.value)} placeholder="Amaka" maxLength={60} />
+            </Field>
+            <Field label="Your message" optional htmlFor="gift-message" size="sm">
+              <Textarea
+                id="gift-message"
+                value={giftMessage}
+                onChange={(e) => setGiftMessage(e.target.value)}
+                placeholder="Happy birthday! Treat yourself."
+                maxLength={200}
+              />
+            </Field>
+          </div>
+        )}
         <Field label="Your name" htmlFor="buy-name" hint="So they know who paid.">
           <Input
             id="buy-name"
@@ -444,7 +482,7 @@ function ProductPicker({ board, own }: { board: PublicBoard; own: boolean }) {
         )}
         {error && <Alert kind="error">{error}</Alert>}
         <Button type="submit" size="lg" block loading={busy} disabled={!product || !payerName.trim() || emailInvalid || own}>
-          {product ? "Buy and pay →" : "Pick a product"}
+          {gift ? "Buy gift card →" : product ? "Buy and pay →" : "Pick a product"}
         </Button>
       </Stub>
     </form>

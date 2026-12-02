@@ -1,5 +1,6 @@
 import { formatFiat } from "../currencies";
 import type { Invoice, RecurringInvoice } from "../db/schema";
+import { amountDue, toCents } from "../gift-card-ledger";
 import { nimbillNumber } from "../nimbill-number";
 import { recurringUnsubscribePath, recurringUnsubscribeToken } from "../recurring";
 import { appUrl, capitalize, endSentence, INTERVAL_NOUN, MERCHANT_WHY, oneLine } from "./format";
@@ -18,6 +19,10 @@ export function recurringClientEmail(inv: Invoice, rec: Pick<RecurringInvoice, "
   const once = rec.interval === "once";
   const nbNumber = nimbillNumber(inv.id);
   const assets = inv.merchantEvmAddress ? "NIM or USDT" : "NIM";
+  // A prepaid balance with the merchant pays it first (lib/gift-cards.ts applyPrepaidIfAny).
+  const prepaid = toCents(inv.creditApplied);
+  const paidFromBalance = inv.status === "paid" && !inv.paidAsset;
+  const due = formatFiat(amountDue(inv), inv.currency);
 
   const rows: DetailRow[] = [
     ["Invoice", inv.number],
@@ -25,6 +30,10 @@ export function recurringClientEmail(inv: Invoice, rec: Pick<RecurringInvoice, "
     ["From", merchant],
     ["Amount", amount],
   ];
+  if (prepaid > 0) {
+    rows.push(["From your prepaid balance", `−${formatFiat(inv.creditApplied!, inv.currency)}`]);
+    rows.push(["Left to pay", paidFromBalance ? formatFiat(0, inv.currency) : due]);
+  }
   if (!once) rows.push(["Schedule", capitalize(cadence)]);
   if (inv.dueDate) rows.push(["Due date", inv.dueDate]);
 
@@ -47,9 +56,11 @@ export function recurringClientEmail(inv: Invoice, rec: Pick<RecurringInvoice, "
     `Invoice ${inv.number} from ${merchant} (${amount})`,
     <EmailLayout heading={once ? `Invoice ${inv.number} from ${merchant}` : `Your ${cadence} invoice ${inv.number}`} intro={intro}>
       <Details rows={rows} />
-      <Actions links={[{ href: appUrl(`/i/${inv.id}`), label: "View & pay invoice" }]} />
+      <Actions links={[{ href: appUrl(`/i/${inv.id}`), label: paidFromBalance ? "View invoice" : "View & pay invoice" }]} />
       <Note>
-        You can pay {amount} in {assets} at the live rate using the link above, or by entering Nimbill number {nbNumber} in Nimiq Pay.
+        {paidFromBalance
+          ? `This invoice was paid in full from your prepaid balance with ${merchant}. There is nothing to pay.`
+          : `You can pay ${prepaid > 0 ? due : amount} in ${assets} at the live rate using the link above, or by entering Nimbill number ${nbNumber} in Nimiq Pay.`}
       </Note>
       {once ? null : (
         <Footnote divider>

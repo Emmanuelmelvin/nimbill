@@ -296,6 +296,58 @@ export const MCP_TOOLS = [
       properties: {},
     },
   },
+  {
+    name: "create_gift_card",
+    description:
+      "Make something paid in advance with the agent's NimBill account. kind 'gift_card': a gift card the agent hands out itself (sold for cash, a prize), usable straight away; returns its GIFT-… code and balance link. kind 'prepaid': a client's prepaid balance; returns an invoice for the amount to send them, and once it's paid, the agent's new invoices to that client (same name and currency) are paid from the balance first. No money moves from the agent's wallet.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        kind: { type: "string", enum: ["gift_card", "prepaid"], description: "'gift_card' or 'prepaid'." },
+        amount: { type: "number", description: "What it's worth, in the currency." },
+        currency: { type: "string", description: "Currency code, e.g. 'NGN', 'USD', 'EUR'." },
+        recipientName: { type: "string", description: "gift_card: who it's for (optional)." },
+        message: { type: "string", description: "gift_card: a short note for the recipient (optional)." },
+        clientName: { type: "string", description: "prepaid: the client paying in advance (required for prepaid)." },
+        clientEmail: { type: "string", description: "prepaid: the client's email (optional)." },
+      },
+      required: ["kind", "amount", "currency"],
+    },
+  },
+  {
+    name: "check_gift_card",
+    description:
+      "Look up a NimBill gift card or prepaid balance by its GIFT-… code: who it's with, what's left, where it can be spent and where the money went.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        code: { type: "string", description: "The code, e.g. 'GIFT-ABCD-EFGH-JKMN-PQRS' (dashes and case don't matter)." },
+      },
+      required: ["code"],
+    },
+  },
+  {
+    name: "use_gift_card",
+    description:
+      "Put a gift card or prepaid balance on an unpaid NimBill invoice from the same merchant: as much as it has (up to the whole total) comes off, and only the rest is left to pay. A card that covers everything pays the invoice. No money moves from the agent's wallet; use pay_invoice afterwards for any rest.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        invoiceId: { type: "string", description: "Invoice ID or NMN-… number." },
+        code: { type: "string", description: "The gift card code, e.g. 'GIFT-ABCD-EFGH-JKMN-PQRS'." },
+      },
+      required: ["invoiceId", "code"],
+    },
+  },
+  {
+    name: "list_gift_cards",
+    description:
+      "List the gift cards and prepaid balances the agent's NimBill account has made or sold, with what's left on each, and what each client still has prepaid.",
+    inputSchema: {
+      type: "object",
+      properties: {},
+    },
+  },
 ];
 
 // What each tool may do, for MCP clients that ask the user before risky calls.
@@ -319,6 +371,10 @@ const ANNOTATIONS = {
   cash_cheque: WRITE,
   cancel_cheque: WRITE,
   list_cheques: READ,
+  create_gift_card: WRITE,
+  check_gift_card: READ,
+  use_gift_card: WRITE,
+  list_gift_cards: READ,
 };
 for (const t of MCP_TOOLS) t.annotations = ANNOTATIONS[t.name];
 
@@ -881,6 +937,36 @@ export async function executeTool(name, args = {}, client) {
 
     case "list_cheques":
       return await client.request("/api/cheques", { auth: true });
+
+    case "create_gift_card": {
+      if (args.kind !== "gift_card" && args.kind !== "prepaid")
+        throw toolError("INVALID_ARGUMENTS", 'kind must be "gift_card" or "prepaid".');
+      if (args.kind === "prepaid" && !args.clientName) throw toolError("INVALID_ARGUMENTS", 'A prepaid balance needs "clientName".');
+      const body =
+        args.kind === "gift_card"
+          ? { kind: "gift_card", amount: args.amount, currency: args.currency, recipientName: args.recipientName, message: args.message }
+          : { kind: "prepaid", amount: args.amount, currency: args.currency, clientName: args.clientName, clientEmail: args.clientEmail };
+      const res = await client.request("/api/gift-cards", { method: "POST", auth: true, body });
+      return {
+        ...res,
+        balanceUrl: res.card.path ? `${baseUrl}${res.card.path}` : null,
+        invoiceUrl: res.invoice ? `${baseUrl}/i/${res.invoice.id}` : null,
+      };
+    }
+
+    case "check_gift_card": {
+      const res = await client.request("/api/gift-cards/check", { method: "POST", body: { code: args.code } });
+      return { ...res, spendUrl: res.payPath ? `${baseUrl}${res.payPath}` : null };
+    }
+
+    case "use_gift_card": {
+      const id = cleanId(args.invoiceId);
+      const res = await client.request(`/api/invoices/${encodeURIComponent(id)}/gift-card`, { method: "POST", body: { code: args.code } });
+      return { ...res, url: `${baseUrl}/i/${res.invoice.id}` };
+    }
+
+    case "list_gift_cards":
+      return await client.request("/api/gift-cards", { auth: true });
 
     default:
       throw toolError("UNKNOWN_TOOL", `Unknown tool: ${name}`);

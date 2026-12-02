@@ -1,4 +1,5 @@
 import type { ComponentType } from "react";
+import GiftCards from "./gift-cards";
 import HowWeBuiltCheques from "./how-we-built-cheques";
 import MoneyInToMoneyOut from "./money-in-to-money-out";
 import PayFromAnyChain from "./pay-from-any-chain";
@@ -22,6 +23,16 @@ export type Post = {
 const MERCICHIDI = { name: "mercichidi", url: "https://x.com/mercichidi" };
 
 export const POSTS: Post[] = [
+  {
+    slug: "gift-cards",
+    title: "Gift cards and prepaid balances for your business",
+    description:
+      "Any business on NimBill can now sell its own gift cards, give them away, and take money in advance from regular clients. The value stays fixed in your currency, it never expires, and NimBill never holds the money.",
+    date: "2026-12-02",
+    author: MERCICHIDI,
+    tags: ["Product"],
+    Body: GiftCards,
+  },
   {
     slug: "pay-from-any-chain",
     title: "Pay from any chain: let clients pay from the wallet they already use",

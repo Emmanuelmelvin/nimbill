@@ -91,6 +91,12 @@ export const invoices = pgTable("invoices", {
   expiresAt: timestamp("expires_at", { withTimezone: true }),
   // Set when this invoice was generated from a recurring schedule (`recurring_invoices.id`).
   recurringId: text("recurring_id"),
+  // A gift card or prepaid balance (`gift_cards.id`) taking `creditApplied` off this invoice. The
+  // money is held on the card's balance while the invoice is unpaid (lib/gift-cards.ts), so only
+  // `total - creditApplied` is left to pay on-chain. When it covers the whole total, the invoice is
+  // paid with no transaction at all: `paidAsset` and the other paid* fields then stay null.
+  giftCardId: text("gift_card_id"),
+  creditApplied: text("credit_applied"), // decimal string in `currency`; null = none
 });
 
 // "once": a scheduled one-off invoice, sent on `nextRunDate` and then marked "sent".
@@ -150,6 +156,9 @@ export const quotes = pgTable("quotes", {
   rate: text("rate").notNull(), // fiat per 1 coin
   tip: text("tip").notNull().default("0"), // the client's tip, decimal string in the invoice currency
   payerEmail: text("payer_email"), // optional email entered by the payer when locking the quote
+  // What a gift card took off the invoice when this price was locked, in the invoice currency. A
+  // payment only settles the invoice while at least this much is still taken off (lib/gift-cards.ts).
+  credit: text("credit").notNull().default("0"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
 });
@@ -203,6 +212,10 @@ export const products = pgTable("products", {
   price: text("price").notNull(), // decimal string in `currency`
   currency: text("currency").notNull(),
   active: boolean("active").notNull().default(true), // false = hidden from the board
+  // "gift_card": buying it gives the buyer a gift card worth the price, to spend with this merchant.
+  kind: text("kind").$type<"item" | "gift_card">().notNull().default("item"),
+  // Gift card products: how the card looks (an id from lib/gift-card-designs.ts). Null = the default.
+  design: text("design"),
   // Changes whenever the picture changes, so its URL changes and caches never show an old one.
   // Null = no picture.
   imageVersion: integer("image_version"),
@@ -456,6 +469,63 @@ export const fiatWaitlist = pgTable("fiat_waitlist", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+// Money paid to a merchant in advance and spent with them later (lib/gift-cards.ts). Two kinds:
+// "gift_card": bought on the merchant's board (or issued by the merchant), spent by whoever has the
+// code. "prepaid": a client's prepaid balance (a retainer), funded by an invoice, then taken off that
+// client's next invoices automatically. NimBill never holds the money: it reached the merchant when
+// the card was bought. This is only the record of what is left to spend with them.
+export type GiftCardKind = "gift_card" | "prepaid";
+// "pending": bought but not paid yet (its funding invoice is unpaid). Nothing can be spent.
+export type GiftCardStatus = "pending" | "active";
+
+export const giftCards = pgTable("gift_cards", {
+  id: text("id").primaryKey(), // "gc_…"
+  merchantAddress: text("merchant_address").notNull(),
+  merchantName: text("merchant_name").notNull(), // as it was when made
+  kind: text("kind").$type<GiftCardKind>().notNull(),
+  // The code is the card: whoever has it can spend the balance. Looked up by its hash, and kept
+  // encrypted (GIFT_CARD_KEY_SECRET) only so the buyer and the merchant can see it again.
+  codeHash: text("code_hash").notNull().unique(),
+  codeEnc: text("code_enc").notNull(),
+  codeLast4: text("code_last4").notNull(),
+  // How the card looks: an id from lib/gift-card-designs.ts.
+  design: text("design").notNull().default("gold"),
+  currency: text("currency").notNull(),
+  amount: text("amount").notNull(), // what it was worth at the start, decimal string in `currency`
+  balance: text("balance").notNull(), // what is left, decimal string in `currency`
+  status: text("status").$type<GiftCardStatus>().notNull().default("pending"),
+  // "sold": paid for through `fundingInvoiceId`. "issued": made by the merchant without a payment in
+  // NimBill (sold for cash, a prize, a goodwill gesture).
+  source: text("source").$type<"sold" | "issued">().notNull(),
+  fundingInvoiceId: text("funding_invoice_id").unique(),
+  productId: text("product_id"), // the gift card product bought on the board, if any
+  recipientName: text("recipient_name"), // gift cards: who it's for (optional)
+  message: text("message"), // gift cards: a note for the recipient (optional)
+  // Prepaid balances: the client it belongs to. `clientKey` is the name lower-cased and trimmed, like
+  // clients.name_key: new invoices to that name in `currency` are paid from it first.
+  clientName: text("client_name"),
+  clientKey: text("client_key"),
+  clientEmail: text("client_email"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  activatedAt: timestamp("activated_at", { withTimezone: true }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// Each time a card's balance goes towards an invoice. "held": taken off an unpaid invoice (the card's
+// balance is already lower). "spent": the invoice was paid. "released": it went back on the card
+// (removed, or the invoice was cancelled or expired). At most one held or spent use per invoice.
+export const giftCardUses = pgTable("gift_card_uses", {
+  id: text("id").primaryKey(), // "gcu_…"
+  giftCardId: text("gift_card_id").notNull(),
+  invoiceId: text("invoice_id").notNull(),
+  amount: text("amount").notNull(), // decimal string in the card's currency
+  status: text("status").$type<"held" | "spent" | "released">().notNull().default("held"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  settledAt: timestamp("settled_at", { withTimezone: true }),
+});
+
+export type GiftCard = typeof giftCards.$inferSelect;
+export type GiftCardUse = typeof giftCardUses.$inferSelect;
 export type Withdrawal = typeof withdrawals.$inferSelect;
 export type Payin = typeof payins.$inferSelect;
 export type WebhookEndpoint = typeof webhookEndpoints.$inferSelect;
@@ -787,4 +857,47 @@ CREATE TABLE IF NOT EXISTS payins (
 ALTER TABLE payins ADD COLUMN IF NOT EXISTS provider_deadline timestamptz;
 CREATE INDEX IF NOT EXISTS payins_invoice_idx ON payins (invoice_id);
 CREATE INDEX IF NOT EXISTS payins_open_idx ON payins (created_at) WHERE status IN ('awaiting_deposit', 'incomplete', 'swapping');
+ALTER TABLE products ADD COLUMN IF NOT EXISTS kind text NOT NULL DEFAULT 'item';
+ALTER TABLE invoices ADD COLUMN IF NOT EXISTS gift_card_id text;
+ALTER TABLE invoices ADD COLUMN IF NOT EXISTS credit_applied text;
+ALTER TABLE quotes ADD COLUMN IF NOT EXISTS credit text NOT NULL DEFAULT '0';
+ALTER TABLE products ADD COLUMN IF NOT EXISTS design text;
+CREATE TABLE IF NOT EXISTS gift_cards (
+  id text PRIMARY KEY,
+  merchant_address text NOT NULL,
+  merchant_name text NOT NULL,
+  kind text NOT NULL,
+  code_hash text NOT NULL UNIQUE,
+  code_enc text NOT NULL,
+  code_last4 text NOT NULL,
+  currency text NOT NULL,
+  amount text NOT NULL,
+  balance text NOT NULL,
+  status text NOT NULL DEFAULT 'pending',
+  source text NOT NULL,
+  funding_invoice_id text UNIQUE,
+  product_id text,
+  recipient_name text,
+  message text,
+  client_name text,
+  client_key text,
+  client_email text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  activated_at timestamptz,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE gift_cards ADD COLUMN IF NOT EXISTS design text NOT NULL DEFAULT 'gold';
+CREATE INDEX IF NOT EXISTS gift_cards_merchant_idx ON gift_cards (merchant_address, created_at DESC);
+CREATE INDEX IF NOT EXISTS gift_cards_prepaid_idx ON gift_cards (merchant_address, client_key, currency) WHERE kind = 'prepaid' AND status = 'active';
+CREATE TABLE IF NOT EXISTS gift_card_uses (
+  id text PRIMARY KEY,
+  gift_card_id text NOT NULL,
+  invoice_id text NOT NULL,
+  amount text NOT NULL,
+  status text NOT NULL DEFAULT 'held',
+  created_at timestamptz NOT NULL DEFAULT now(),
+  settled_at timestamptz
+);
+CREATE INDEX IF NOT EXISTS gift_card_uses_card_idx ON gift_card_uses (gift_card_id, created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS gift_card_uses_open_idx ON gift_card_uses (invoice_id) WHERE status <> 'released';
 `;

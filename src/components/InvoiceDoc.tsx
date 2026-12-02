@@ -6,6 +6,10 @@ import { Card, Eyebrow, StatusBadge } from "./ui";
 /** The invoice itself, as both parties see it. */
 export function InvoiceDoc({ inv }: { inv: PublicInvoice }) {
   const tip = Number(inv.payment?.tip ?? 0);
+  const credit = inv.credit ? Number(inv.credit.amount) : 0;
+  const creditLabel = inv.credit?.kind === "prepaid" ? "Prepaid balance" : "Gift card";
+  // What was or is left to pay in coins: the total, less the gift card, plus any tip.
+  const rest = Math.round((Number(inv.total) - credit + tip) * 100) / 100;
   return (
     <Card as="article" className="space-y-5">
       {/* Wraps on narrow phones: a long total plus the status badge don't fit side by side at 320px. */}
@@ -16,6 +20,9 @@ export function InvoiceDoc({ inv }: { inv: PublicInvoice }) {
             Invoice {inv.number === inv.nimbillNumber ? inv.number : `${inv.number} · ${inv.nimbillNumber}`}
           </Eyebrow>
           <p className="mt-1 text-3xl font-bold tracking-tight tabular-nums">{formatFiat(inv.total, inv.currency)}</p>
+          {credit > 0 && inv.status === "unpaid" && (
+            <p className="mt-1 text-sm font-semibold">{formatFiat(inv.amountDue, inv.currency)} left to pay</p>
+          )}
           {inv.dueDate && inv.status === "unpaid" && (
             <p className="mt-1 text-sm text-muted">Due {new Date(inv.dueDate + "T00:00:00").toLocaleDateString()}</p>
           )}
@@ -63,17 +70,25 @@ export function InvoiceDoc({ inv }: { inv: PublicInvoice }) {
             <td className="pt-3 font-semibold">Total</td>
             <td className="pt-3 text-right font-bold tabular-nums">{formatFiat(inv.total, inv.currency)}</td>
           </tr>
+          {credit > 0 && (
+            <tr>
+              <td className="pt-2">{creditLabel}</td>
+              <td className="pt-2 text-right tabular-nums">−{formatFiat(credit, inv.currency)}</td>
+            </tr>
+          )}
           {tip > 0 && (
-            <>
-              <tr>
-                <td className="pt-2">Tip</td>
-                <td className="pt-2 text-right tabular-nums">{formatFiat(tip, inv.currency)}</td>
-              </tr>
-              <tr>
-                <td className="pt-2 font-semibold">Total paid</td>
-                <td className="pt-2 text-right font-bold tabular-nums">{formatFiat(Number(inv.total) + tip, inv.currency)}</td>
-              </tr>
-            </>
+            <tr>
+              <td className="pt-2">Tip</td>
+              <td className="pt-2 text-right tabular-nums">{formatFiat(tip, inv.currency)}</td>
+            </tr>
+          )}
+          {(credit > 0 || tip > 0) && (
+            <tr>
+              <td className="pt-2 font-semibold">
+                {!inv.payment ? "Left to pay" : credit > 0 ? `Paid in ${inv.payment.asset}` : "Total paid"}
+              </td>
+              <td className="pt-2 text-right font-bold tabular-nums">{formatFiat(rest, inv.currency)}</td>
+            </tr>
           )}
         </tfoot>
       </table>

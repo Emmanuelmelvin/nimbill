@@ -155,7 +155,7 @@ export function PayFromOtherChain({
   onBack: () => void;
 }) {
   // Until the client picks, start on a coin whose network takes a payment this size (Tron has a minimum).
-  const usd = useUsdValue(inv.currency, Number(inv.total) + tip);
+  const usd = useUsdValue(inv.currency, Number(inv.amountDue) + tip);
   const [picked, setPicked] = useState<string | null>(null);
   const sourceId = picked ?? defaultSourceFor(usd).id;
   const [refundTo, setRefundTo] = useState("");

@@ -13,12 +13,17 @@ export const ROTATION_OVERLAP_HOURS = 24;
 // The events a store can choose in Settings → Webhooks. Events it didn't choose are never queued,
 // so they can't fail and count against its URL. webhook.test always goes out when asked for.
 export const STORE_EVENTS = [
-  { type: "invoice.paid", label: "Paid", description: "An invoice was paid and confirmed on-chain." },
+  { type: "invoice.paid", label: "Paid", description: "An invoice was paid: confirmed on-chain, or covered by a gift card." },
   { type: "invoice.expired", label: "Expired", description: "Nobody paid in time. Release the stock." },
   {
     type: "invoice.payment_issue",
     label: "Payment issue",
     description: "NIM arrived for an invoice but didn't pay it: too little, too late, or twice.",
+  },
+  {
+    type: "invoice.gift_card_used",
+    label: "Gift card used",
+    description: "A gift card or prepaid balance paid part of an invoice, or all of it.",
   },
 ] as const;
 export type StoreEventType = (typeof STORE_EVENTS)[number]["type"];

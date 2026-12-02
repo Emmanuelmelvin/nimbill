@@ -1,6 +1,7 @@
 import "server-only";
 import { and, asc, eq, inArray, lte, sql } from "drizzle-orm";
 import { getDb, schema } from "./db";
+import { amountDue, kindOfGiftCardId } from "./gift-card-ledger";
 import type { Invoice, PaymentIssue, WebhookEvent } from "./db/schema";
 import { logger } from "./logger";
 import { metrics, reportProblem } from "./observability";
@@ -49,6 +50,11 @@ export function storeInvoice(inv: Invoice) {
     createdAt: inv.createdAt.toISOString(),
     /** The last moment a price can be locked. invoice.expired follows once no lock can still be paid. */
     expiresAt: inv.expiresAt?.toISOString() ?? null,
+    /** A gift card or prepaid balance taking `amount` (in `currency`) off the total. Null = none. */
+    giftCard: inv.giftCardId && inv.creditApplied ? { amount: inv.creditApplied, kind: kindOfGiftCardId(inv.giftCardId) } : null,
+    /** What is left to pay on-chain after the gift card, in `currency`. "0.00" once paid. */
+    amountDue: inv.status === "paid" ? "0.00" : amountDue(inv),
+    /** Null when a gift card paid the whole invoice (no coin moved), or while unpaid. */
     payment:
       inv.status === "paid" && inv.paidAsset
         ? {
@@ -84,6 +90,8 @@ function sampleInvoice(merchantAddress: string, eventId: string, now: Date): Sto
     url: new URL("/settings", siteUrl()).toString(),
     createdAt: now.toISOString(),
     expiresAt: null,
+    giftCard: null,
+    amountDue: "0.00",
     payment: {
       asset: "NIM",
       amount: "100000000",

@@ -7,6 +7,7 @@ import { getDb, schema } from "./db";
 import type { Invoice, LineItem, RecurringInterval, RecurringInvoice, RecurringStatus } from "./db/schema";
 import { env } from "./env";
 import { Errors } from "./errors";
+import { applyPrepaidIfAny } from "./gift-cards";
 import { computeTotal, createInvoice, newId } from "./invoices";
 import { notifyRecurringInvoiceIssued, notifyRecurringUnsubscribed } from "./notifications";
 import { reportProblem } from "./observability";
@@ -122,6 +123,8 @@ export async function createRecurringInvoice(input: {
       dueDate: addDaysToDate(today, input.dueDays),
       recurringId: id,
     });
+    // A prepaid balance with this client pays it first.
+    firstInvoice = await applyPrepaidIfAny(firstInvoice);
   }
 
   const [rec] = await db
@@ -258,7 +261,8 @@ async function spawnInvoiceForSchedule(rec: RecurringInvoice, issueDate: string)
     dueDate: rec.interval === "once" ? rec.dueDate : addDaysToDate(issueDate, rec.dueDays),
     recurringId: rec.id,
   });
-  return inv;
+  // A prepaid balance with this client pays it first.
+  return applyPrepaidIfAny(inv);
 }
 
 /**

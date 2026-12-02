@@ -55,6 +55,8 @@ const invoice: Invoice = {
   recurringId: "rec_23456789ab",
   expiresAt: null,
   receiptEmailsSent: 0,
+  giftCardId: null,
+  creditApplied: null,
 };
 
 const paid: Invoice = {

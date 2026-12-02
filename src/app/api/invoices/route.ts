@@ -5,6 +5,7 @@ import { getDb, schema } from "@/lib/db";
 import { Errors } from "@/lib/errors";
 import { computeTotal, createInvoice, listInvoices, publicInvoice, reconcileMerchant } from "@/lib/invoices";
 import { saveClient } from "@/lib/clients-book";
+import { applyPrepaidIfAny } from "@/lib/gift-cards";
 import { invoiceUsd, prepareLedger } from "@/lib/ledger";
 import { logger } from "@/lib/logger";
 import {
@@ -105,7 +106,7 @@ export const POST = handle(async (req: Request) => {
     return json({ invoice: null, recurring: null, scheduled: publicRecurringInvoice(scheduled) }, 201);
   }
 
-  const inv = await createInvoice({
+  const created = await createInvoice({
     merchantAddress: address,
     merchantName: merchant.name,
     merchantEvmAddress: merchant.evmAddress,
@@ -116,6 +117,8 @@ export const POST = handle(async (req: Request) => {
     note: body.note || null,
     dueDate: body.dueDate || null,
   });
+  // A prepaid balance with this client pays it first, in part or in full.
+  const inv = await applyPrepaidIfAny(created);
   if (body.saveClient) await saveClient(address, { name: body.clientName, email: body.clientEmail || null });
   return json({ invoice: publicInvoice(inv), recurring: null, scheduled: null }, 201);
 });

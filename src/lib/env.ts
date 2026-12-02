@@ -24,6 +24,10 @@ const Schema = z.object({
   // Encrypts every store's webhook secret at rest ("Pay with NimBill", lib/webhooks.ts). Losing or
   // changing it makes the saved secrets unreadable: each store would need a new one.
   WEBHOOK_KEY_SECRET: optional(z.string().min(32, "WEBHOOK_KEY_SECRET must be at least 32 characters")),
+  // Encrypts gift card codes at rest (lib/gift-cards.ts), so the buyer and the merchant can see a code
+  // again. Cards are found by a hash of the code, so changing it never breaks a card; only codes made
+  // before the change can no longer be shown again.
+  GIFT_CARD_KEY_SECRET: optional(z.string().min(32, "GIFT_CARD_KEY_SECRET must be at least 32 characters")),
   DATABASE_URL: optional(z.url("DATABASE_URL must be a postgres connection URL")),
 
   // Withdrawals (lib/withdraw). Off unless WITHDRAW_LIVE is "true": the Withdraw screen then shows

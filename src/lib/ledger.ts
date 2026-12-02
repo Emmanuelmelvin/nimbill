@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, gte, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNotNull, isNull } from "drizzle-orm";
 import { LUNA_PER_NIM, USDT_DECIMALS } from "./currencies";
 import { getDb, schema } from "./db";
 import type { Goal, Invoice } from "./db/schema";
@@ -24,11 +24,26 @@ const coins = (inv: Pick<Invoice, "paidAsset" | "paidAmount">) =>
 async function backfillPaidUsd(merchantAddress: string, fx: Fx): Promise<void> {
   const db = await getDb();
   const rows = await db
-    .select({ id: schema.invoices.id, total: schema.invoices.total, tip: schema.invoices.paidTip, currency: schema.invoices.currency })
+    .select({
+      id: schema.invoices.id,
+      total: schema.invoices.total,
+      tip: schema.invoices.paidTip,
+      credit: schema.invoices.creditApplied,
+      currency: schema.invoices.currency,
+    })
     .from(schema.invoices)
-    .where(and(eq(schema.invoices.merchantAddress, merchantAddress), eq(schema.invoices.status, "paid"), isNull(schema.invoices.paidUsd)));
+    .where(
+      and(
+        eq(schema.invoices.merchantAddress, merchantAddress),
+        eq(schema.invoices.status, "paid"),
+        isNull(schema.invoices.paidUsd),
+        // One a gift card paid in full brought in no new money: that came in when the card was bought.
+        isNotNull(schema.invoices.paidAsset),
+      ),
+    );
   for (const r of rows) {
-    const usd = toUsd(Number(r.total) + Number(r.tip ?? 0), r.currency, fx); // a tip is part of what was received
+    // A tip is part of what was received; a gift card on it is not (it was earned when the card was bought).
+    const usd = toUsd(Number(r.total) + Number(r.tip ?? 0) - Number(r.credit ?? 0), r.currency, fx);
     if (usd === null) continue;
     await db
       .update(schema.invoices)
@@ -38,14 +53,18 @@ async function backfillPaidUsd(merchantAddress: string, fx: Fx): Promise<void> {
   if (rows.length) logger.info("backfilled paid_usd", { merchantAddress, count: rows.length });
 }
 
-/** Dollar value of an invoice: what was received if paid, else its total at today's rate. Null without a rate. */
+/**
+ * Dollar value of an invoice: what was received if paid, else what is left to pay at today's rate.
+ * Null without a rate. Money from a gift card counts when the card is bought, not when it's spent.
+ */
 export function invoiceUsd(inv: Invoice, fx: Fx | null): number | null {
   if (inv.status === "paid") {
     if (inv.paidUsd) return Number(inv.paidUsd);
+    if (!inv.paidAsset) return 0; // a gift card paid all of it
     // Not backfilled yet (prices unavailable). USDT is its own dollar value; NIM has to wait.
     if (inv.paidAsset === "USDT") return coins(inv);
   }
-  return toUsd(Number(inv.total), inv.currency, fx);
+  return toUsd(Number(inv.total) - Number(inv.creditApplied ?? 0), inv.currency, fx);
 }
 
 /** Rates plus the currency totals are shown in; fills in missing dollar values on the way. */

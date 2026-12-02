@@ -60,6 +60,12 @@ export type AnalyticsEvent =
   | "earnings_goal_deleted"
   | "client_saved"
   | "client_deleted"
+  // gift cards and prepaid balances
+  | "gift_card_issued"
+  | "gift_card_activated"
+  | "gift_card_used"
+  | "gift_card_removed"
+  | "prepaid_balance_started"
   // Pay with NimBill (stores)
   | "webhook_endpoint_saved"
   | "webhook_endpoint_deleted"

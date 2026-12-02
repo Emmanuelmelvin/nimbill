@@ -1,7 +1,7 @@
 name: CI
 
 # Budgets (CI fails when a job goes over; see scripts/ci-budget.ts and the `timeout`s below):
-#   waiting ≤ 5 s, setup ≤ 15 s, whole job ≤ 35 s,
+#   waiting ≤ 5 s, setup ≤ 15 s, whole job ≤ 35 s (setup left out while its budget only warns),
 #   lint ≤ 1 s, format ≤ 1 s, typecheck ≤ 5 s, tests ≤ 30 s.
 # Lint, typecheck, tests and build run in parallel. The full suite runs on every push and in the
 # merge queue; pull requests run only the tests their diff can reach once MERGE_QUEUE=on.

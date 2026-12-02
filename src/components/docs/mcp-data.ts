@@ -9,8 +9,8 @@ export const PKG_VERSION = mcpPackage.version;
 export const NPM_URL = `https://www.npmjs.com/package/${PKG}`;
 export const NODE_MIN = mcpPackage.engines.node.replace(/^>=\s*/, "");
 
-export type ToolCategory = "Wallet & Identity" | "Paying & Sending" | "Cheques" | "Invoicing";
-export const TOOL_CATEGORIES: ToolCategory[] = ["Wallet & Identity", "Paying & Sending", "Cheques", "Invoicing"];
+export type ToolCategory = "Wallet & Identity" | "Paying & Sending" | "Cheques" | "Invoicing" | "Gift cards";
+export const TOOL_CATEGORIES: ToolCategory[] = ["Wallet & Identity", "Paying & Sending", "Cheques", "Invoicing", "Gift cards"];
 
 export type ToolDoc = {
   name: string;
@@ -360,6 +360,75 @@ export const TOOLS: ToolDoc[] = [
     exampleCall: {},
     exampleResult: {
       invoices: [{ id: "rcj9442gkh", number: "INV-0001", clientName: "Acme Corp", total: "25.00", currency: "USD", status: "unpaid" }],
+    },
+  },
+  {
+    name: "create_gift_card",
+    category: "Gift cards",
+    summary: "Make a gift card, or start a client's prepaid balance",
+    description:
+      "kind gift_card makes a gift card the agent hands out itself (sold for cash, a prize), usable straight away: it returns the GIFT-… code and a link to check its balance. kind prepaid returns an invoice for the amount to send the client; once it is paid, the agent's new invoices to that client (same name and currency) are paid from the balance first. No money moves from the agent's wallet.",
+    fields: [
+      { name: "kind", type: "string", required: true, description: "gift_card or prepaid." },
+      { name: "amount", type: "number", required: true, description: "What it's worth, in the currency." },
+      { name: "currency", type: "string", required: true, description: "3-letter currency code (e.g. NGN, USD)." },
+      { name: "recipientName", type: "string", description: "gift_card: who it's for." },
+      { name: "message", type: "string", description: "gift_card: a short note for the recipient." },
+      { name: "clientName", type: "string", description: "prepaid: the client paying in advance. Required for prepaid." },
+      { name: "clientEmail", type: "string", description: "prepaid: the client's email." },
+    ],
+    exampleCall: { kind: "gift_card", amount: 20000, currency: "NGN", recipientName: "Tolu" },
+    exampleResult: {
+      card: { id: "gc_8kq2m7x4hn3p", kind: "gift_card", currency: "NGN", balance: "20000.00", code: "GIFT-7QKD-M2XH-9PRT-4WNC" },
+      balanceUrl: "https://nimbill.app/g#GIFT-7QKD-M2XH-9PRT-4WNC",
+      invoiceUrl: null,
+    },
+  },
+  {
+    name: "check_gift_card",
+    category: "Gift cards",
+    summary: "Check what's left on a gift card or prepaid balance",
+    description: "Looks a card up by its GIFT-… code: who it's with, its balance, where it can be spent, and where the money went.",
+    fields: [{ name: "code", type: "string", required: true, description: "The GIFT-… code. Dashes and case don't matter." }],
+    exampleCall: { code: "GIFT-7QKD-M2XH-9PRT-4WNC" },
+    exampleResult: {
+      card: { kind: "gift_card", merchantName: "Ada Studio", currency: "NGN", amount: "20000.00", balance: "12500.00" },
+      spendUrl: "https://nimbill.app/pay/ada",
+      uses: [{ amount: "7500.00", status: "spent", invoiceNumber: "INV-0042" }],
+    },
+  },
+  {
+    name: "use_gift_card",
+    category: "Gift cards",
+    summary: "Take a gift card off an invoice's total",
+    description:
+      "Puts a gift card or prepaid balance on an unpaid invoice from the same merchant. As much as it has, up to the whole total, comes off; a card that covers everything pays the invoice. Use pay_invoice afterwards for any rest.",
+    fields: [
+      { name: "invoiceId", type: "string", required: true, description: "Invoice ID or NMN-… number." },
+      { name: "code", type: "string", required: true, description: "The GIFT-… code." },
+    ],
+    exampleCall: { invoiceId: "rcj9442gkh", code: "GIFT-7QKD-M2XH-9PRT-4WNC" },
+    exampleResult: {
+      invoice: {
+        id: "rcj9442gkh",
+        total: "30000.00",
+        currency: "NGN",
+        credit: { amount: "20000.00", kind: "gift_card" },
+        amountDue: "10000.00",
+      },
+      url: "https://nimbill.app/i/rcj9442gkh",
+    },
+  },
+  {
+    name: "list_gift_cards",
+    category: "Gift cards",
+    summary: "List the agent's gift cards and prepaid balances",
+    description:
+      "Returns every gift card and prepaid balance the agent made or sold, with what's left on each, and what each client still has prepaid.",
+    exampleCall: {},
+    exampleResult: {
+      cards: [{ id: "pb_3hx8q2m9kd7w", kind: "prepaid", clientName: "Acme", balance: "300000.00", currency: "NGN" }],
+      prepaid: [{ clientName: "Acme", currency: "NGN", balance: "300000.00" }],
     },
   },
 ];
