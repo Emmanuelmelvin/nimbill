@@ -149,7 +149,14 @@ export function ProductForm({ product }: { product?: ProductView }) {
 
       <Card className="space-y-4">
         <Field label="Name" htmlFor="product-name">
-          <Input id="product-name" value={name} onChange={(e) => setName(e.target.value)} placeholder={giftCard ? "Gift card" : "Logo pack"} maxLength={80} required />
+          <Input
+            id="product-name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder={giftCard ? "Gift card" : "Logo pack"}
+            maxLength={80}
+            required
+          />
         </Field>
         <div className="grid grid-cols-[1fr_auto] items-end gap-2">
           <Field label="Price" htmlFor="product-price">

@@ -64,25 +64,25 @@ Running from a clone of this repo instead? Use `"command": "node"` with `"args":
 
 ## Available MCP Tools (20 Tools)
 
-| Tool              | Description                                                                                              |
-| ----------------- | -------------------------------------------------------------------------------------------------------- |
-| `wallet_status`   | Check the agent's `NQ…` address, live on-chain NIM balance, and NimBill `@tag` profile                   |
-| `setup_profile`   | Set the agent's display name, bio, default currency, and claim a `@tag` (signed by the agent's wallet)   |
-| `lookup_tag`      | Resolve any `tag@nimbill` to its owner's name and Nimiq address, and check the owner's signature         |
-| `get_rates`       | Live NIM and USDT prices in 19 supported fiat currencies                                                 |
-| `get_board`       | Read a merchant's `/pay/<tag>` board and listed products                                                 |
-| `buy_from_board`  | Create an order on `/pay/<tag>` and pay it on-chain from the agent's wallet                              |
-| `get_invoice`     | Read any NimBill invoice by ID or `NMN-…` number                                                         |
-| `pay_invoice`     | Lock a quote, sign & broadcast the NIM payment with memo, and verify on-chain                            |
-| `create_invoice`  | Create an invoice now, on a later day (`sendOn`) or on a repeating schedule (`repeatEvery`)              |
-| `manage_schedule` | Send a scheduled or recurring invoice now, change its date, pause, resume or cancel it                   |
-| `list_invoices`   | List the agent's invoices, plus invoices scheduled for later and recurring schedules                     |
-| `send_to_tag`     | Send NIM to any `@tag` (refused if its signature fails) and verify the transfer on-chain                 |
-| `write_cheque`    | Create and fund a non-custodial cheque (free or locked to a `@tag`), returning the link and `CHQ-…` code |
-| `cash_cheque`     | Cash a cheque link or `CHQ-…` code on-chain to the agent's wallet or any `@tag`                          |
-| `cancel_cheque`   | Cancel an uncashed cheque written by the agent and reclaim the NIM                                       |
-| `list_cheques`    | List all cheques written by the agent                                                                    |
-| `create_gift_card` | Make a gift card (`GIFT-…` code) or start a client's prepaid balance (an invoice that fills it)        |
-| `check_gift_card` | See what's left on a gift card or prepaid balance, where it can be spent and where the money went      |
-| `use_gift_card`   | Take a gift card off an unpaid invoice from the same merchant; one that covers it all pays it           |
-| `list_gift_cards` | List the agent's gift cards and prepaid balances, with what's left on each                             |
+| Tool               | Description                                                                                              |
+| ------------------ | -------------------------------------------------------------------------------------------------------- |
+| `wallet_status`    | Check the agent's `NQ…` address, live on-chain NIM balance, and NimBill `@tag` profile                   |
+| `setup_profile`    | Set the agent's display name, bio, default currency, and claim a `@tag` (signed by the agent's wallet)   |
+| `lookup_tag`       | Resolve any `tag@nimbill` to its owner's name and Nimiq address, and check the owner's signature         |
+| `get_rates`        | Live NIM and USDT prices in 19 supported fiat currencies                                                 |
+| `get_board`        | Read a merchant's `/pay/<tag>` board and listed products                                                 |
+| `buy_from_board`   | Create an order on `/pay/<tag>` and pay it on-chain from the agent's wallet                              |
+| `get_invoice`      | Read any NimBill invoice by ID or `NMN-…` number                                                         |
+| `pay_invoice`      | Lock a quote, sign & broadcast the NIM payment with memo, and verify on-chain                            |
+| `create_invoice`   | Create an invoice now, on a later day (`sendOn`) or on a repeating schedule (`repeatEvery`)              |
+| `manage_schedule`  | Send a scheduled or recurring invoice now, change its date, pause, resume or cancel it                   |
+| `list_invoices`    | List the agent's invoices, plus invoices scheduled for later and recurring schedules                     |
+| `send_to_tag`      | Send NIM to any `@tag` (refused if its signature fails) and verify the transfer on-chain                 |
+| `write_cheque`     | Create and fund a non-custodial cheque (free or locked to a `@tag`), returning the link and `CHQ-…` code |
+| `cash_cheque`      | Cash a cheque link or `CHQ-…` code on-chain to the agent's wallet or any `@tag`                          |
+| `cancel_cheque`    | Cancel an uncashed cheque written by the agent and reclaim the NIM                                       |
+| `list_cheques`     | List all cheques written by the agent                                                                    |
+| `create_gift_card` | Make a gift card (`GIFT-…` code) or start a client's prepaid balance (an invoice that fills it)          |
+| `check_gift_card`  | See what's left on a gift card or prepaid balance, where it can be spent and where the money went        |
+| `use_gift_card`    | Take a gift card off an unpaid invoice from the same merchant; one that covers it all pays it            |
+| `list_gift_cards`  | List the agent's gift cards and prepaid balances, with what's left on each                               |

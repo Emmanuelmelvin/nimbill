@@ -147,9 +147,7 @@ function InvoiceScreen() {
 
         {inv.status === "paid" && giftCard?.card && <BoughtCard card={giftCard.card} fresh={justPaid} isOwner={isOwner} />}
 
-        {inv.status === "paid" && (
-          <PaidBanner inv={inv} fresh={justPaid} isOwner={isOwner} initialPayerEmail={paidPayerEmail} />
-        )}
+        {inv.status === "paid" && <PaidBanner inv={inv} fresh={justPaid} isOwner={isOwner} initialPayerEmail={paidPayerEmail} />}
 
         <InvoiceDoc inv={inv} />
 
@@ -364,7 +362,9 @@ function BoughtCard({ card, fresh, isOwner }: { card: GiftCardView; fresh: boole
   return (
     <Card className={cx("space-y-4", fresh && "animate-[pop_.4s_ease-out]")}>
       <CardHeader
-        title={gift ? (isOwner ? "The gift card they bought" : "Your gift card") : isOwner ? "Their prepaid balance" : "Your prepaid balance"}
+        title={
+          gift ? (isOwner ? "The gift card they bought" : "Your gift card") : isOwner ? "Their prepaid balance" : "Your prepaid balance"
+        }
         description={
           gift
             ? isOwner
@@ -408,7 +408,9 @@ function PrepaidNote({ inv, onChanged }: { inv: PublicInvoice; onChanged: (i: Pu
       <p>
         <span className="font-semibold">{formatFiat(inv.credit!.amount, inv.currency)}</span> of this comes from {inv.clientName}&apos;s
         prepaid balance.{" "}
-        {Number(inv.amountDue) > 0 ? `They pay the other ${formatFiat(inv.amountDue, inv.currency)}.` : "There's nothing left for them to pay."}
+        {Number(inv.amountDue) > 0
+          ? `They pay the other ${formatFiat(inv.amountDue, inv.currency)}.`
+          : "There's nothing left for them to pay."}
       </p>
       <TextButton
         disabled={busy}

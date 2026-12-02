@@ -111,12 +111,14 @@ export default function Receipt() {
           </tbody>
         </table>
 
-        {p ? <Settlement inv={inv} p={p} /> : (
+        {p ? (
+          <Settlement inv={inv} p={p} />
+        ) : (
           <Card as="div" tone="subtle" padding="sm" className="space-y-1">
             <Eyebrow>Settlement</Eyebrow>
             <p>
-              Paid in full with a {creditLabel.toLowerCase()} from {inv.merchantName}. No coins moved, so there is no blockchain
-              transaction for this one.
+              Paid in full with a {creditLabel.toLowerCase()} from {inv.merchantName}. No coins moved, so there is no blockchain transaction
+              for this one.
             </p>
           </Card>
         )}
@@ -144,36 +146,36 @@ function Settlement({ inv, p }: { inv: PublicInvoice; p: NonNullable<PublicInvoi
   const explorer = asset === "NIM" ? nimExplorerTx(p.txHash) : polygonExplorerTx(p.txHash);
   const rate = Number(p.rate);
   return (
-        <Card as="div" tone="subtle" padding="sm" className="space-y-3">
-          <Eyebrow>Settlement</Eyebrow>
-          <DescriptionList
-            rows={[
-              {
-                term: "Amount",
-                detail: (
-                  <span className="font-medium">
-                    <CoinAmount units={p.amount} asset={asset} />
-                  </span>
-                ),
-              },
-              {
-                term: "Rate used",
-                detail: `1 ${asset} = ${rate < 0.01 ? rate.toPrecision(4) : rate.toLocaleString(undefined, { maximumFractionDigits: 4 })} ${inv.currency}`,
-              },
-              { term: "Network", detail: asset === "NIM" ? "Nimiq" : "Polygon (USDT)" },
-              { term: "Paid to", detail: asset === "NIM" ? inv.merchantAddress : inv.merchantEvmAddress, mono: true },
-              { term: "Paid from", detail: p.from, mono: true },
-              {
-                term: "Transaction",
-                mono: true,
-                detail: (
-                  <TextLink href={explorer} external>
-                    {p.txHash}
-                  </TextLink>
-                ),
-              },
-            ]}
-          />
-        </Card>
+    <Card as="div" tone="subtle" padding="sm" className="space-y-3">
+      <Eyebrow>Settlement</Eyebrow>
+      <DescriptionList
+        rows={[
+          {
+            term: "Amount",
+            detail: (
+              <span className="font-medium">
+                <CoinAmount units={p.amount} asset={asset} />
+              </span>
+            ),
+          },
+          {
+            term: "Rate used",
+            detail: `1 ${asset} = ${rate < 0.01 ? rate.toPrecision(4) : rate.toLocaleString(undefined, { maximumFractionDigits: 4 })} ${inv.currency}`,
+          },
+          { term: "Network", detail: asset === "NIM" ? "Nimiq" : "Polygon (USDT)" },
+          { term: "Paid to", detail: asset === "NIM" ? inv.merchantAddress : inv.merchantEvmAddress, mono: true },
+          { term: "Paid from", detail: p.from, mono: true },
+          {
+            term: "Transaction",
+            mono: true,
+            detail: (
+              <TextLink href={explorer} external>
+                {p.txHash}
+              </TextLink>
+            ),
+          },
+        ]}
+      />
+    </Card>
   );
 }

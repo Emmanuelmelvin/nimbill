@@ -412,7 +412,9 @@ function ProductPicker({ board, own }: { board: PublicBoard; own: boolean }) {
           if (!payerName.trim()) setTimeout(() => document.getElementById("buy-name")?.focus(), 50);
         }}
         onClose={() => setPreviewId(null)}
-        quantityControl={(value, onChange) => (preview?.kind === "gift_card" ? null : <QuantityStepper value={value} onChange={onChange} />)}
+        quantityControl={(value, onChange) =>
+          preview?.kind === "gift_card" ? null : <QuantityStepper value={value} onChange={onChange} />
+        }
       />
       <div className="space-y-4 border-t border-line p-5">
         {product && !gift && <QuantityStepper value={quantity} onChange={setQuantity} />}

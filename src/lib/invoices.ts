@@ -558,7 +558,10 @@ export async function settleSwapPayment(inv: Invoice, q: Quote, txHash: string):
   if (inv.status !== "unpaid") return { status: "rejected", message: "This invoice was closed before the payment arrived." };
   if (q.invoiceId !== inv.id || q.asset !== "USDT") return { status: "rejected", message: "This payment is for another invoice." };
   if (!quoteFitsCredit(q, inv))
-    return { status: "rejected", message: "The gift card was taken off this invoice after the price was locked, so this payment covers too little." };
+    return {
+      status: "rejected",
+      message: "The gift card was taken off this invoice after the price was locked, so this payment covers too little.",
+    };
   if (!/^0x[0-9a-f]{64}$/i.test(txHash)) return { status: "rejected", message: "Invalid transaction hash." };
   if (!inv.merchantEvmAddress) return { status: "rejected", message: "This merchant does not accept USDT." };
   const tx = await polygon.getUsdtTransfers(txHash);

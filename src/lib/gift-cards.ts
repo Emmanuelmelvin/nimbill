@@ -211,7 +211,10 @@ export async function getGiftCardByCode(raw: string): Promise<GiftCard | null> {
   const code = normalizeCode(raw);
   if (!code) return null;
   const db = await getDb();
-  const [card] = await db.select().from(schema.giftCards).where(eq(schema.giftCards.codeHash, hashCode(code)));
+  const [card] = await db
+    .select()
+    .from(schema.giftCards)
+    .where(eq(schema.giftCards.codeHash, hashCode(code)));
   return card ?? null;
 }
 
@@ -285,7 +288,10 @@ export async function checkGiftCard(raw: string) {
   const card = await getGiftCardByCode(raw);
   if (!card) return null;
   const db = await getDb();
-  const [m] = await db.select({ tag: schema.merchants.tag }).from(schema.merchants).where(eq(schema.merchants.address, card.merchantAddress));
+  const [m] = await db
+    .select({ tag: schema.merchants.tag })
+    .from(schema.merchants)
+    .where(eq(schema.merchants.address, card.merchantAddress));
   const uses = await usesFor([card.id]);
   return {
     card: giftCardView(card, { code: true }),
@@ -313,7 +319,10 @@ export async function listGiftCards(merchantAddress: string) {
     )
     .orderBy(desc(schema.giftCards.createdAt))
     .limit(200);
-  const uses = await usesFor(cards.map((c) => c.id), 5);
+  const uses = await usesFor(
+    cards.map((c) => c.id),
+    5,
+  );
   return cards.map((c) => ({
     ...giftCardView(c, { code: true }),
     fundingInvoiceId: c.fundingInvoiceId,
@@ -384,8 +393,7 @@ async function applyCard(inv: Invoice, card: GiftCard): Promise<Invoice> {
     throw Errors.conflict(now ?? "The gift card couldn't be added just now. Please try again.");
   }
   const coversAll = cents >= toCents(inv.total);
-  if (!inv.isDemo)
-    track("gift_card_used", inv.merchantAddress, { kind: card.kind, currency: inv.currency, covers_all: coversAll });
+  if (!inv.isDemo) track("gift_card_used", inv.merchantAddress, { kind: card.kind, currency: inv.currency, covers_all: coversAll });
   const updated = (await getInvoice(inv.id))!;
   await recordGiftCardUsed(updated);
   return coversAll ? payWithCredit(updated) : updated;

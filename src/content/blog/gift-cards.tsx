@@ -13,8 +13,9 @@ export default function GiftCards() {
       </p>
       <p>
         The hair salon down the road, the designer you hire every month and the small online store never had that. Gift card systems cost
-        money, need a card printer or a bank, and are built for chains. Starting today, <strong>any business on NimBill can sell its own
-        gift cards</strong>, and take money in advance from its regular clients, from the same page it already uses to get paid.
+        money, need a card printer or a bank, and are built for chains. Starting today,{" "}
+        <strong>any business on NimBill can sell its own gift cards</strong>, and take money in advance from its regular clients, from the
+        same page it already uses to get paid.
       </p>
 
       <div className="not-prose my-10 grid gap-x-6 gap-y-2 sm:grid-cols-2">
@@ -28,25 +29,17 @@ export default function GiftCards() {
           holder="Amaka"
           design="gold"
         />
+        <GiftCardArt kind="gift_card" merchantName="Studio Kibo" currency="EUR" amount="50" balance="32.50" last4="M4XP" design="ocean" />
         <GiftCardArt
           kind="gift_card"
-          merchantName="Studio Kibo"
-          currency="EUR"
-          amount="50"
-          balance="32.50"
-          last4="M4XP"
-          design="ocean"
+          merchantName="Fade & Co. Barbers"
+          currency="KES"
+          amount="3000"
+          balance="3000"
+          last4="H9TD"
+          design="berry"
         />
-        <GiftCardArt kind="gift_card" merchantName="Fade & Co. Barbers" currency="KES" amount="3000" balance="3000" last4="H9TD" design="berry" />
-        <GiftCardArt
-          kind="prepaid"
-          merchantName="Ada Design"
-          currency="USD"
-          amount="1500"
-          balance="900"
-          last4="2RWB"
-          holder="Acme Ltd"
-        />
+        <GiftCardArt kind="prepaid" merchantName="Ada Design" currency="USD" amount="1500" balance="900" last4="2RWB" holder="Acme Ltd" />
       </div>
 
       <h2 id="three-ways">Three ways to use it</h2>
@@ -56,8 +49,8 @@ export default function GiftCards() {
           design. Visitors buy it like anything else you sell. They can add the name of the person it&apos;s for and a short note.
         </li>
         <li>
-          <strong>Make one yourself.</strong> Under <strong>Board → Gift cards</strong>, tap <strong>Make a gift card</strong>. Use it for
-          a giveaway, a thank-you to a loyal customer, or to sell for cash at your counter. It works the moment it&apos;s made.
+          <strong>Make one yourself.</strong> Under <strong>Board → Gift cards</strong>, tap <strong>Make a gift card</strong>. Use it for a
+          giveaway, a thank-you to a loyal customer, or to sell for cash at your counter. It works the moment it&apos;s made.
         </li>
         <li>
           <strong>Take money in advance.</strong> A <strong>prepaid balance</strong> is for clients you bill again and again. They pay an
@@ -76,8 +69,8 @@ export default function GiftCards() {
         <GiftTag to="Amaka" message="Happy birthday! Dinner is on me this time." from="Tunde" />
       </div>
       <p>
-        The person who receives it doesn&apos;t need an account or the app. The link opens a balance page that shows what&apos;s on the card,
-        what it has been spent on, and a button to the business&apos;s page.
+        The person who receives it doesn&apos;t need an account or the app. The link opens a balance page that shows what&apos;s on the
+        card, what it has been spent on, and a button to the business&apos;s page.
       </p>
 
       <h2 id="spending">Spending it, all at once or bit by bit</h2>
@@ -94,8 +87,8 @@ export default function GiftCards() {
       <h2 id="prepaid">Prepaid balances for regular clients</h2>
       <p>
         Freelancers and agencies often work on a retainer: the client pays at the start of the month, and the work is billed against it.
-        Until now that meant a spreadsheet. On NimBill, open <strong>Gift cards → Prepaid balances</strong>, enter the client and the amount,
-        and we make the invoice for you.
+        Until now that meant a spreadsheet. On NimBill, open <strong>Gift cards → Prepaid balances</strong>, enter the client and the
+        amount, and we make the invoice for you.
       </p>
       <p>
         Once it&apos;s paid, every new invoice you send that client, in the same currency, is paid from the balance first. That includes
@@ -106,17 +99,17 @@ export default function GiftCards() {
       <h2 id="safe">How we kept it safe</h2>
       <ul>
         <li>
-          <strong>NimBill never holds the money.</strong> When someone buys a gift card, the payment goes straight to the business&apos;s own
-          wallet, like every NimBill payment. The card is a record of what the business owes in goods or work, not money sitting with us.
-          That&apos;s also why spending a card moves no coins at all.
+          <strong>NimBill never holds the money.</strong> When someone buys a gift card, the payment goes straight to the business&apos;s
+          own wallet, like every NimBill payment. The card is a record of what the business owes in goods or work, not money sitting with
+          us. That&apos;s also why spending a card moves no coins at all.
         </li>
         <li>
           <strong>Codes are long and hard to guess.</strong> Every code has 16 random characters. We store them scrambled, and we limit how
           many codes one person can try in a minute.
         </li>
         <li>
-          <strong>A card can&apos;t be spent twice.</strong> If two people try to use the same card at the same moment, only one of them gets
-          the balance. The other sees how much is really left.
+          <strong>A card can&apos;t be spent twice.</strong> If two people try to use the same card at the same moment, only one of them
+          gets the balance. The other sees how much is really left.
         </li>
         <li>
           <strong>Nothing gets lost.</strong> If an invoice a card was put on is cancelled, expires, or the payer takes the card off, the

@@ -68,7 +68,7 @@ export default async function ReceiveWebhooks() {
             "object | null",
             "{ amount, kind }: what a gift card (kind gift_card) or prepaid balance (kind prepaid) took off the total, in data.invoice.currency. Null if none.",
           ],
-          ["data.invoice.amountDue", "decimal string", "What is left to pay in coins after the gift card. \"0.00\" once paid."],
+          ["data.invoice.amountDue", "decimal string", 'What is left to pay in coins after the gift card. "0.00" once paid.'],
           ["data.invoice.reference, metadata", "", "What you sent when creating the invoice."],
           ["data.invoice.number", "string", "The merchant's invoice number (INV-…), given when it is paid."],
         ]}
@@ -78,7 +78,11 @@ export default async function ReceiveWebhooks() {
       <DefinitionBox
         title="Event types"
         rows={[
-          ["invoice.paid", "", "An invoice your store created was paid: confirmed on-chain, or covered by a gift card. Sent once per invoice."],
+          [
+            "invoice.paid",
+            "",
+            "An invoice your store created was paid: confirmed on-chain, or covered by a gift card. Sent once per invoice.",
+          ],
           [
             "invoice.expired",
             "",
@@ -99,9 +103,9 @@ export default async function ReceiveWebhooks() {
       />
       <p className="text-muted">
         <strong className="text-ink">Pick the ones you want</strong> under <span className={mono}>Events to receive</span> in Settings →
-        Webhooks. All of them are on for a new endpoint. Events you untick are never sent, so they can&apos;t fail or count against your URL;
-        one that was already waiting when you unticked it is dropped, and Recent events says why. <span className={mono}>webhook.test</span>{" "}
-        is always sent when you ask for it.
+        Webhooks. All of them are on for a new endpoint. Events you untick are never sent, so they can&apos;t fail or count against your
+        URL; one that was already waiting when you unticked it is dropped, and Recent events says why.{" "}
+        <span className={mono}>webhook.test</span> is always sent when you ask for it.
       </p>
       <p className="text-sm text-muted">
         More types may be added; you&apos;ll choose whether to receive them. Answer 2xx to types you don&apos;t handle, so they aren&apos;t

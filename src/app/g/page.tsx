@@ -107,7 +107,8 @@ export default function GiftCardBalance() {
               <p className="mt-1 text-sm text-muted">With {card.merchantName}. It never expires.</p>
               {held > 0 && (
                 <p className="mt-1 text-sm text-muted">
-                  {formatFiat(held, card.currency)} is on an invoice that isn&apos;t paid yet. If it isn&apos;t paid, the money comes back here.
+                  {formatFiat(held, card.currency)} is on an invoice that isn&apos;t paid yet. If it isn&apos;t paid, the money comes back
+                  here.
                 </p>
               )}
             </div>

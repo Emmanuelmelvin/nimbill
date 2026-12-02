@@ -939,7 +939,8 @@ export async function executeTool(name, args = {}, client) {
       return await client.request("/api/cheques", { auth: true });
 
     case "create_gift_card": {
-      if (args.kind !== "gift_card" && args.kind !== "prepaid") throw toolError("INVALID_ARGUMENTS", 'kind must be "gift_card" or "prepaid".');
+      if (args.kind !== "gift_card" && args.kind !== "prepaid")
+        throw toolError("INVALID_ARGUMENTS", 'kind must be "gift_card" or "prepaid".');
       if (args.kind === "prepaid" && !args.clientName) throw toolError("INVALID_ARGUMENTS", 'A prepaid balance needs "clientName".');
       const body =
         args.kind === "gift_card"

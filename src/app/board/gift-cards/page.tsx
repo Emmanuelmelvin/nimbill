@@ -5,7 +5,21 @@ import { BoardPage } from "@/components/BoardPage";
 import { CurrencySelect } from "@/components/CurrencySelect";
 import { DesignPicker, GiftCardArt, GiftCardStack, GiftTag } from "@/components/GiftCardArt";
 import { GiftCardShare } from "@/components/GiftCardShare";
-import { Alert, Badge, Button, Card, CardHeader, EmptyState, Eyebrow, Field, Input, LinkButton, Loader, SegmentedControl, Textarea } from "@/components/ui";
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  CardHeader,
+  EmptyState,
+  Eyebrow,
+  Field,
+  Input,
+  LinkButton,
+  Loader,
+  SegmentedControl,
+  Textarea,
+} from "@/components/ui";
 import { api, type GiftCardView, type MerchantGiftCard, type PublicInvoice } from "@/lib/client/api";
 import { useSession } from "@/lib/client/session";
 import { toast } from "@/lib/client/toast";
@@ -147,7 +161,9 @@ function CardDetails({ card }: { card: MerchantGiftCard }) {
         ) : (
           <Badge variant="solid">Active</Badge>
         )}
-        <Badge variant="outline">{card.kind === "prepaid" ? "Paid in advance" : card.source === "sold" ? "Bought on your page" : "Made by you"}</Badge>
+        <Badge variant="outline">
+          {card.kind === "prepaid" ? "Paid in advance" : card.source === "sold" ? "Bought on your page" : "Made by you"}
+        </Badge>
         <span className="ml-auto text-xs text-muted">{new Date(card.createdAt).toLocaleDateString()}</span>
       </div>
 
@@ -276,7 +292,13 @@ function IssueGiftCard({ onIssued, onCancel }: { onIssued: (card: GiftCardView) 
         </div>
         <DesignPicker value={design} onChange={setDesign} />
         <Field label="Who it's for" optional htmlFor="gift-recipient">
-          <Input id="gift-recipient" value={recipientName} onChange={(e) => setRecipientName(e.target.value)} placeholder="Amaka" maxLength={80} />
+          <Input
+            id="gift-recipient"
+            value={recipientName}
+            onChange={(e) => setRecipientName(e.target.value)}
+            placeholder="Amaka"
+            maxLength={80}
+          />
         </Field>
         <Field label="Message" optional htmlFor="gift-message">
           <Textarea
@@ -347,7 +369,13 @@ function NewPrepaid({ onCancel }: { onCancel: () => void }) {
         }}
       >
         <Field label="Client" htmlFor="prepaid-client" hint="Use the same name you put on their invoices.">
-          <Input id="prepaid-client" value={clientName} onChange={(e) => setClientName(e.target.value)} placeholder="Acme Ltd" maxLength={80} />
+          <Input
+            id="prepaid-client"
+            value={clientName}
+            onChange={(e) => setClientName(e.target.value)}
+            placeholder="Acme Ltd"
+            maxLength={80}
+          />
         </Field>
         <Field label="Client email" optional htmlFor="prepaid-email">
           <Input
@@ -376,7 +404,13 @@ function NewPrepaid({ onCancel }: { onCancel: () => void }) {
           </div>
         </div>
         <Field label="Note on the invoice" optional htmlFor="prepaid-note">
-          <Textarea id="prepaid-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Retainer for March" maxLength={500} />
+          <Textarea
+            id="prepaid-note"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder="Retainer for March"
+            maxLength={500}
+          />
         </Field>
         {error && <Alert kind="error">{error}</Alert>}
         <div className="grid grid-cols-2 gap-2">

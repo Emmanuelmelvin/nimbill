@@ -41,7 +41,15 @@ const fresh = async (id: string) => (await getInvoice(id))!;
 async function payInCoins(id: string, locked: string) {
   const [paid] = await db
     .update(schema.invoices)
-    .set({ status: "paid", paidAsset: "NIM", paidAmount: "100000", paidRate: "1", paidTxHash: `tx_${id}`, paidFrom: "NQ..", paidAt: new Date() })
+    .set({
+      status: "paid",
+      paidAsset: "NIM",
+      paidAmount: "100000",
+      paidRate: "1",
+      paidTxHash: `tx_${id}`,
+      paidFrom: "NQ..",
+      paidAt: new Date(),
+    })
     .where(eq(schema.invoices.id, id))
     .returning();
   return afterPaid(paid, locked);
@@ -87,10 +95,7 @@ test("a preview shows the breakdown and changes nothing; it refuses what using i
   const { card: c, code } = await gc.issueGiftCard(merchant, { amount: 10000, currency: "NGN" });
   const inv = await invoice(4000);
   const p = await gc.previewGiftCardCode(inv, code);
-  assert.deepEqual(
-    [p.amount, p.leftToPay, p.balanceAfter, p.coversAll, p.balance],
-    ["4000.00", "0.00", "6000.00", true, "10000.00"],
-  );
+  assert.deepEqual([p.amount, p.leftToPay, p.balanceAfter, p.coversAll, p.balance], ["4000.00", "0.00", "6000.00", true, "10000.00"]);
   const part = await gc.previewGiftCardCode(await invoice(15000), code);
   assert.deepEqual([part.amount, part.leftToPay, part.balanceAfter, part.coversAll], ["10000.00", "5000.00", "0.00", false]);
   assert.equal((await card(c.id)).balance, "10000.00");

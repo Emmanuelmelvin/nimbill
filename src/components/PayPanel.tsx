@@ -278,7 +278,10 @@ export function PayPanel({
       ) : phase.k === "choose" || phase.k === "quoting" ? (
         <>
           {(giftCards || inv.credit) && !inv.isDemo && (
-            <GiftCardField inv={inv} onChanged={(next) => (next.status === "paid" ? completePayment(next, "gift_card") : onChanged?.(next))} />
+            <GiftCardField
+              inv={inv}
+              onChanged={(next) => (next.status === "paid" ? completePayment(next, "gift_card") : onChanged?.(next))}
+            />
           )}
           {canSwitch && (
             <SegmentedControl kind="radio" label="Pay with" size="md" block options={ASSETS} value={asset} onChange={chooseAsset} />
@@ -425,7 +428,10 @@ function GiftCardField({ inv, onChanged }: { inv: PublicInvoice; onChanged: (inv
   }
   const check = () =>
     run(async () => {
-      const r = await api<{ preview: GiftCardPreview }>(`/api/invoices/${inv.id}/gift-card`, { method: "POST", body: { code, preview: true } });
+      const r = await api<{ preview: GiftCardPreview }>(`/api/invoices/${inv.id}/gift-card`, {
+        method: "POST",
+        body: { code, preview: true },
+      });
       setPreview(r.preview);
     });
   const send = (method: "POST" | "DELETE") =>
@@ -526,7 +532,9 @@ function GiftCardField({ inv, onChanged }: { inv: PublicInvoice; onChanged: (inv
         </p>
         {error && <p className="text-sm font-medium">{error}</p>}
         <Button className="w-full" loading={busy} onClick={() => send("POST")}>
-          {preview.coversAll ? `Pay ${formatFiat(preview.amount, preview.currency)} with the card` : `Use ${formatFiat(preview.amount, preview.currency)} from the card`}
+          {preview.coversAll
+            ? `Pay ${formatFiat(preview.amount, preview.currency)} with the card`
+            : `Use ${formatFiat(preview.amount, preview.currency)} from the card`}
         </Button>
         <div className="flex justify-between">
           <TextButton

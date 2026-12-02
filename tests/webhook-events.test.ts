@@ -244,7 +244,11 @@ test("invoice.expired and invoice.payment_issue: when they fire, once each, payl
   console.log("PASS the worker scan finds a short NIM payment on-chain and reports it once");
 
   // ---- choosing events (Settings → Webhooks) ----
-  assert.deepEqual(endpoint.events, ["invoice.paid", "invoice.expired", "invoice.payment_issue", "invoice.gift_card_used"], "a new endpoint gets every event");
+  assert.deepEqual(
+    endpoint.events,
+    ["invoice.paid", "invoice.expired", "invoice.payment_issue", "invoice.gift_card_used"],
+    "a new endpoint gets every event",
+  );
   assert.deepEqual(endpointView(endpoint, []).subscribed, endpoint.events, "Settings shows the choice");
   await assert.rejects(saveEndpoint(merchant, { url: endpoint.url, events: [] }), /at least one event/);
   // Repeats and order don't matter: stored once each, in the usual order.

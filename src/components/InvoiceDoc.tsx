@@ -84,7 +84,9 @@ export function InvoiceDoc({ inv }: { inv: PublicInvoice }) {
           )}
           {(credit > 0 || tip > 0) && (
             <tr>
-              <td className="pt-2 font-semibold">{!inv.payment ? "Left to pay" : credit > 0 ? `Paid in ${inv.payment.asset}` : "Total paid"}</td>
+              <td className="pt-2 font-semibold">
+                {!inv.payment ? "Left to pay" : credit > 0 ? `Paid in ${inv.payment.asset}` : "Total paid"}
+              </td>
               <td className="pt-2 text-right font-bold tabular-nums">{formatFiat(rest, inv.currency)}</td>
             </tr>
           )}

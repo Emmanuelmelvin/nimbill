@@ -36,7 +36,9 @@ export const GET = withCors(
       // Private to the merchant: when the client first opened the invoice, and their email (for reminders).
       viewedAt: isOwner ? (inv.viewedAt?.toISOString() ?? null) : null,
       clientEmail: isOwner ? inv.clientEmail : null,
-      giftCard: funded ? { kind: funded.kind, ...(inv.status === "paid" ? { card: giftCardView(funded, { code: true }) } : { card: null }) } : null,
+      giftCard: funded
+        ? { kind: funded.kind, ...(inv.status === "paid" ? { card: giftCardView(funded, { code: true }) } : { card: null }) }
+        : null,
     });
   }),
 );

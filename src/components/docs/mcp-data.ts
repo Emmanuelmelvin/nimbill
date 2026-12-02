@@ -409,7 +409,13 @@ export const TOOLS: ToolDoc[] = [
     ],
     exampleCall: { invoiceId: "rcj9442gkh", code: "GIFT-7QKD-M2XH-9PRT-4WNC" },
     exampleResult: {
-      invoice: { id: "rcj9442gkh", total: "30000.00", currency: "NGN", credit: { amount: "20000.00", kind: "gift_card" }, amountDue: "10000.00" },
+      invoice: {
+        id: "rcj9442gkh",
+        total: "30000.00",
+        currency: "NGN",
+        credit: { amount: "20000.00", kind: "gift_card" },
+        amountDue: "10000.00",
+      },
       url: "https://nimbill.app/i/rcj9442gkh",
     },
   },
@@ -417,7 +423,8 @@ export const TOOLS: ToolDoc[] = [
     name: "list_gift_cards",
     category: "Gift cards",
     summary: "List the agent's gift cards and prepaid balances",
-    description: "Returns every gift card and prepaid balance the agent made or sold, with what's left on each, and what each client still has prepaid.",
+    description:
+      "Returns every gift card and prepaid balance the agent made or sold, with what's left on each, and what each client still has prepaid.",
     exampleCall: {},
     exampleResult: {
       cards: [{ id: "pb_3hx8q2m9kd7w", kind: "prepaid", clientName: "Acme", balance: "300000.00", currency: "NGN" }],

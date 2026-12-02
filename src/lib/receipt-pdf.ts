@@ -230,14 +230,14 @@ export function buildReceiptPdf(inv: Invoice): Buffer {
         ["Verify Receipt", receiptUrl, "F3"],
       ]
     : [
-    ["Settlement Amount", coinPaid, "F2"],
-    ...(rateStr ? ([["Exchange Rate", rateStr, "F1"]] as [string, string, "F1"][]) : []),
-    ["Network", asset === "NIM" ? "Nimiq Blockchain" : "Polygon (USDT)", "F1"],
-    ["Paid To", merchantWallet, "F3"],
-    ...(inv.paidFrom ? ([["Paid From", inv.paidFrom, "F3"]] as [string, string, "F3"][]) : []),
-    ...(inv.paidTxHash ? ([["Transaction Hash", inv.paidTxHash, "F3"]] as [string, string, "F3"][]) : []),
-    ["Verify Receipt", receiptUrl, "F3"],
-  ];
+        ["Settlement Amount", coinPaid, "F2"],
+        ...(rateStr ? ([["Exchange Rate", rateStr, "F1"]] as [string, string, "F1"][]) : []),
+        ["Network", asset === "NIM" ? "Nimiq Blockchain" : "Polygon (USDT)", "F1"],
+        ["Paid To", merchantWallet, "F3"],
+        ...(inv.paidFrom ? ([["Paid From", inv.paidFrom, "F3"]] as [string, string, "F3"][]) : []),
+        ...(inv.paidTxHash ? ([["Transaction Hash", inv.paidTxHash, "F3"]] as [string, string, "F3"][]) : []),
+        ["Verify Receipt", receiptUrl, "F3"],
+      ];
 
   const boxH = 28 + settlementRows.length * 16;
   const boxTop = y;

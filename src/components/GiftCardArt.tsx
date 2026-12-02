@@ -135,7 +135,11 @@ export function GiftCardArt({
               style={{ background: "linear-gradient(115deg, transparent 35%, rgb(255 255 255 / 0.22) 48%, transparent 62%)" }}
             />
             {/* The ribbon: one band down, one across, and the bow where they cross. */}
-            <div aria-hidden className={cx("absolute inset-y-0", sm ? "right-[15%] w-2" : "right-[16%] w-3")} style={{ background: d.ribbon }} />
+            <div
+              aria-hidden
+              className={cx("absolute inset-y-0", sm ? "right-[15%] w-2" : "right-[16%] w-3")}
+              style={{ background: d.ribbon }}
+            />
             <div aria-hidden className={cx("absolute inset-x-0 top-[30%]", sm ? "h-2" : "h-3")} style={{ background: d.ribbon }} />
             <Bow
               fill={d.ribbon}
@@ -159,13 +163,19 @@ export function GiftCardArt({
         <div className="relative z-10 flex h-full flex-col justify-between">
           <div className={cx("min-w-0", gift ? "max-w-[62%]" : "max-w-[70%]")}>
             <span className={cx("block truncate font-bold tracking-tight", sm ? "text-sm" : "text-lg")}>{merchantName}</span>
-            <span className={cx("block font-mono tracking-[0.18em] uppercase", sm ? "text-[8px]" : "text-[10px]", !gift && "text-muted")} style={soft}>
+            <span
+              className={cx("block font-mono tracking-[0.18em] uppercase", sm ? "text-[8px]" : "text-[10px]", !gift && "text-muted")}
+              style={soft}
+            >
               {label}
             </span>
           </div>
 
           <div className={cx("min-w-0", gift && "max-w-[70%]")}>
-            <span className={cx("block font-mono tracking-wider uppercase", sm ? "text-[8px]" : "text-[10px]", !gift && "text-muted")} style={soft}>
+            <span
+              className={cx("block font-mono tracking-wider uppercase", sm ? "text-[8px]" : "text-[10px]", !gift && "text-muted")}
+              style={soft}
+            >
               {status === "pending" ? "Worth" : partly ? "Left to spend" : "Balance"}
             </span>
             <span className={cx("block font-bold tracking-tight tabular-nums", sm ? "text-xl" : "text-3xl sm:text-4xl")}>
@@ -179,7 +189,9 @@ export function GiftCardArt({
           </div>
 
           <div className="flex items-end justify-between gap-3">
-            <span className={cx("block min-w-0 truncate font-mono tracking-wider", sm ? "text-[9px]" : "text-xs sm:text-sm")}>{shownCode}</span>
+            <span className={cx("block min-w-0 truncate font-mono tracking-wider", sm ? "text-[9px]" : "text-xs sm:text-sm")}>
+              {shownCode}
+            </span>
             {holder && !sm && (
               <span className={cx("block max-w-[40%] truncate text-right text-xs", !gift && "text-muted")} style={soft}>
                 {gift ? "For " : ""}
@@ -253,7 +265,15 @@ export function GiftCardStack<T extends { id: string }>({
 }
 
 /** Pick how a gift card looks: a row of little cards in each design. */
-export function DesignPicker({ value, onChange, name = "gift-card-design" }: { value: string; onChange: (id: string) => void; name?: string }) {
+export function DesignPicker({
+  value,
+  onChange,
+  name = "gift-card-design",
+}: {
+  value: string;
+  onChange: (id: string) => void;
+  name?: string;
+}) {
   return (
     <fieldset>
       <legend className="text-sm font-semibold">Card design</legend>
@@ -302,8 +322,8 @@ export function GiftTag({ to, message, from }: { to?: string | null; message?: s
             To <span className="font-sans text-sm font-semibold tracking-normal text-ink normal-case">{to}</span>
           </span>
         )}
-        {message && <span className="block mt-1 font-serif text-base break-words italic">&ldquo;{message}&rdquo;</span>}
-        {from && <span className="block mt-1 text-right font-mono text-[10px] tracking-wider text-muted uppercase">From {from}</span>}
+        {message && <span className="mt-1 block font-serif text-base break-words italic">&ldquo;{message}&rdquo;</span>}
+        {from && <span className="mt-1 block text-right font-mono text-[10px] tracking-wider text-muted uppercase">From {from}</span>}
       </div>
     </div>
   );
@@ -313,7 +333,11 @@ export function GiftTag({ to, message, from }: { to?: string | null; message?: s
 export function GiftTile({ design, className }: { design?: string | null; className?: string }) {
   const d = giftCardDesign(design);
   return (
-    <span aria-hidden className={cx("relative flex aspect-square shrink-0 overflow-hidden rounded-[10px] border border-ink/20", className)} style={face(d)}>
+    <span
+      aria-hidden
+      className={cx("relative flex aspect-square shrink-0 overflow-hidden rounded-[10px] border border-ink/20", className)}
+      style={face(d)}
+    >
       <span className="absolute inset-y-0 left-1/2 w-[12%] -translate-x-1/2" style={{ background: d.ribbon }} />
       <span className="absolute inset-x-0 top-1/2 h-[12%] -translate-y-1/2" style={{ background: d.ribbon }} />
       <Bow fill={d.ribbon} stroke={d.bowStroke} className="absolute top-1/2 left-1/2 w-[72%] -translate-x-1/2 -translate-y-[62%]" />
