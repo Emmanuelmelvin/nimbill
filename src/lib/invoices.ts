@@ -1,5 +1,5 @@
 import "server-only";
-import { and, desc, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { getAddress } from "viem";
 import { getDb, schema } from "./db";
 import type { Invoice, LineItem, PaymentIssueReason, Quote } from "./db/schema";
@@ -13,6 +13,7 @@ import { LUNA_PER_NIM, USDT_DECIMALS } from "./currencies";
 import { decodeData, nimiq, polygon, sameNimAddress, type NimTx } from "./clients";
 import { PRICE_LOCK_GRACE_MS, PRICE_LOCK_MS, txHashUsed, uniqueUsdtAmount } from "./usdt-amounts";
 import { recordInvoicePaid, recordPaymentIssue } from "./webhooks";
+import { activateFundedCard, amountDue, kindOfGiftCardId, releaseCredit, settleCreditOnPaid, toCents } from "./gift-card-ledger";
 
 export const QUOTE_TTL_MS = PRICE_LOCK_MS;
 // A payment broadcast just before a quote expires still counts if it lands within this window.
@@ -190,6 +191,8 @@ export async function cancelInvoice(id: string, merchantAddress: string): Promis
     .set({ status: "cancelled" })
     .where(and(eq(schema.invoices.id, id), eq(schema.invoices.merchantAddress, merchantAddress), eq(schema.invoices.status, "unpaid")))
     .returning({ id: schema.invoices.id });
+  // A gift card on it gets its money back.
+  if (rows.length) await releaseCredit(id, "closed");
   return rows.length > 0;
 }
 
@@ -232,10 +235,13 @@ export async function createQuote(
   if (inv.status !== "unpaid")
     throw Errors.badRequest(inv.status === "paid" ? "This invoice is already paid." : "This invoice was cancelled.");
   if (asset === "USDT" && !inv.merchantEvmAddress) throw Errors.badRequest("This merchant does not accept USDT yet.");
+  // A gift card on the invoice already pays part of it: only the rest is priced.
+  const due = Number(amountDue(inv));
+  if (due <= 0) throw Errors.badRequest("The gift card on this invoice already covers all of it.");
   // Sample invoices show the basic flow; they take no tips.
   const tipFiat = inv.isDemo ? 0 : Math.max(0, Math.round(tip * 100) / 100);
   const rate = await getRate(asset, inv.currency);
-  const coins = (Number(inv.total) + tipFiat) / rate;
+  const coins = (due + tipFiat) / rate;
   // Round up to 0.01 of the coin so the merchant never receives less than the invoice total.
   const unit = asset === "NIM" ? LUNA_PER_NIM : 10 ** USDT_DECIMALS;
   const step = unit / 100;
@@ -256,6 +262,7 @@ export async function createQuote(
       rate: String(rate),
       tip: tipFiat.toFixed(2),
       payerEmail: cleanPayerEmail,
+      credit: inv.creditApplied ?? "0",
       expiresAt: new Date(Date.now() + ttlMs),
     })
     .returning();
@@ -290,12 +297,28 @@ async function quotesFor(invoiceIds: string[]): Promise<Quote[]> {
 }
 
 /**
+ * A price locked while a gift card took `q.credit` off still pays the invoice only while at least that
+ * much is taken off: otherwise removing the card after locking would leave part of the invoice unpaid.
+ * (A card put on after the lock is fine: the payment covered more, and the difference goes back on
+ * the card, see settleCreditOnPaid.)
+ */
+export const quoteFitsCredit = (q: Pick<Quote, "credit">, inv: Pick<Invoice, "creditApplied">) =>
+  toCents(q.credit) <= toCents(inv.creditApplied);
+
+/**
  * The quote this payment settles, sent before the lock (plus grace) expired.
  * NIM: largest quote the value covers (the memo already identifies the invoice).
  * USDT: the amount must match exactly, because the unique amount is what identifies the invoice.
  */
-function matchQuote(quotes: Quote[], asset: "NIM" | "USDT", value: bigint, txTime: number): Quote | null {
+function matchQuote(
+  quotes: Quote[],
+  asset: "NIM" | "USDT",
+  value: bigint,
+  txTime: number,
+  inv: Pick<Invoice, "creditApplied">,
+): Quote | null {
   const ok = quotes
+    .filter((q) => quoteFitsCredit(q, inv))
     .filter((q) => q.asset === asset && (asset === "USDT" ? value === BigInt(q.amount) : value >= BigInt(q.amount)))
     .filter((q) => txTime >= q.createdAt.getTime() - 60_000 && txTime <= q.expiresAt.getTime() + QUOTE_GRACE_MS);
   ok.sort((a, b) => Number(BigInt(b.amount) - BigInt(a.amount)));
@@ -342,23 +365,45 @@ async function markPaid(
         paidTip: Number(q.tip) > 0 ? q.tip : null,
         ...(resolvedPayerEmail ? { payerEmail: resolvedPayerEmail } : {}),
       })
-      .where(and(eq(schema.invoices.id, inv.id), eq(schema.invoices.status, "unpaid"), isNull(schema.invoices.paidTxHash)))
+      .where(
+        and(
+          eq(schema.invoices.id, inv.id),
+          eq(schema.invoices.status, "unpaid"),
+          isNull(schema.invoices.paidTxHash),
+          // Checked again in the same update: a gift card removed a moment ago can't leave part of
+          // the invoice unpaid (see quoteFitsCredit).
+          sql`coalesce(${schema.invoices.creditApplied}, '0')::numeric >= ${q.credit}::numeric`,
+        ),
+      )
       .returning();
   } catch {
     // unique(paid_tx_hash): this transaction already paid another invoice
     return null;
   }
   // The update only matches while the invoice is still unpaid, so exactly one caller ever gets
-  // a row back here, however often verify or recovery run. That makes this the one place to
-  // announce the payment (it only schedules the email; it cannot throw or slow this down),
-  // and to number a board invoice.
+  // a row back here, however often verify or recovery run.
   if (!updated) return null;
-  const final = updated.source === "board" && !updated.isDemo ? await assignBoardNumber(updated) : updated;
-  notifyInvoicePaid(final);
+  return afterPaid(updated, q.credit);
+}
+
+/**
+ * Everything that follows an invoice turning paid, run once by whoever made it paid (markPaid, or
+ * lib/gift-cards.ts when a gift card covers all of it): the gift card on it is spent, a gift card it
+ * bought is switched on, a board invoice gets its number, and the payment is announced (that only
+ * schedules the email; it cannot throw or slow this down).
+ */
+export async function afterPaid(paid: Invoice, lockedCredit: string): Promise<Invoice> {
+  let inv = await settleCreditOnPaid(paid, lockedCredit);
+  if (!inv.isDemo) {
+    const card = await activateFundedCard(inv);
+    if (card) track("gift_card_activated", card.merchantAddress, { kind: card.kind, currency: card.currency });
+  }
+  if (inv.source === "board" && !inv.isDemo) inv = await assignBoardNumber(inv);
+  notifyInvoicePaid(inv);
   // Store webhook ("Pay with NimBill"), for invoices a store created with a signed request. Queued
   // here, delivered by the webhook worker. Never throws, so it can't undo or fail the payment.
-  await recordInvoicePaid(final);
-  return final;
+  await recordInvoicePaid(inv);
+  return inv;
 }
 
 export type VerifyResult =
@@ -385,7 +430,7 @@ export function nimPaymentIssue(
   if (inv.status !== "unpaid") return { reason: "invoice_closed", lockedAmount: null };
   const value = BigInt(tx.value);
   const nim = quotes.filter((q) => q.invoiceId === inv.id && q.asset === "NIM");
-  if (matchQuote(nim, "NIM", value, tx.timestamp)) return null;
+  if (matchQuote(nim, "NIM", value, tx.timestamp, inv)) return null;
   // Sent while a price was locked, but less than it: report the latest lock it fell short of.
   const during = nim
     .filter((q) => tx.timestamp >= q.createdAt.getTime() - 60_000 && tx.timestamp <= q.expiresAt.getTime() + QUOTE_GRACE_MS)
@@ -462,7 +507,7 @@ export async function verifyPayment(
     if (!tx) return { status: "pending", message: "Waiting for the transaction to be included in a block…" };
     if (!tx.executionResult) return { status: "rejected", message: "The transaction failed on-chain." };
     if (!nimTxMatches(inv, tx)) return { status: "rejected", message: "This transaction does not pay this invoice." };
-    const q = matchQuote(quotes, "NIM", BigInt(tx.value), tx.timestamp);
+    const q = matchQuote(quotes, "NIM", BigInt(tx.value), tx.timestamp, inv);
     if (!q) {
       await reportNimIssue(inv, quotes, tx);
       return { status: "rejected", message: "The amount paid is lower than the locked price, or the price lock expired." };
@@ -487,7 +532,7 @@ export async function verifyPayment(
   const t = tx.transfers.find((x) => getAddress(x.to) === merchant);
   if (!t) return { status: "rejected", message: "This transaction does not send USDT to the merchant." };
   if (!t.confirmed) return { status: "pending", message: "Confirming on Polygon…" };
-  const q = matchQuote(quotes, "USDT", t.value, t.timestamp);
+  const q = matchQuote(quotes, "USDT", t.value, t.timestamp, inv);
   if (!q)
     return { status: "rejected", message: "The amount paid doesn't match the locked price for this invoice, or the price lock expired." };
   const updated = await markPaid(inv, q, txHash, t.from, new Date(t.timestamp), t.value, payerEmail);
@@ -512,6 +557,8 @@ export async function settleSwapPayment(inv: Invoice, q: Quote, txHash: string):
   if (inv.status === "paid") return { status: "paid", invoice: inv };
   if (inv.status !== "unpaid") return { status: "rejected", message: "This invoice was closed before the payment arrived." };
   if (q.invoiceId !== inv.id || q.asset !== "USDT") return { status: "rejected", message: "This payment is for another invoice." };
+  if (!quoteFitsCredit(q, inv))
+    return { status: "rejected", message: "The gift card was taken off this invoice after the price was locked, so this payment covers too little." };
   if (!/^0x[0-9a-f]{64}$/i.test(txHash)) return { status: "rejected", message: "Invalid transaction hash." };
   if (!inv.merchantEvmAddress) return { status: "rejected", message: "This merchant does not accept USDT." };
   const tx = await polygon.getUsdtTransfers(txHash);
@@ -582,7 +629,7 @@ async function reconcileNim(merchantAddress: string, unpaid: Invoice[], quotes: 
     const invQuotes = quotes.filter((q) => q.invoiceId === inv.id);
     for (const tx of txs) {
       if (!nimTxMatches(inv, tx)) continue;
-      const q = matchQuote(invQuotes, "NIM", BigInt(tx.value), tx.timestamp);
+      const q = matchQuote(invQuotes, "NIM", BigInt(tx.value), tx.timestamp, inv);
       const updated = q ? await markPaid(inv, q, tx.hash, tx.from, new Date(tx.timestamp), BigInt(tx.value)) : null;
       if (updated) {
         paid.add(inv.id);
@@ -634,6 +681,7 @@ async function reconcileUsdt(unpaid: Invoice[], quotes: Quote[], paid: Set<strin
             "USDT",
             t.value,
             t.timestamp,
+            byId.get(id)!,
           ),
         }))
         .filter((h): h is { inv: Invoice; q: Quote } => !!h.q && !paid.has(h.inv.id));
@@ -677,9 +725,16 @@ export function publicInvoice(inv: Invoice) {
     /** Store invoices: the last moment a price can be locked. Null = doesn't expire. */
     expiresAt: inv.expiresAt?.toISOString() ?? null,
     recurringId: inv.recurringId,
+    /** A gift card or prepaid balance taking `amount` off the total. Null = none. */
+    credit: inv.giftCardId && inv.creditApplied ? { amount: inv.creditApplied, kind: kindOfGiftCardId(inv.giftCardId) } : null,
+    /** What is left to pay after the gift card, in `currency`. "0.00" once paid. */
+    amountDue: inv.status === "paid" ? "0.00" : amountDue(inv),
+    /** When it was paid, also for one a gift card paid in full (where `payment` is null). */
+    paidAt: inv.paidAt?.toISOString() ?? null,
     memo: paymentMemo(inv.id),
+    // Null for an invoice a gift card paid in full: no coin moved, so there's no transaction.
     payment:
-      inv.status === "paid"
+      inv.status === "paid" && inv.paidAsset
         ? {
             asset: inv.paidAsset!,
             amount: inv.paidAmount!,
@@ -706,7 +761,8 @@ export async function getStats() {
       amount: sql<string>`coalesce(sum((${schema.invoices.paidAmount})::numeric), 0)::text`,
     })
     .from(schema.invoices)
-    .where(eq(schema.invoices.status, "paid"))
+    // On-chain payments only: an invoice a gift card paid in full moved no coins.
+    .where(and(eq(schema.invoices.status, "paid"), isNotNull(schema.invoices.paidAsset)))
     .groupBy(schema.invoices.isDemo, schema.invoices.paidAsset);
   const [{ created }] = await db
     .select({ created: sql<number>`count(*)::int` })
@@ -724,7 +780,7 @@ export async function getStats() {
       isDemo: schema.invoices.isDemo,
     })
     .from(schema.invoices)
-    .where(eq(schema.invoices.status, "paid"))
+    .where(and(eq(schema.invoices.status, "paid"), isNotNull(schema.invoices.paidAsset)))
     .orderBy(desc(schema.invoices.paidAt))
     .limit(20);
   return { groups: rows, invoicesCreated: created, recent };

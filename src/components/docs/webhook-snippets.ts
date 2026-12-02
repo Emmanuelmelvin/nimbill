@@ -143,7 +143,8 @@ app.post("/nimbill/webhook", express.raw({ type: "application/json" }), async (r
     const invoice = event.data.invoice;
     const order = await db.orders.findByNimbillInvoiceId(invoice.id);
     if (order && Number(invoice.total) === order.total && invoice.currency === order.currency) {
-      await db.orders.markPaid(order.id, { txHash: invoice.payment.txHash });
+      // payment is null when a gift card paid the whole order (no coins moved).
+      await db.orders.markPaid(order.id, { txHash: invoice.payment?.txHash ?? null });
     }
   }
   if (event.type === "invoice.expired" && !event.test) {
@@ -187,7 +188,8 @@ def nimbill_webhook():
         invoice = event["data"]["invoice"]
         order = find_order_by_nimbill_invoice_id(invoice["id"])
         if order and float(invoice["total"]) == order["total"] and invoice["currency"] == order["currency"]:
-            mark_order_paid(order["id"], invoice["payment"]["txHash"])
+            # payment is None when a gift card paid the whole order (no coins moved).
+            mark_order_paid(order["id"], (invoice["payment"] or {}).get("txHash"))
     elif event["type"] == "invoice.expired" and not event["test"]:
         # Nobody paid in time, and it can't be paid now: release the stock held for the order.
         cancel_order_by_nimbill_invoice_id(event["data"]["invoice"]["id"])
@@ -222,7 +224,8 @@ if ($event['type'] === 'invoice.paid' && !$event['test']) {
   $invoice = $event['data']['invoice'];
   $order = find_order_by_nimbill_invoice_id($invoice['id']);
   if ($order && (float) $invoice['total'] === (float) $order['total'] && $invoice['currency'] === $order['currency']) {
-    mark_order_paid($order['id'], $invoice['payment']['txHash']);
+    // payment is null when a gift card paid the whole order (no coins moved).
+    mark_order_paid($order['id'], $invoice['payment']['txHash'] ?? null);
   }
 } elseif ($event['type'] === 'invoice.expired' && !$event['test']) {
   // Nobody paid in time, and it can't be paid now: release the stock held for the order.

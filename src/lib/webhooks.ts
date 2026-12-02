@@ -358,6 +358,14 @@ export async function recordPaymentIssue(inv: Invoice, issue: PaymentIssue): Pro
   await recordEvent(inv, "invoice.payment_issue", issue);
 }
 
+/**
+ * Queue "invoice.gift_card_used": a gift card or prepaid balance went on a store invoice. Once per
+ * invoice. When it covers the whole invoice, invoice.paid follows as usual. Never throws.
+ */
+export async function recordGiftCardUsed(inv: Invoice): Promise<void> {
+  await recordEvent(inv, "invoice.gift_card_used");
+}
+
 async function recordEvent(inv: Invoice, type: StoreEventType, issue?: PaymentIssue): Promise<void> {
   if (!inv.integrationId || inv.isDemo) return;
   try {

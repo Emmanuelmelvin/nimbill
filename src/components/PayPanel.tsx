@@ -3,13 +3,14 @@ import { QRCodeSVG } from "qrcode.react";
 import { posthog } from "posthog-js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Hex } from "viem";
-import { api, type PublicInvoice } from "@/lib/client/api";
+import { api, type GiftCardPreview, type PublicInvoice } from "@/lib/client/api";
 import { getNimiq, nimiqPaymentUri, useNimiq, walletErrorMessage } from "@/lib/client/nimiq";
 import { polygonWallet } from "@/lib/client/wallet";
 import { formatAsset, formatFiat } from "@/lib/currencies";
 import { AppError, Errors } from "@/lib/errors";
 import { MAX_TIP, PayerEmail } from "@/lib/schemas";
 import { CurrencyLabel } from "./CurrencyIcon";
+import { GiftTile } from "./GiftCardArt";
 import { CoinLogo, PayFromOtherChain, savedPayinId } from "./PayFromOtherChain";
 import {
   Alert,
@@ -65,10 +66,16 @@ const cents = (n: number) => Math.round(n * 100) / 100;
 export function PayPanel({
   inv,
   onPaid,
+  onChanged,
+  giftCards = true,
   selfPreview,
 }: {
   inv: PublicInvoice;
   onPaid: (inv: PublicInvoice, payerEmail?: string) => void;
+  /** A gift card went on or came off: the invoice with its new amount due. */
+  onChanged?: (inv: PublicInvoice) => void;
+  /** Offer "Use a gift card" (not on an invoice that buys one). */
+  giftCards?: boolean;
   selfPreview?: boolean;
 }) {
   const { state } = useNimiq();
@@ -129,7 +136,7 @@ export function PayPanel({
   );
 
   const completePayment = useCallback(
-    (paid: PublicInvoice, paymentAsset: Asset | "other_chain") => {
+    (paid: PublicInvoice, paymentAsset: Asset | "other_chain" | "gift_card") => {
       posthog.capture("pay_screen_completed", {
         currency: paid.currency,
         payment_asset: paymentAsset,
@@ -270,6 +277,9 @@ export function PayPanel({
         />
       ) : phase.k === "choose" || phase.k === "quoting" ? (
         <>
+          {(giftCards || inv.credit) && !inv.isDemo && (
+            <GiftCardField inv={inv} onChanged={(next) => (next.status === "paid" ? completePayment(next, "gift_card") : onChanged?.(next))} />
+          )}
           {canSwitch && (
             <SegmentedControl kind="radio" label="Pay with" size="md" block options={ASSETS} value={asset} onChange={chooseAsset} />
           )}
@@ -388,6 +398,186 @@ export function PayPanel({
   );
 }
 
+/**
+ * "Use a gift card": the payer types a code from this business and it comes off what they pay. A
+ * prepaid balance is put on by NimBill itself and shows here the same way. A typed code is checked
+ * first and the payer sees what it takes off and what's left before it goes on. When the card covers
+ * everything, confirming pays the invoice and there's nothing left to send.
+ */
+function GiftCardField({ inv, onChanged }: { inv: PublicInvoice; onChanged: (inv: PublicInvoice) => void }) {
+  const [open, setOpen] = useState(false);
+  const [code, setCode] = useState("");
+  const [preview, setPreview] = useState<GiftCardPreview | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const prepaid = inv.credit?.kind === "prepaid";
+
+  async function run(fn: () => Promise<void>) {
+    setBusy(true);
+    setError(null);
+    try {
+      await fn();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  const check = () =>
+    run(async () => {
+      const r = await api<{ preview: GiftCardPreview }>(`/api/invoices/${inv.id}/gift-card`, { method: "POST", body: { code, preview: true } });
+      setPreview(r.preview);
+    });
+  const send = (method: "POST" | "DELETE") =>
+    run(async () => {
+      const r = await api<{ invoice: PublicInvoice }>(`/api/invoices/${inv.id}/gift-card`, {
+        method,
+        ...(method === "POST" ? { body: { code } } : {}),
+      });
+      setCode("");
+      setPreview(null);
+      setOpen(false);
+      onChanged(r.invoice);
+    });
+  const close = () => {
+    setOpen(false);
+    setPreview(null);
+    setCode("");
+    setError(null);
+  };
+
+  if (inv.credit) {
+    return (
+      <div className="space-y-2 rounded-[14px] border border-ink p-3">
+        <div className="flex items-center gap-3">
+          <GiftTile design={prepaid ? "midnight" : undefined} className="w-10" />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold">{prepaid ? "Paid from your prepaid balance" : "Gift card used"}</p>
+            <p className="text-xs text-muted">
+              Total {formatFiat(inv.total, inv.currency)} · {prepaid ? "balance" : "card"} −{formatFiat(inv.credit.amount, inv.currency)}
+            </p>
+          </div>
+          <TextButton onClick={() => send("DELETE")} disabled={busy}>
+            Remove
+          </TextButton>
+        </div>
+        <p className="flex items-baseline justify-between border-t border-line pt-2 text-sm">
+          <span className="text-muted">Left to pay</span>
+          <span className="text-lg font-bold tabular-nums">{formatFiat(inv.amountDue, inv.currency)}</span>
+        </p>
+        {error && <p className="text-sm font-medium">{error}</p>}
+      </div>
+    );
+  }
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="flex w-full items-center gap-3 rounded-[14px] border border-dashed border-ink/40 p-3 text-left transition-colors hover:border-ink"
+      >
+        <GiftTile className="w-10" />
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold">Have a gift card?</span>
+          <span className="block text-xs text-muted">Use a {inv.merchantName} gift card to pay all or part of this.</span>
+        </span>
+        <span aria-hidden className="text-lg">
+          +
+        </span>
+      </button>
+    );
+  }
+
+  if (preview) {
+    const name = preview.kind === "prepaid" ? "Prepaid balance" : "Gift card";
+    return (
+      <div className="space-y-3 rounded-[14px] border border-ink p-3">
+        <div className="flex items-center gap-3">
+          <GiftTile design={preview.kind === "prepaid" ? "midnight" : preview.design} className="w-10" />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold">
+              {name} ending {preview.last4}
+            </p>
+            <p className="text-xs text-muted">{formatFiat(preview.balance, preview.currency)} on the card</p>
+          </div>
+        </div>
+        <dl className="space-y-1.5 border-t border-line pt-3 text-sm">
+          <div className="flex justify-between gap-3">
+            <dt className="text-muted">Invoice total</dt>
+            <dd className="tabular-nums">{formatFiat(inv.total, inv.currency)}</dd>
+          </div>
+          <div className="flex justify-between gap-3">
+            <dt className="text-muted">From the {preview.kind === "prepaid" ? "balance" : "card"}</dt>
+            <dd className="tabular-nums">−{formatFiat(preview.amount, preview.currency)}</dd>
+          </div>
+          <div className="flex items-baseline justify-between gap-3 border-t border-line pt-1.5">
+            <dt className="font-semibold">Left to pay</dt>
+            <dd className="text-lg font-bold tabular-nums">{formatFiat(preview.leftToPay, preview.currency)}</dd>
+          </div>
+        </dl>
+        <p className="text-xs text-muted">
+          {preview.coversAll
+            ? "The card covers all of it, so the invoice will be paid. No crypto payment needed."
+            : `You'll pay the other ${formatFiat(preview.leftToPay, preview.currency)} in the next step.`}{" "}
+          {Number(preview.balanceAfter) > 0
+            ? `${formatFiat(preview.balanceAfter, preview.currency)} stays on the card for next time.`
+            : "This uses up the card."}
+        </p>
+        {error && <p className="text-sm font-medium">{error}</p>}
+        <Button className="w-full" loading={busy} onClick={() => send("POST")}>
+          {preview.coversAll ? `Pay ${formatFiat(preview.amount, preview.currency)} with the card` : `Use ${formatFiat(preview.amount, preview.currency)} from the card`}
+        </Button>
+        <div className="flex justify-between">
+          <TextButton
+            onClick={() => {
+              setPreview(null);
+              setError(null);
+            }}
+            disabled={busy}
+          >
+            Use a different code
+          </TextButton>
+          <TextButton onClick={close} disabled={busy}>
+            Cancel
+          </TextButton>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <form
+      className="space-y-2 rounded-[14px] border border-ink p-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (code.trim()) void check();
+      }}
+    >
+      <Field label="Gift card code" htmlFor="gift-card-code" size="sm" hint="It starts with GIFT-. Spaces and dashes don't matter.">
+        <div className="flex gap-2">
+          <Input
+            id="gift-card-code"
+            value={code}
+            onChange={(e) => setCode(e.target.value.toUpperCase())}
+            placeholder="GIFT-XXXX-XXXX-XXXX-XXXX"
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            autoFocus
+            mono
+          />
+          <Button type="submit" size="sm" loading={busy} disabled={!code.trim()}>
+            Check
+          </Button>
+        </div>
+      </Field>
+      {error && <p className="text-sm font-medium">{error}</p>}
+      <TextButton onClick={close}>Cancel</TextButton>
+    </form>
+  );
+}
+
 /** Optional email input so the payer receives the paid invoice details and a downloadable PDF receipt. */
 function PayerEmailField({ value, onChange, invalid }: { value: string; onChange: (v: string) => void; invalid: boolean }) {
   return (
@@ -479,9 +669,9 @@ function TipPicker({
         tip > 0 && (
           <p className="flex items-baseline justify-between gap-3 text-sm">
             <span className="text-muted">
-              {formatFiat(inv.total, inv.currency)} + {formatFiat(tip, inv.currency)} tip
+              {formatFiat(inv.amountDue, inv.currency)} + {formatFiat(tip, inv.currency)} tip
             </span>
-            <span className="font-bold tabular-nums">{formatFiat(cents(total + tip), inv.currency)}</span>
+            <span className="font-bold tabular-nums">{formatFiat(cents(Number(inv.amountDue) + tip), inv.currency)}</span>
           </p>
         )
       )}
@@ -513,7 +703,8 @@ function QuoteBox({
         </p>
         <p className="mt-1 text-sm text-paper/70">
           <CoinText>
-            for {formatFiat(inv.total, inv.currency)}
+            for {formatFiat(inv.amountDue, inv.currency)}
+            {inv.credit && ` left after the ${inv.credit.kind === "prepaid" ? "prepaid balance" : "gift card"}`}
             {tip > 0 && ` + ${formatFiat(tip, inv.currency)} tip`} · 1 {quote.asset} ={" "}
             {rate < 0.01 ? rate.toPrecision(3) : rate.toLocaleString(undefined, { maximumFractionDigits: 4 })} {inv.currency}
           </CoinText>

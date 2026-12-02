@@ -62,7 +62,7 @@ Running from a clone of this repo instead? Use `"command": "node"` with `"args":
 
 ---
 
-## Available MCP Tools (16 Tools)
+## Available MCP Tools (20 Tools)
 
 | Tool              | Description                                                                                              |
 | ----------------- | -------------------------------------------------------------------------------------------------------- |
@@ -82,3 +82,7 @@ Running from a clone of this repo instead? Use `"command": "node"` with `"args":
 | `cash_cheque`     | Cash a cheque link or `CHQ-…` code on-chain to the agent's wallet or any `@tag`                          |
 | `cancel_cheque`   | Cancel an uncashed cheque written by the agent and reclaim the NIM                                       |
 | `list_cheques`    | List all cheques written by the agent                                                                    |
+| `create_gift_card` | Make a gift card (`GIFT-…` code) or start a client's prepaid balance (an invoice that fills it)        |
+| `check_gift_card` | See what's left on a gift card or prepaid balance, where it can be spent and where the money went      |
+| `use_gift_card`   | Take a gift card off an unpaid invoice from the same merchant; one that covers it all pays it           |
+| `list_gift_cards` | List the agent's gift cards and prepaid balances, with what's left on each                             |

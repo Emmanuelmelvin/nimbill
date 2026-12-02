@@ -58,6 +58,17 @@ export default async function ReceiveWebhooks() {
             "What arrived on-chain, in the smallest unit (Luna for NIM, 1 NIM = 100000; 6 decimals for USDT). Includes the tip.",
           ],
           ["data.invoice.payment.txHash", "string", "The transaction, for your records or a block explorer link."],
+          [
+            "data.invoice.payment",
+            "object | null",
+            "Null on a paid invoice when a gift card or prepaid balance paid all of it: no coins moved, so there's no transaction. It's still paid.",
+          ],
+          [
+            "data.invoice.giftCard",
+            "object | null",
+            "{ amount, kind }: what a gift card (kind gift_card) or prepaid balance (kind prepaid) took off the total, in data.invoice.currency. Null if none.",
+          ],
+          ["data.invoice.amountDue", "decimal string", "What is left to pay in coins after the gift card. \"0.00\" once paid."],
           ["data.invoice.reference, metadata", "", "What you sent when creating the invoice."],
           ["data.invoice.number", "string", "The merchant's invoice number (INV-…), given when it is paid."],
         ]}
@@ -67,7 +78,7 @@ export default async function ReceiveWebhooks() {
       <DefinitionBox
         title="Event types"
         rows={[
-          ["invoice.paid", "", "An invoice your store created was paid and confirmed on-chain. Sent once per invoice."],
+          ["invoice.paid", "", "An invoice your store created was paid: confirmed on-chain, or covered by a gift card. Sent once per invoice."],
           [
             "invoice.expired",
             "",
@@ -78,12 +89,17 @@ export default async function ReceiveWebhooks() {
             "NIM only",
             "NIM for one of your invoices arrived but didn't pay it: too little, too late, or a second payment. Sent once per transaction.",
           ],
+          [
+            "invoice.gift_card_used",
+            "",
+            "A gift card or prepaid balance went on one of your invoices: data.invoice.giftCard says how much. If it covers everything, invoice.paid follows straight away.",
+          ],
           ["webhook.test", "", "Sent from Settings → Webhooks, with a made-up paid invoice and test: true."],
         ]}
       />
       <p className="text-muted">
         <strong className="text-ink">Pick the ones you want</strong> under <span className={mono}>Events to receive</span> in Settings →
-        Webhooks. All three are on for a new endpoint. Events you untick are never sent, so they can&apos;t fail or count against your URL;
+        Webhooks. All of them are on for a new endpoint. Events you untick are never sent, so they can&apos;t fail or count against your URL;
         one that was already waiting when you unticked it is dropped, and Recent events says why. <span className={mono}>webhook.test</span>{" "}
         is always sent when you ask for it.
       </p>

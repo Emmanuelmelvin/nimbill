@@ -175,6 +175,11 @@ export const BOARD_TABS: Tab[] = [
     icon: <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />,
   },
   { href: "/board/products", label: "Products", icon: <path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10" /> },
+  {
+    href: "/board/gift-cards",
+    label: "Gift cards",
+    icon: <path d="M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8C9 8 7 6.5 7 5a2 2 0 0 1 4 0c0 1.5 1 3 1 3zm0 0c3 0 5-1.5 5-3a2 2 0 0 0-4 0c0 1.5-1 3-1 3z" />,
+  },
   { href: "/board/orders", label: "Orders", icon: <path d="M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1" /> },
 ];
 

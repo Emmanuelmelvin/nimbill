@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { BoardPage } from "@/components/BoardPage";
+import { GiftTile } from "@/components/GiftCardArt";
 import { ProductImage } from "@/components/ProductImage";
 import { Alert, Badge, Card, EmptyState, LinkButton, Loader } from "@/components/ui";
 import { api } from "@/lib/client/api";
@@ -53,7 +54,11 @@ function ProductList() {
           {products.map((p) => (
             <li key={p.id}>
               <Link href={`/board/products/${p.id}`} className="flex items-center gap-3 p-3 transition-colors hover:bg-subtle">
-                <ProductImage src={p.imageUrl} alt="" className="w-14" />
+                {p.kind === "gift_card" && !p.imageUrl ? (
+                  <GiftTile design={p.design} className="w-14" />
+                ) : (
+                  <ProductImage src={p.imageUrl} alt="" className="w-14" />
+                )}
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">{p.name}</p>
                   <p className="font-mono text-sm tabular-nums">
@@ -61,6 +66,7 @@ function ProductList() {
                     {p.sold > 0 && <span className="text-muted"> · {p.sold} sold</span>}
                   </p>
                 </div>
+                {p.kind === "gift_card" && <Badge variant="outline">Gift card</Badge>}
                 {!p.active && <Badge variant="muted">Hidden</Badge>}
                 <span aria-hidden className="font-mono text-muted">
                   →

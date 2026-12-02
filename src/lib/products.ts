@@ -47,6 +47,8 @@ export async function createProduct(merchantAddress: string, input: z.output<typ
       price: input.price.toFixed(2),
       currency: input.currency,
       active: input.active ?? true,
+      kind: input.kind ?? "item",
+      design: input.design ?? null,
     })
     .returning();
   return p;
@@ -63,6 +65,8 @@ export async function updateProduct(id: string, merchantAddress: string, input: 
       ...(input.price !== undefined ? { price: input.price.toFixed(2) } : {}),
       ...(input.currency !== undefined ? { currency: input.currency } : {}),
       ...(input.active !== undefined ? { active: input.active } : {}),
+      ...(input.kind !== undefined ? { kind: input.kind } : {}),
+      ...(input.design !== undefined ? { design: input.design } : {}),
       updatedAt: new Date(),
     })
     .where(eq(schema.products.id, id))
@@ -126,6 +130,10 @@ export function productView(p: Product) {
     price: p.price,
     currency: p.currency,
     active: p.active,
+    /** "gift_card": buying it gives the buyer a gift card worth the price. */
+    kind: p.kind,
+    /** Gift card products: how the card looks (lib/gift-card-designs.ts). */
+    design: p.design,
     imageUrl: p.imageVersion ? `/api/products/${p.id}/image?v=${p.imageVersion}` : null,
     createdAt: p.createdAt.toISOString(),
   };

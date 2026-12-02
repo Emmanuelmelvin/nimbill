@@ -1,6 +1,7 @@
 import "server-only";
 import { and, eq, gt, inArray, isNotNull, lte, notExists, sql } from "drizzle-orm";
 import { getDb, schema } from "./db";
+import { releaseCredit } from "./gift-card-ledger";
 import { reconcileMerchant, scanNimPaymentIssues } from "./invoices";
 import { logger } from "./logger";
 import { track } from "./analytics";
@@ -134,6 +135,8 @@ export async function expireStoreInvoices(limit = 100): Promise<number> {
     .where(and(inArray(schema.invoices.id, ready), eq(schema.invoices.status, "unpaid")))
     .returning();
   for (const inv of expired) {
+    // A gift card on it gets its money back.
+    if (inv.giftCardId) await releaseCredit(inv.id, "closed");
     await recordInvoiceExpired(inv);
     track("invoice_expired", inv.merchantAddress, { kind: "store", currency: inv.currency });
   }

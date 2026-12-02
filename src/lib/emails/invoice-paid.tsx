@@ -5,6 +5,13 @@ import { appUrl, formatUtc, MERCHANT_WHY, oneLine } from "./format";
 import { renderEmail, type Email } from "./render";
 import { Actions, Details, EmailLayout, Footnote, Note, SectionLabel, type DetailRow } from "./ui";
 
+/** The gift card or prepaid balance that paid part of `inv` (or all of it), or null. */
+function creditOn(inv: Invoice) {
+  const amount = inv.giftCardId ? Number(inv.creditApplied ?? 0) : 0;
+  if (amount <= 0) return null;
+  return { amount, name: inv.giftCardId!.startsWith("pb_") ? "prepaid balance" : "gift card" };
+}
+
 /** The merchant's "invoice paid" message. */
 export function paidEmail(inv: Invoice): Promise<Email> {
   const client = oneLine(inv.clientName);
@@ -16,21 +23,28 @@ export function paidEmail(inv: Invoice): Promise<Email> {
     ["Client", client],
     ["Amount", amount],
   ];
+  const credit = creditOn(inv);
   if (tip > 0) rows.push(["Tip", formatFiat(tip, inv.currency)]);
+  if (credit) rows.push([`From a ${credit.name}`, formatFiat(credit.amount, inv.currency)]);
   if (inv.paidAsset && inv.paidAmount) rows.push(["Received", formatAsset(inv.paidAmount, inv.paidAsset)]);
   if (inv.paidAt) rows.push(["Paid", formatUtc(inv.paidAt)]);
 
   const intro =
-    tip > 0
+    (tip > 0
       ? `${client} paid invoice ${inv.number} and added a ${formatFiat(tip, inv.currency)} tip.`
-      : `${client} paid invoice ${inv.number}.`;
+      : `${client} paid invoice ${inv.number}.`) +
+    (credit ? ` ${formatFiat(credit.amount, inv.currency)} of it came off a ${credit.name} you issued.` : "");
 
   return renderEmail(
     `${inv.number} paid: ${amount} from ${client}`,
     <EmailLayout heading={`Invoice ${inv.number} was paid`} intro={intro}>
       <Details rows={rows} />
       <Actions links={[{ href: appUrl(`/i/${inv.id}`), label: "View invoice" }]} />
-      <Note>The payment went straight to your wallet and was verified on-chain.</Note>
+      <Note>
+        {inv.paidAsset
+          ? "The payment went straight to your wallet and was verified on-chain."
+          : `The ${credit?.name ?? "gift card"} covered all of it, so no coins moved this time. You were paid when the card was bought.`}
+      </Note>
       <Footnote>{MERCHANT_WHY}</Footnote>
     </EmailLayout>,
   );
@@ -54,7 +68,10 @@ export function payerReceiptEmail(inv: Invoice): Promise<Email> {
     ["Billed to", client],
     ["Amount", amount],
   ];
-  if (tip > 0) rows.push(["Tip", formatFiat(tip, inv.currency)], ["Total paid", totalPaid]);
+  const credit = creditOn(inv);
+  if (tip > 0) rows.push(["Tip", formatFiat(tip, inv.currency)]);
+  if (credit) rows.push([`Paid with ${credit.name}`, formatFiat(credit.amount, inv.currency)]);
+  if (tip > 0 || credit) rows.push(["Total paid", totalPaid]);
   if (inv.paidAsset && inv.paidAmount) rows.push(["Paid with", formatAsset(inv.paidAmount, inv.paidAsset)]);
   if (inv.paidAsset && rate > 0) {
     const shown = rate < 0.01 ? rate.toPrecision(4) : rate.toLocaleString("en", { maximumFractionDigits: 4 });
@@ -72,10 +89,11 @@ export function payerReceiptEmail(inv: Invoice): Promise<Email> {
     formatFiat(it.quantity * it.unitPrice, inv.currency),
   ]);
 
+  const how = inv.paidAsset ? "is confirmed on-chain" : `was paid with your ${credit?.name ?? "gift card"}`;
   const intro =
     tip > 0
-      ? `Hi ${client}, your payment of ${totalPaid} (including a ${formatFiat(tip, inv.currency)} tip) for invoice ${inv.number} to ${merchant} is confirmed on-chain.`
-      : `Hi ${client}, your payment of ${amount} for invoice ${inv.number} to ${merchant} is confirmed on-chain.`;
+      ? `Hi ${client}, your payment of ${totalPaid} (including a ${formatFiat(tip, inv.currency)} tip) for invoice ${inv.number} to ${merchant} ${how}.`
+      : `Hi ${client}, your payment of ${amount} for invoice ${inv.number} to ${merchant} ${how}.`;
 
   return renderEmail(
     `Receipt for ${inv.number}: ${totalPaid} paid to ${merchant}`,
@@ -94,8 +112,8 @@ export function payerReceiptEmail(inv: Invoice): Promise<Email> {
         ]}
       />
       <Note>
-        Your PDF receipt is attached to this email, and you can also download it as a PDF or view the on-chain receipt anytime using the
-        links above.
+        Your PDF receipt is attached to this email, and you can also download it as a PDF or view the {inv.paidAsset ? "on-chain " : ""}
+        receipt anytime using the links above.
       </Note>
       <Footnote>You received this email because this address was provided for the invoice receipt on NimBill.</Footnote>
     </EmailLayout>,

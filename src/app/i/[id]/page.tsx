@@ -2,6 +2,8 @@
 import { QRCodeSVG } from "qrcode.react";
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
+import { GiftCardArt, GiftTag } from "@/components/GiftCardArt";
+import { GiftCardShare } from "@/components/GiftCardShare";
 import { InvoiceDoc } from "@/components/InvoiceDoc";
 import { RemindActions, RemindMenu, ViewedStatus, daysOverdue } from "@/components/InvoiceReminder";
 import { PayPanel } from "@/components/PayPanel";
@@ -27,11 +29,14 @@ import {
   useCanShare,
   useOrigin,
 } from "@/components/ui";
-import { api, type InvoiceRecurringSummary, type PublicInvoice } from "@/lib/client/api";
+import { api, type GiftCardView, type InvoiceRecurringSummary, type PublicInvoice } from "@/lib/client/api";
 import { nimExplorerTx, openInNimiqPayLink, polygonExplorerTx } from "@/lib/client/nimiq";
 import { useSession } from "@/lib/client/session";
 import { toast } from "@/lib/client/toast";
 import { formatFiat } from "@/lib/currencies";
+
+/** This invoice buys a gift card or prepaid balance; `card` (with its code) once it's paid. */
+type FundedCard = { kind: "gift_card" | "prepaid"; card: GiftCardView | null };
 
 const INTERVAL_ADJECTIVE: Record<InvoiceRecurringSummary["interval"], string> = {
   weekly: "weekly",
@@ -62,6 +67,7 @@ function InvoiceScreen() {
   const [justPaid, setJustPaid] = useState(false);
   const [paidPayerEmail, setPaidPayerEmail] = useState<string | null>(null);
   const [preview, setPreview] = useState(false);
+  const [giftCard, setGiftCard] = useState<FundedCard | null>(null);
 
   const load = useCallback(() => {
     // view=1: this is the invoice page, so a visit by anyone but the owner marks it "Viewed".
@@ -71,6 +77,7 @@ function InvoiceScreen() {
       recurring: InvoiceRecurringSummary | null;
       viewedAt: string | null;
       clientEmail: string | null;
+      giftCard: FundedCard | null;
     }>(`/api/invoices/${id}?view=1`)
       .then((r) => {
         setError(null);
@@ -79,6 +86,7 @@ function InvoiceScreen() {
         setRecurring(r.recurring);
         setViewedAt(r.viewedAt);
         setClientEmail(r.clientEmail);
+        setGiftCard(r.giftCard);
       })
       .catch((e) => setError(e.message));
   }, [id]);
@@ -91,11 +99,16 @@ function InvoiceScreen() {
     return () => clearInterval(t);
   }, [inv, isOwner, load]);
 
-  const onPaid = useCallback((p: PublicInvoice, payerEmail?: string) => {
-    setInv(p);
-    setJustPaid(true);
-    if (payerEmail) setPaidPayerEmail(payerEmail);
-  }, []);
+  const onPaid = useCallback(
+    (p: PublicInvoice, payerEmail?: string) => {
+      setInv(p);
+      setJustPaid(true);
+      if (payerEmail) setPaidPayerEmail(payerEmail);
+      // A bought gift card comes with the invoice once it's paid: fetch it, code and all.
+      if (giftCard) load();
+    },
+    [giftCard, load],
+  );
 
   if (error) {
     return (
@@ -132,7 +145,9 @@ function InvoiceScreen() {
           <Alert kind="success">Invoice created. Send the link or the Nimbill number to your client.</Alert>
         )}
 
-        {inv.status === "paid" && inv.payment && (
+        {inv.status === "paid" && giftCard?.card && <BoughtCard card={giftCard.card} fresh={justPaid} isOwner={isOwner} />}
+
+        {inv.status === "paid" && (
           <PaidBanner inv={inv} fresh={justPaid} isOwner={isOwner} initialPayerEmail={paidPayerEmail} />
         )}
 
@@ -141,7 +156,17 @@ function InvoiceScreen() {
         {inv.status === "unpaid" && ownerView && (
           <SharePanel inv={inv} viewedAt={viewedAt} clientEmail={clientEmail} onCancelled={setInv} />
         )}
-        {inv.status === "unpaid" && !ownerView && <PayPanel inv={inv} onPaid={onPaid} selfPreview={isOwner} />}
+        {inv.status === "unpaid" && ownerView && inv.credit?.kind === "prepaid" && <PrepaidNote inv={inv} onChanged={setInv} />}
+        {inv.status === "unpaid" && !ownerView && giftCard && (
+          <Card tone="subtle" className="text-sm">
+            {giftCard.kind === "prepaid"
+              ? `Once this is paid, ${inv.merchantName} takes your next invoices from this balance, and you can see what's left.`
+              : "Once you've paid, your gift card and its code show up right here, ready to keep or send to someone."}
+          </Card>
+        )}
+        {inv.status === "unpaid" && !ownerView && (
+          <PayPanel inv={inv} onPaid={onPaid} onChanged={setInv} giftCards={!giftCard} selfPreview={isOwner} />
+        )}
         {recurring && !ownerView && (
           <Card tone="subtle" className="text-sm text-muted">
             {recurring.status === "cancelled" ? (
@@ -219,8 +244,11 @@ function PaidBanner({
   isOwner: boolean;
   initialPayerEmail?: string | null;
 }) {
-  const p = inv.payment!;
-  const explorer = p.asset === "NIM" ? nimExplorerTx(p.txHash) : polygonExplorerTx(p.txHash);
+  const p = inv.payment;
+  const explorer = !p ? null : p.asset === "NIM" ? nimExplorerTx(p.txHash) : polygonExplorerTx(p.txHash);
+  const paidAt = p?.paidAt ?? inv.paidAt;
+  const credit = Number(inv.credit?.amount ?? 0);
+  const creditName = inv.credit?.kind === "prepaid" ? "prepaid balance" : "gift card";
   const pdfHref = `/api/invoices/${inv.id}/receipt`;
   const [email, setEmail] = useState(initialPayerEmail ?? "");
   const [sending, setSending] = useState(false);
@@ -232,13 +260,24 @@ function PaidBanner({
         ✓
       </div>
       <h2 className="mt-3 text-xl font-bold">{fresh ? "Payment confirmed!" : isOwner ? "You've been paid" : "Paid"}</h2>
-      <p className="mt-1 text-muted">
-        <CoinAmount units={p.amount} asset={p.asset as "NIM" | "USDT"} /> for {formatFiat(inv.total, inv.currency)}
-        {Number(p.tip) > 0 && ` + ${formatFiat(p.tip!, inv.currency)} tip`} · {new Date(p.paidAt).toLocaleString()}
-      </p>
-      <p className="mt-1 font-mono text-[11px] tracking-wider text-muted uppercase">
-        Verified on the {p.asset === "NIM" ? "Nimiq" : "Polygon"} blockchain
-      </p>
+      {p ? (
+        <>
+          <p className="mt-1 text-muted">
+            <CoinAmount units={p.amount} asset={p.asset as "NIM" | "USDT"} /> for{" "}
+            {formatFiat(Math.round((Number(inv.total) - credit) * 100) / 100, inv.currency)}
+            {credit > 0 && ` (after the ${creditName})`}
+            {Number(p.tip) > 0 && ` + ${formatFiat(p.tip!, inv.currency)} tip`} · {new Date(p.paidAt).toLocaleString()}
+          </p>
+          <p className="mt-1 font-mono text-[11px] tracking-wider text-muted uppercase">
+            Verified on the {p.asset === "NIM" ? "Nimiq" : "Polygon"} blockchain
+          </p>
+        </>
+      ) : (
+        <p className="mt-1 text-muted">
+          {formatFiat(inv.total, inv.currency)} paid with a {creditName}
+          {paidAt && ` · ${new Date(paidAt).toLocaleString()}`}
+        </p>
+      )}
       <div className="mt-4 grid grid-cols-2 gap-2">
         <LinkButton href={`/i/${inv.id}/receipt`} size="sm" className="min-h-11">
           View receipt
@@ -246,9 +285,11 @@ function PaidBanner({
         <AnchorButton href={pdfHref} download={`NimBill-Receipt-${inv.number}.pdf`} variant="secondary" size="sm" className="min-h-11">
           Download PDF
         </AnchorButton>
-        <AnchorButton href={explorer} target="_blank" rel="noreferrer" variant="secondary" size="sm" className="col-span-2 min-h-11">
-          On-chain proof ↗
-        </AnchorButton>
+        {explorer && (
+          <AnchorButton href={explorer} target="_blank" rel="noreferrer" variant="secondary" size="sm" className="col-span-2 min-h-11">
+            On-chain proof ↗
+          </AnchorButton>
+        )}
         {/* "Pay with NimBill": back to the store that sent the payer here (its address is checked server-side). */}
         {inv.returnUrl && !isOwner && (
           <AnchorButton href={inv.returnUrl} size="md" className="col-span-2 min-h-11">
@@ -313,6 +354,79 @@ function PaidBanner({
           )}
         </div>
       )}
+    </Card>
+  );
+}
+
+/** The gift card or prepaid balance this invoice bought, with its code to keep or pass on. */
+function BoughtCard({ card, fresh, isOwner }: { card: GiftCardView; fresh: boolean; isOwner: boolean }) {
+  const gift = card.kind === "gift_card";
+  return (
+    <Card className={cx("space-y-4", fresh && "animate-[pop_.4s_ease-out]")}>
+      <CardHeader
+        title={gift ? (isOwner ? "The gift card they bought" : "Your gift card") : isOwner ? "Their prepaid balance" : "Your prepaid balance"}
+        description={
+          gift
+            ? isOwner
+              ? "It's active now. Whoever has the code can spend it on your page."
+              : `Spend it with ${card.merchantName}, all at once or bit by bit. Keep the code, or send it to someone as a gift.`
+            : `New invoices from ${card.merchantName} are paid from this balance first. Keep the code to check what's left.`
+        }
+      />
+      <GiftCardArt
+        kind={card.kind}
+        merchantName={card.merchantName}
+        currency={card.currency}
+        amount={card.amount}
+        balance={card.balance}
+        code={card.code}
+        last4={card.last4}
+        status={card.status}
+        holder={gift ? card.recipientName : card.clientName}
+        design={card.design}
+      />
+      {gift && <GiftTag to={card.recipientName} message={card.message} />}
+      {card.code && card.path && (
+        <GiftCardShare
+          code={card.code}
+          path={card.path}
+          kind={card.kind}
+          merchantName={card.merchantName}
+          balance={card.balance}
+          currency={card.currency}
+        />
+      )}
+    </Card>
+  );
+}
+
+/** The merchant's view of an invoice their client's prepaid balance is paying. */
+function PrepaidNote({ inv, onChanged }: { inv: PublicInvoice; onChanged: (i: PublicInvoice) => void }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <Card tone="subtle" className="space-y-2 text-sm">
+      <p>
+        <span className="font-semibold">{formatFiat(inv.credit!.amount, inv.currency)}</span> of this comes from {inv.clientName}&apos;s
+        prepaid balance.{" "}
+        {Number(inv.amountDue) > 0 ? `They pay the other ${formatFiat(inv.amountDue, inv.currency)}.` : "There's nothing left for them to pay."}
+      </p>
+      <TextButton
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          try {
+            const r = await api<{ invoice: PublicInvoice }>(`/api/invoices/${inv.id}/gift-card`, { method: "DELETE" });
+            onChanged(r.invoice);
+            toast.success("Prepaid balance taken off", { description: "The money is back on their balance." });
+          } catch (e) {
+            toast.error("Couldn't take it off", { description: (e as Error).message });
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        Don&apos;t use the balance for this invoice
+      </TextButton>
     </Card>
   );
 }

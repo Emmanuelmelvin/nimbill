@@ -5,6 +5,7 @@ import { merchantAvatarUrl } from "./avatars";
 import { getDb, schema } from "./db";
 import type { Invoice } from "./db/schema";
 import { Errors } from "./errors";
+import { createBoardGiftCard } from "./gift-cards";
 import { createInvoice } from "./invoices";
 import { listProducts, productView } from "./products";
 import { enforceLimit } from "./rate-limit";
@@ -131,12 +132,18 @@ export async function createBoardInvoice(
         and(eq(schema.products.id, input.productId), eq(schema.products.merchantAddress, m.address), eq(schema.products.active, true)),
       );
     if (!p) throw Errors.notFound("That product isn't available anymore.");
-    return createInvoice({
+    // One gift card per purchase: the buyer gets one code worth the price.
+    const giftCard = p.kind === "gift_card";
+    if (giftCard && (input.quantity ?? 1) !== 1) throw Errors.badRequest("Buy one gift card at a time.");
+    const inv = await createInvoice({
       ...base,
       productId: p.id,
       currency: p.currency,
       items: [{ description: p.name, quantity: input.quantity ?? 1, unitPrice: Number(p.price) }],
     });
+    // Made now and switched on once the invoice is paid (lib/gift-card-ledger.ts activateFundedCard).
+    if (giftCard) await createBoardGiftCard(inv, p, { recipientName: input.giftTo || null, message: input.giftMessage || null });
+    return inv;
   }
 
   if (!m.boardOpenAmounts) throw Errors.badRequest("This board only takes payments for its products.");

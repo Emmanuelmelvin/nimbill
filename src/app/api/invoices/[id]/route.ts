@@ -4,6 +4,7 @@ import { track } from "@/lib/analytics";
 import { getSessionAddress, requireSessionAddress } from "@/lib/auth";
 import { corsPreflight, withCors } from "@/lib/cors";
 import { Errors } from "@/lib/errors";
+import { getFundedCard, giftCardView } from "@/lib/gift-cards";
 import { cancelInvoice, getInvoice, invoiceKind, markViewed, publicInvoice, reconcileMerchant } from "@/lib/invoices";
 import { getRecurringInvoice, invoiceRecurringSummary } from "@/lib/recurring";
 
@@ -25,6 +26,9 @@ export const GET = withCors(
     // merchant themselves never count as the client opening it.
     if (!isOwner && req.nextUrl.searchParams.get("view") === "1") inv = await markViewed(inv);
     const rec = inv.recurringId ? await getRecurringInvoice(inv.recurringId) : null;
+    // An invoice that buys a gift card or prepaid balance: once paid, whoever has the invoice link
+    // (the buyer) gets the card and its code, to keep or pass on.
+    const funded = await getFundedCard(inv.id);
     return json({
       invoice: publicInvoice(inv),
       isOwner,
@@ -32,6 +36,7 @@ export const GET = withCors(
       // Private to the merchant: when the client first opened the invoice, and their email (for reminders).
       viewedAt: isOwner ? (inv.viewedAt?.toISOString() ?? null) : null,
       clientEmail: isOwner ? inv.clientEmail : null,
+      giftCard: funded ? { kind: funded.kind, ...(inv.status === "paid" ? { card: giftCardView(funded, { code: true }) } : { card: null }) } : null,
     });
   }),
 );
