@@ -400,3 +400,252 @@ please-no-bugs {
 body:has([data-feedback-board]) .feedback-fab {
   display: none;
 }
+
+/* ── Landing: product screens ──────────────────────────────────────────────
+   The moving parts inside the landing page's phones and feature screens. Each one plays when an
+   ancestor has data-active (its screen is showing) and resets when that goes away, so a looping
+   screen replays from the start. Delays come from --d. Phones are the one rounded thing here
+   besides gift cards: they are pictures of a device, not NimBill UI. */
+.lp-in,
+.lp-fade,
+.lp-pop,
+.lp-stamp,
+.lp-ripple {
+  opacity: 0;
+}
+[data-active] .lp-fade {
+  animation: lp-fade 0.4s ease var(--d, 0ms) both;
+}
+[data-active] .lp-in {
+  animation: lp-in 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0ms) both;
+}
+[data-active] .lp-pop {
+  animation: lp-pop 0.45s cubic-bezier(0.3, 1.4, 0.5, 1) var(--d, 0ms) both;
+}
+[data-active] .lp-stamp {
+  animation: lp-stamp 0.5s cubic-bezier(0.3, 1.4, 0.5, 1) var(--d, 0ms) both;
+}
+[data-active] .lp-ripple {
+  animation: lp-ripple 0.7s ease-out var(--d, 0ms) both;
+}
+[data-active] .lp-tap {
+  animation: lp-tap 0.45s ease var(--d, 0ms) both;
+}
+.lp-grow-x {
+  transform: scaleX(0);
+  transform-origin: left;
+}
+[data-active] .lp-grow-x {
+  animation: lp-grow-x var(--t, 1s) cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0ms) both;
+}
+/* A plain fill that runs at an even pace, for "this is how long until the next one" bars. */
+[data-active] .lp-grow-x.lp-linear {
+  animation-timing-function: linear;
+}
+.lp-grow-y {
+  transform: scaleY(0);
+  transform-origin: bottom;
+}
+[data-active] .lp-grow-y {
+  animation: lp-grow-y 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0ms) both;
+}
+/* SVG paths drawn with pathLength="1". */
+.lp-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+[data-active] .lp-draw {
+  animation: lp-draw var(--t, 1.4s) cubic-bezier(0.4, 0, 0.2, 1) var(--d, 0ms) both;
+}
+/* A dot that runs along a line, from left to right, over and over. */
+.lp-travel {
+  animation: lp-travel 1.8s cubic-bezier(0.4, 0, 0.2, 1) var(--d, 0ms) infinite;
+}
+.lp-float {
+  animation: lp-float 6s ease-in-out var(--d, 0ms) infinite;
+}
+.lp-glow {
+  animation: lp-glow 14s ease-in-out var(--d, 0ms) infinite alternate;
+}
+.lp-caret {
+  animation: blink 1s steps(1) infinite;
+}
+/* A sheen that sweeps across a gift card every few seconds. */
+.lp-shine {
+  animation: lp-shine 4.5s ease-in-out var(--d, 0ms) infinite;
+}
+/* Phone screens slide in from the right and out to the left. */
+.lp-screen {
+  transition:
+    opacity 0.5s ease,
+    translate 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+/* The gift card fan: stacked until it scrolls into view, then spread out. --x and --r per card. */
+.lp-fan-card {
+  transform: translateX(-50%) rotate(0deg);
+  transition: transform 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) var(--d, 0ms);
+}
+[data-in] .lp-fan-card {
+  transform: translateX(calc(-50% + var(--x))) translateY(var(--y, 0px)) rotate(var(--r));
+}
+[data-in] .lp-fan-card:hover {
+  transform: translateX(calc(-50% + var(--x))) translateY(calc(var(--y, 0px) - 18px)) rotate(var(--r));
+  transition-delay: 0ms;
+  transition-duration: 0.35s;
+}
+
+@keyframes lp-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes lp-fade {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes lp-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes lp-stamp {
+  from {
+    opacity: 0;
+    transform: rotate(-20deg) scale(2.2);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(-8deg) scale(1);
+  }
+}
+@keyframes lp-ripple {
+  0% {
+    opacity: 0.5;
+    transform: scale(0.2);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+@keyframes lp-tap {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(0.94);
+  }
+}
+@keyframes lp-grow-x {
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes lp-grow-y {
+  to {
+    transform: scaleY(1);
+  }
+}
+@keyframes lp-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes lp-travel {
+  0% {
+    left: 0%;
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    left: 100%;
+    opacity: 0;
+  }
+}
+@keyframes lp-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+@keyframes lp-glow {
+  from {
+    transform: translate(0, 0) scale(1);
+  }
+  to {
+    transform: translate(6%, -8%) scale(1.15);
+  }
+}
+@keyframes lp-shine {
+  0%,
+  55% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(120%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-in,
+  .lp-fade,
+  .lp-pop,
+  .lp-stamp,
+  [data-active] .lp-in,
+  [data-active] .lp-fade,
+  [data-active] .lp-pop,
+  [data-active] .lp-stamp {
+    opacity: 1;
+    animation: none !important;
+  }
+  .lp-ripple,
+  [data-active] .lp-ripple {
+    opacity: 0;
+    animation: none !important;
+  }
+  .lp-grow-x,
+  .lp-grow-y,
+  [data-active] .lp-grow-x,
+  [data-active] .lp-grow-y {
+    transform: none;
+    animation: none !important;
+  }
+  .lp-draw,
+  [data-active] .lp-draw {
+    stroke-dashoffset: 0;
+    animation: none !important;
+  }
+  .lp-tap,
+  [data-active] .lp-tap,
+  .lp-travel,
+  .lp-float,
+  .lp-glow,
+  .lp-caret,
+  .lp-shine {
+    animation: none !important;
+  }
+  .lp-screen,
+  .lp-fan-card {
+    transition: none !important;
+  }
+}
