@@ -155,7 +155,16 @@ function Nav() {
               open ? "border-ink bg-ink text-paper" : "border-ink text-ink hover:bg-subtle",
             )}
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square" aria-hidden>
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="square"
+              aria-hidden
+            >
               {open ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
             </svg>
             <span className="hidden sm:inline">{open ? "Close" : "Menu"}</span>
@@ -167,7 +176,10 @@ function Nav() {
         <>
           {/* Dims the page under the menu; tapping it closes the menu (via the pointerdown listener). */}
           <div aria-hidden className="fixed inset-x-0 top-16 bottom-0 -z-10 bg-ink/30" />
-          <div id={menuId} className="menu-in absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-ink bg-paper">
+          <div
+            id={menuId}
+            className="menu-in absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-ink bg-paper"
+          >
             <Container className="grid gap-8 py-6 sm:grid-cols-2 sm:py-8">
               {NAV_GROUPS.map((g) => (
                 <div key={g.title}>
@@ -182,7 +194,10 @@ function Nav() {
                               <CoinText>{item.text}</CoinText>
                             </span>
                           </span>
-                          <span aria-hidden className="shrink-0 text-muted transition-transform group-hover:translate-x-1 group-hover:text-ink">
+                          <span
+                            aria-hidden
+                            className="shrink-0 text-muted transition-transform group-hover:translate-x-1 group-hover:text-ink"
+                          >
                             →
                           </span>
                         </NavLink>
@@ -293,8 +308,8 @@ function Hero() {
             </span>
           </h1>
           <p className="fade-up mt-6 max-w-md text-base text-muted sm:text-lg" style={delay(800)}>
-            For freelancers and small businesses. Send one link. Your client pays from their wallet, straight into yours, and we check it on the
-            blockchain.
+            For freelancers and small businesses. Send one link. Your client pays from their wallet, straight into yours, and we check it on
+            the blockchain.
           </p>
           <div id="start" className="fade-up mt-8 max-w-md scroll-mt-24" style={delay(950)}>
             <CallToAction />
@@ -443,7 +458,9 @@ function AnyChainSection() {
               text="Clients can pay with USDT, USDC, BTC, ETH, SOL and 6 more coins across 10+ networks from any wallet or exchange. You still receive exact USDT on Polygon straight in Nimiq Pay."
             />
             <Reveal delayMs={180} className="mt-6 flex flex-wrap items-center gap-3">
-              <span className="border border-ink bg-ink px-2.5 py-1 font-mono text-[11px] font-semibold text-paper">22 ROUTES · 11 COINS</span>
+              <span className="border border-ink bg-ink px-2.5 py-1 font-mono text-[11px] font-semibold text-paper">
+                22 ROUTES · 11 COINS
+              </span>
               <span className="border border-line bg-paper px-2.5 py-1 font-mono text-[11px] text-muted">Automatic refund if short</span>
               <TextLink href="/blog/pay-from-any-chain" muted className="text-sm">
                 Read how it works →
@@ -548,7 +565,10 @@ function FinalCall() {
   return (
     <section className="relative overflow-hidden border-b border-ink bg-ink text-paper">
       <div aria-hidden className="grid-bg-dark pointer-events-none absolute inset-0" />
-      <div aria-hidden className="lp-glow pointer-events-none absolute -bottom-24 left-1/2 h-80 w-[36rem] -translate-x-1/2 rounded-full bg-[#e9b213]/15 blur-3xl" />
+      <div
+        aria-hidden
+        className="lp-glow pointer-events-none absolute -bottom-24 left-1/2 h-80 w-[36rem] -translate-x-1/2 rounded-full bg-[#e9b213]/15 blur-3xl"
+      />
       <Container className="relative py-20 text-center sm:py-28">
         <Reveal>
           {/* The mark's "N" is drawn in paper colour, so it sits on a white tile here. */}

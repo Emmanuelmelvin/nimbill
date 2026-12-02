@@ -12,7 +12,17 @@ export const at = (ms: number, durationMs?: number) =>
   ({ "--d": `${ms}ms`, ...(durationMs ? { "--t": `${durationMs}ms` } : {}) }) as CSSProperties;
 
 /** A phone with the app on it. `children` is the screen, under the status bar. */
-export function Phone({ label, children, className, screenClassName }: { label: string; children: ReactNode; className?: string; screenClassName?: string }) {
+export function Phone({
+  label,
+  children,
+  className,
+  screenClassName,
+}: {
+  label: string;
+  children: ReactNode;
+  className?: string;
+  screenClassName?: string;
+}) {
   return (
     <div
       role="img"
@@ -22,7 +32,10 @@ export function Phone({ label, children, className, screenClassName }: { label: 
         className,
       )}
     >
-      <div aria-hidden className={cx("relative flex h-[560px] flex-col overflow-hidden rounded-[2.35rem] bg-paper text-ink", screenClassName)}>
+      <div
+        aria-hidden
+        className={cx("relative flex h-[560px] flex-col overflow-hidden rounded-[2.35rem] bg-paper text-ink", screenClassName)}
+      >
         <StatusBar />
         <div className="relative min-h-0 flex-1">{children}</div>
       </div>
@@ -56,14 +69,20 @@ function StatusBar() {
 /** A desktop browser window showing `url`. */
 export function Browser({ url, label, children, className }: { url: string; label: string; children: ReactNode; className?: string }) {
   return (
-    <div role="img" aria-label={label} className={cx("overflow-hidden border border-ink bg-paper shadow-[0_30px_60px_-30px_rgb(0_0_0/0.35)]", className)}>
+    <div
+      role="img"
+      aria-label={label}
+      className={cx("overflow-hidden border border-ink bg-paper shadow-[0_30px_60px_-30px_rgb(0_0_0/0.35)]", className)}
+    >
       <div aria-hidden className="flex items-center gap-3 border-b border-line bg-subtle px-3 py-2">
         <span className="flex gap-1.5">
           {[0, 1, 2].map((i) => (
             <span key={i} className="h-2.5 w-2.5 rounded-full border border-ink/30 bg-paper" />
           ))}
         </span>
-        <span className="min-w-0 flex-1 truncate border border-line bg-paper px-2 py-0.5 text-center font-mono text-[10px] text-muted">{url}</span>
+        <span className="min-w-0 flex-1 truncate border border-line bg-paper px-2 py-0.5 text-center font-mono text-[10px] text-muted">
+          {url}
+        </span>
       </div>
       <div aria-hidden>{children}</div>
     </div>
@@ -97,7 +116,11 @@ export function MiniTabBar({ on = 0 }: { on?: number }) {
       {TABS.map((t, i) => (
         <span
           key={t.href}
-          className={cx("flex h-12 flex-col items-center justify-center gap-0.5", i > 0 && "border-l border-line", i === on && "bg-ink text-paper")}
+          className={cx(
+            "flex h-12 flex-col items-center justify-center gap-0.5",
+            i > 0 && "border-l border-line",
+            i === on && "bg-ink text-paper",
+          )}
         >
           <svg {...TAB_ICON} width={16} height={16}>
             {t.icon}
@@ -113,14 +136,28 @@ export function MiniTabBar({ on = 0 }: { on?: number }) {
  * One of several screens stacked in the same spot. The active one is shown and its lp-* parts play;
  * the ones before it have slid off to the left, the ones after wait on the right.
  */
-export function Screen({ index, current, children, className }: { index: number; current: number; children: ReactNode; className?: string }) {
+export function Screen({
+  index,
+  current,
+  children,
+  className,
+}: {
+  index: number;
+  current: number;
+  children: ReactNode;
+  className?: string;
+}) {
   const active = index === current;
   return (
     <div
       data-active={active || undefined}
       className={cx(
         "lp-screen absolute inset-0 flex flex-col",
-        active ? "translate-x-0 opacity-100" : index < current ? "pointer-events-none -translate-x-10 opacity-0" : "pointer-events-none translate-x-10 opacity-0",
+        active
+          ? "translate-x-0 opacity-100"
+          : index < current
+            ? "pointer-events-none -translate-x-10 opacity-0"
+            : "pointer-events-none translate-x-10 opacity-0",
         className,
       )}
     >
@@ -164,7 +201,19 @@ export function Counter({
 }
 
 /** Text that types itself out, a letter at a time, each time `active` turns on. */
-export function Typer({ text, active, delayMs = 0, speedMs = 45, caret = true }: { text: string; active: boolean; delayMs?: number; speedMs?: number; caret?: boolean }) {
+export function Typer({
+  text,
+  active,
+  delayMs = 0,
+  speedMs = 45,
+  caret = true,
+}: {
+  text: string;
+  active: boolean;
+  delayMs?: number;
+  speedMs?: number;
+  caret?: boolean;
+}) {
   const reduced = useReducedMotion();
   const [n, setN] = useState(0);
   useEffect(() => {
@@ -186,7 +235,9 @@ export function Typer({ text, active, delayMs = 0, speedMs = 45, caret = true }:
   return (
     <>
       {text.slice(0, count)}
-      {caret && active && count < text.length && <span className="lp-caret ml-px inline-block h-[1em] w-px translate-y-[0.12em] bg-current" />}
+      {caret && active && count < text.length && (
+        <span className="lp-caret ml-px inline-block h-[1em] w-px translate-y-[0.12em] bg-current" />
+      )}
     </>
   );
 }
@@ -201,7 +252,17 @@ export function Tap({ delayMs }: { delayMs: number }) {
 }
 
 /** A small floating card beside a phone, like a notification. */
-export function Chip({ children, className, style, dark }: { children: ReactNode; className?: string; style?: CSSProperties; dark?: boolean }) {
+export function Chip({
+  children,
+  className,
+  style,
+  dark,
+}: {
+  children: ReactNode;
+  className?: string;
+  style?: CSSProperties;
+  dark?: boolean;
+}) {
   return (
     <div
       aria-hidden
@@ -218,10 +279,20 @@ export function Chip({ children, className, style, dark }: { children: ReactNode
 }
 
 /** A square QR-like pattern. Decorative: it encodes nothing. */
-export function FauxQr({ seed = 7, cells = 21, className, animate }: { seed?: number; cells?: number; className?: string; animate?: boolean }) {
+export function FauxQr({
+  seed = 7,
+  cells = 21,
+  className,
+  animate,
+}: {
+  seed?: number;
+  cells?: number;
+  className?: string;
+  animate?: boolean;
+}) {
   // A tiny seeded generator, so the pattern is the same on the server and in the browser.
   let s = seed;
-  const rand = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+  const rand = () => (s = (s * 9301 + 49297) % 233280) / 233280;
   const finder = (x: number, y: number) => {
     const inBox = (ox: number, oy: number) => x >= ox && x < ox + 7 && y >= oy && y < oy + 7;
     const ring = (ox: number, oy: number) => {

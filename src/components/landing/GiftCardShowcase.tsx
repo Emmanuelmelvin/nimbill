@@ -87,13 +87,26 @@ export function GiftCardSection() {
                         on ? "border-ink bg-ink text-paper" : "border-ink/30 text-ink",
                       )}
                     >
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square">
+                      <svg
+                        width="20"
+                        height="20"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="square"
+                      >
                         <path d={w.icon} />
                       </svg>
                     </span>
                     <span className="min-w-0">
                       <span className="block text-lg font-semibold tracking-tight">{w.title}</span>
-                      <span className={cx("block text-sm text-muted transition-all", on ? "mt-1 max-h-40 opacity-100" : "max-h-0 opacity-0 lg:mt-1 lg:max-h-40 lg:opacity-100")}>
+                      <span
+                        className={cx(
+                          "block text-sm text-muted transition-all",
+                          on ? "mt-1 max-h-40 opacity-100" : "max-h-0 opacity-0 lg:mt-1 lg:max-h-40 lg:opacity-100",
+                        )}
+                      >
                         {w.text}
                       </span>
                     </span>
@@ -153,8 +166,8 @@ function Head() {
       </p>
       <h2 className="mt-5 text-4xl leading-[1.02] font-semibold tracking-[-0.045em] sm:text-6xl">Gift cards for every small business.</h2>
       <p className="mx-auto mt-5 max-w-xl text-muted sm:text-lg">
-        The salon, the designer you hire every month, the little online store. Sell your own gift cards, give them away, or take money in advance
-        from regular clients, from the same page you already get paid on.
+        The salon, the designer you hire every month, the little online store. Sell your own gift cards, give them away, or take money in
+        advance from regular clients, from the same page you already get paid on.
       </p>
     </div>
   );
@@ -210,7 +223,10 @@ function Fan() {
 /** A visitor buys a gift card from Lola's page, for a friend, with a note. */
 function SellPanel({ active }: { active: boolean }) {
   return (
-    <Phone label="Buying a ₦20,000 gift card from Lola's Kitchen for Amaka, with a birthday note, and the card that arrives." className="scale-[0.92] sm:scale-100">
+    <Phone
+      label="Buying a ₦20,000 gift card from Lola's Kitchen for Amaka, with a birthday note, and the card that arrives."
+      className="scale-[0.92] sm:scale-100"
+    >
       <div className="h-full">
         <div className="flex items-center gap-2.5 border-b border-line px-4 pt-1 pb-3">
           <span className="flex h-10 w-10 items-center justify-center rounded-full bg-ink font-mono text-xs font-bold text-paper">LK</span>
@@ -225,7 +241,11 @@ function SellPanel({ active }: { active: boolean }) {
             { name: "Gift card", price: "₦20,000", gift: true },
             { name: "Small chops box", price: "₦8,500", gift: false },
           ].map((p, i) => (
-            <li key={p.name} className={cx("lp-in flex items-center gap-3 border p-2", p.gift ? "border-ink" : "border-line")} style={at(i * 120)}>
+            <li
+              key={p.name}
+              className={cx("lp-in flex items-center gap-3 border p-2", p.gift ? "border-ink" : "border-line")}
+              style={at(i * 120)}
+            >
               {p.gift ? (
                 <GiftTile design="gold" className="w-11" />
               ) : (
@@ -235,7 +255,10 @@ function SellPanel({ active }: { active: boolean }) {
                 <span className="block font-semibold">{p.name}</span>
                 <span className="font-mono text-[10px] text-muted">{p.price}</span>
               </span>
-              <span className={cx("relative overflow-hidden border border-ink px-2.5 py-1 text-[11px] font-semibold", p.gift && "lp-tap")} style={at(900)}>
+              <span
+                className={cx("relative overflow-hidden border border-ink px-2.5 py-1 text-[11px] font-semibold", p.gift && "lp-tap")}
+                style={at(900)}
+              >
                 Buy
                 {p.gift && <Tap delayMs={900} />}
               </span>
@@ -244,7 +267,10 @@ function SellPanel({ active }: { active: boolean }) {
         </ul>
 
         {/* The checkout sheet. */}
-        <div className="lp-in absolute inset-x-0 bottom-0 border-t border-ink bg-paper px-4 pt-4 pb-6 shadow-[0_-20px_40px_-20px_rgb(0_0_0/0.35)]" style={at(1400)}>
+        <div
+          className="lp-in absolute inset-x-0 bottom-0 border-t border-ink bg-paper px-4 pt-4 pb-6 shadow-[0_-20px_40px_-20px_rgb(0_0_0/0.35)]"
+          style={at(1400)}
+        >
           <p className="flex items-center justify-between text-[13px] font-semibold">
             <span>Gift card</span>
             <span>₦20,000</span>
@@ -257,7 +283,10 @@ function SellPanel({ active }: { active: boolean }) {
           <p className="mt-1 min-h-[34px] border border-line px-2.5 py-2 text-[12px]">
             <Typer text="Happy birthday! Dinner's on me." active={active} delayMs={2500} speedMs={38} />
           </p>
-          <div className="lp-tap relative mt-3 overflow-hidden bg-ink py-3 text-center text-[13px] font-semibold text-paper" style={at(4200)}>
+          <div
+            className="lp-tap relative mt-3 overflow-hidden bg-ink py-3 text-center text-[13px] font-semibold text-paper"
+            style={at(4200)}
+          >
             Pay ₦20,000
             <Tap delayMs={4200} />
           </div>
@@ -267,7 +296,18 @@ function SellPanel({ active }: { active: boolean }) {
         <div className="lp-in absolute inset-0 flex flex-col justify-center bg-paper px-3" style={at(4900)}>
           <p className="text-center font-mono text-[10px] tracking-wider text-muted uppercase">Sent to Amaka</p>
           <div className="lp-pop" style={at(5100)}>
-            <GiftCardArt kind="gift_card" merchantName="Lola's Kitchen" currency="NGN" amount="20000" balance="20000" last4="7KQ2" holder="Amaka" design="gold" size="sm" stacked />
+            <GiftCardArt
+              kind="gift_card"
+              merchantName="Lola's Kitchen"
+              currency="NGN"
+              amount="20000"
+              balance="20000"
+              last4="7KQ2"
+              holder="Amaka"
+              design="gold"
+              size="sm"
+              stacked
+            />
           </div>
           <div className="lp-in -mt-2" style={at(5600)}>
             <GiftTag to="Amaka" message="Happy birthday! Dinner's on me." from="Tobi" />
@@ -356,13 +396,17 @@ function PrepaidPanel({ active }: { active: boolean }) {
   return (
     <div className="mx-auto w-full max-w-md">
       <div className="relative">
-        <GiftCardArt kind="prepaid" merchantName="Ada Design" currency="USD" amount="1500" balance={String(balance)} last4="2RWB" holder="Acme Ltd" />
+        <GiftCardArt
+          kind="prepaid"
+          merchantName="Ada Design"
+          currency="USD"
+          amount="1500"
+          balance={String(balance)}
+          last4="2RWB"
+          holder="Acme Ltd"
+        />
         {step > 0 && (
-          <span
-            key={step}
-            data-active
-            className="pointer-events-none absolute top-4 -right-1 z-20 sm:-right-4"
-          >
+          <span key={step} data-active className="pointer-events-none absolute top-4 -right-1 z-20 sm:-right-4">
             <span className={cx("lp-pop block border px-2 py-1 font-mono text-xs font-semibold", "border-ink bg-ink text-paper")}>
               {PREPAID_ROWS[step - 1].amount}
             </span>
@@ -390,7 +434,8 @@ function PrepaidPanel({ active }: { active: boolean }) {
         </ul>
       </div>
       <p className="mt-4 text-sm text-muted">
-        Every new invoice for Acme Ltd in dollars, recurring ones too, is paid from the balance first. Their email says what came off and what is left to pay.
+        Every new invoice for Acme Ltd in dollars, recurring ones too, is paid from the balance first. Their email says what came off and
+        what is left to pay.
       </p>
     </div>
   );

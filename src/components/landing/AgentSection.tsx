@@ -32,8 +32,8 @@ export function AgentSection() {
           <p className="font-mono text-[11px] tracking-wider text-paper/60 uppercase">AI assistants &amp; developers</p>
           <h2 className="mt-4 text-4xl leading-[1.02] font-semibold tracking-[-0.045em] sm:text-6xl">Ask for it in plain words.</h2>
           <p className="mx-auto mt-5 max-w-xl text-paper/70 sm:text-lg">
-            Connect ChatGPT, Claude, Cursor or Grok to NimBill. Make invoices, see what&apos;s been paid and pay from an agent wallet you fund
-            yourself.
+            Connect ChatGPT, Claude, Cursor or Grok to NimBill. Make invoices, see what&apos;s been paid and pay from an agent wallet you
+            fund yourself.
           </p>
           <ul aria-label="Works with" className="mt-8 flex flex-wrap items-center justify-center gap-2">
             {AI_LOGOS.map((l, i) => (
@@ -74,7 +74,9 @@ export function AgentSection() {
 function Bubble({ me, children, d }: { me?: boolean; children: ReactNode; d: number }) {
   return (
     <div className={cx("lp-in flex", me ? "justify-end" : "justify-start")} style={at(d)}>
-      <div className={cx("max-w-[85%] px-3.5 py-2.5 text-sm", me ? "bg-paper text-ink" : "border border-paper/15 bg-paper/5 text-paper")}>{children}</div>
+      <div className={cx("max-w-[85%] px-3.5 py-2.5 text-sm", me ? "bg-paper text-ink" : "border border-paper/15 bg-paper/5 text-paper")}>
+        {children}
+      </div>
     </div>
   );
 }
@@ -122,9 +124,7 @@ function Chat({ active }: { active: boolean }) {
             <Typer text="Has Tunde paid yet?" active={active} delayMs={5400} speedMs={40} />
           </div>
         </div>
-        <Bubble d={7000}>
-          Yes. Tunde Bello paid ₦185,000 today at 10:42, checked on the blockchain. Want the receipt?
-        </Bubble>
+        <Bubble d={7000}>Yes. Tunde Bello paid ₦185,000 today at 10:42, checked on the blockchain. Want the receipt?</Bubble>
       </div>
     </div>
   );
@@ -155,7 +155,10 @@ function Webhook({ active }: { active: boolean }) {
       <p className="px-4 pt-4 text-sm text-paper/70">
         Your store makes a signed invoice and gets this the moment it&apos;s paid. No API key: one secret signs both ways.
       </p>
-      <pre aria-label="An invoice.paid webhook event" className="m-4 flex-1 overflow-x-auto border border-paper/10 bg-ink p-4 font-mono text-[12px] leading-6">
+      <pre
+        aria-label="An invoice.paid webhook event"
+        className="m-4 flex-1 overflow-x-auto border border-paper/10 bg-ink p-4 font-mono text-[12px] leading-6"
+      >
         {EVENT.map(([key, value], i) => (
           <span key={i} className="lp-in block" style={at(3600 + i * 110)}>
             <span className="text-paper/60">{key}</span>
@@ -163,7 +166,10 @@ function Webhook({ active }: { active: boolean }) {
           </span>
         ))}
       </pre>
-      <p className="lp-pop mx-4 mb-4 inline-flex items-center gap-2 self-start border border-paper/25 px-2 py-1 font-mono text-[11px]" style={at(5200)}>
+      <p
+        className="lp-pop mx-4 mb-4 inline-flex items-center gap-2 self-start border border-paper/25 px-2 py-1 font-mono text-[11px]"
+        style={at(5200)}
+      >
         <span className="h-1.5 w-1.5 bg-[#21bca5]" />
         200 OK · order #1182 marked paid
       </p>

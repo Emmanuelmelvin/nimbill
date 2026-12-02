@@ -57,7 +57,11 @@ export function HeroPhone() {
       {/* Progress dots under the phone. */}
       <div aria-hidden className="mt-5 flex justify-center gap-1.5">
         {HERO_MS.map((ms, i) => (
-          <span key={i} data-active={i === step || undefined} className={cx("relative h-1 overflow-hidden bg-ink/15", i === step ? "w-8" : "w-3")}>
+          <span
+            key={i}
+            data-active={i === step || undefined}
+            className={cx("relative h-1 overflow-hidden bg-ink/15", i === step ? "w-8" : "w-3")}
+          >
             <span className="lp-grow-x lp-linear absolute inset-0 bg-ink" style={at(0, ms)} />
           </span>
         ))}
@@ -77,12 +81,25 @@ export function HeroPhone() {
         </Chip>
       </div>
 
-      <div aria-hidden className="lp-float pointer-events-none absolute -right-3 bottom-6 w-[118px] sm:-right-16 sm:bottom-24 sm:w-[170px]" style={at(800)}>
+      <div
+        aria-hidden
+        className="lp-float pointer-events-none absolute -right-3 bottom-6 w-[118px] sm:-right-16 sm:bottom-24 sm:w-[170px]"
+        style={at(800)}
+      >
         <p className="mb-1.5 inline-block border border-ink bg-paper px-1.5 py-0.5 font-mono text-[9px] font-semibold tracking-wider uppercase">
           New · Gift cards
         </p>
         <div className="rotate-6">
-          <GiftCardArt kind="gift_card" merchantName="Lola's Kitchen" currency="NGN" amount="20000" balance="20000" last4="7KQ2" design="gold" size="sm" />
+          <GiftCardArt
+            kind="gift_card"
+            merchantName="Lola's Kitchen"
+            currency="NGN"
+            amount="20000"
+            balance="20000"
+            last4="7KQ2"
+            design="gold"
+            size="sm"
+          />
         </div>
       </div>
     </div>
@@ -108,7 +125,16 @@ function HomeScreen({ active }: { active: boolean }) {
           </p>
           <svg viewBox="0 0 100 64" preserveAspectRatio="none" className="mt-2 h-14 w-full overflow-visible">
             <path d={`${d} L100 64 L0 64 Z`} className="lp-fade fill-paper/10" style={at(1100)} />
-            <path d={d} pathLength={1} fill="none" stroke="currentColor" strokeWidth="1.5" vectorEffect="non-scaling-stroke" className="lp-draw" style={at(250, 1400)} />
+            <path
+              d={d}
+              pathLength={1}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              vectorEffect="non-scaling-stroke"
+              className="lp-draw"
+              style={at(250, 1400)}
+            />
           </svg>
           <p className="mt-1 font-mono text-[9px] text-paper/60">12 invoices paid</p>
         </div>
@@ -208,7 +234,11 @@ function ShareScreen({ active }: { active: boolean }) {
         </p>
         <div className="mt-3 grid w-full grid-cols-3 gap-1.5 text-[11px] font-semibold">
           {["WhatsApp", "Copy link", "Email"].map((t, i) => (
-            <span key={t} className={cx("lp-in relative overflow-hidden border border-ink py-2", i === 0 && "lp-tap")} style={at(1000 + i * 100)}>
+            <span
+              key={t}
+              className={cx("lp-in relative overflow-hidden border border-ink py-2", i === 0 && "lp-tap")}
+              style={at(1000 + i * 100)}
+            >
               {t}
               {i === 0 && <Tap delayMs={2200} />}
             </span>
@@ -286,8 +316,28 @@ function PaidScreen() {
       <AppBar back title="INV-0042" />
       <div className="flex flex-col items-center px-4 pt-6 text-center">
         <svg viewBox="0 0 48 48" className="h-16 w-16">
-          <rect x="2" y="2" width="44" height="44" pathLength={1} fill="none" stroke="currentColor" strokeWidth="2.5" className="lp-draw" style={at(0, 700)} />
-          <path d="M14 25l7 7 14-15" pathLength={1} fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="square" className="lp-draw" style={at(550, 500)} />
+          <rect
+            x="2"
+            y="2"
+            width="44"
+            height="44"
+            pathLength={1}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            className="lp-draw"
+            style={at(0, 700)}
+          />
+          <path
+            d="M14 25l7 7 14-15"
+            pathLength={1}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3.5"
+            strokeLinecap="square"
+            className="lp-draw"
+            style={at(550, 500)}
+          />
         </svg>
         <p className="lp-in mt-3 text-[24px] leading-none font-bold tracking-tight" style={at(700)}>
           Paid
@@ -312,7 +362,10 @@ function PaidScreen() {
           Rate, addresses and the transaction, for your accountant
         </p>
       </div>
-      <span className="lp-stamp absolute top-[36%] right-5 border-[3px] border-ink bg-paper px-2 py-0.5 font-mono text-lg font-black tracking-[0.2em]" style={at(900)}>
+      <span
+        className="lp-stamp absolute top-[36%] right-5 border-[3px] border-ink bg-paper px-2 py-0.5 font-mono text-lg font-black tracking-[0.2em]"
+        style={at(900)}
+      >
         PAID
       </span>
     </>

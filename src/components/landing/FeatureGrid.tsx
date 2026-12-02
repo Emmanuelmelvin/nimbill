@@ -30,7 +30,10 @@ function Tile({
   const phase = useLoop(timeline, onScreen, 0);
   const active = onScreen && phase === 0;
   return (
-    <div ref={ref} className={cx("group flex flex-col overflow-hidden border border-line bg-paper transition-colors hover:border-ink", className)}>
+    <div
+      ref={ref}
+      className={cx("group flex flex-col overflow-hidden border border-line bg-paper transition-colors hover:border-ink", className)}
+    >
       <div className="p-6 pb-0">
         <h3 className="text-xl font-semibold tracking-tight">{title}</h3>
         <p className="mt-1.5 text-sm text-muted">{text}</p>
@@ -58,24 +61,40 @@ export function FeatureGrid() {
       >
         {(active) => <PayLinkScreen active={active} />}
       </Tile>
-      <Tile title="Cheques that never bounce" text={<CoinText>Put NIM in a link or QR code. Lock it to one @tag, or let the first person to open it cash it.</CoinText>}>
+      <Tile
+        title="Cheques that never bounce"
+        text={<CoinText>Put NIM in a link or QR code. Lock it to one @tag, or let the first person to open it cash it.</CoinText>}
+      >
         {() => <ChequeScreen />}
       </Tile>
 
-      <Tile title="Invoices on a schedule" text="Send one on a date you pick, or every week, month, quarter or year. NimBill sends each one for you.">
+      <Tile
+        title="Invoices on a schedule"
+        text="Send one on a date you pick, or every week, month, quarter or year. NimBill sends each one for you."
+      >
         {() => <ScheduleScreen />}
       </Tile>
       <Tile title="Send by @tag" text="Pay anyone on NimBill by their tag instead of a long wallet address. Wallet to wallet, in seconds.">
         {(active) => <SendScreen active={active} />}
       </Tile>
-      <Tile title="Know the moment you're paid" text="Remind clients in one tap. NimBill emails you when an invoice is paid, with the receipt.">
+      <Tile
+        title="Know the moment you're paid"
+        text="Remind clients in one tap. NimBill emails you when an invoice is paid, with the receipt."
+      >
         {() => <EmailScreen />}
       </Tile>
 
-      <Tile title="Goals and staking" text={<CoinText>Set a target for what you earn. Stake your NIM with a top-rated pool in one tap.</CoinText>}>
+      <Tile
+        title="Goals and staking"
+        text={<CoinText>Set a target for what you earn. Stake your NIM with a top-rated pool in one tap.</CoinText>}
+      >
         {(active) => <GoalScreen active={active} />}
       </Tile>
-      <Tile title="Withdraw your way" text={<CoinText>Turn NIM into USDC or USDT on the network you use. It goes to your own wallet.</CoinText>} loopMs={7200}>
+      <Tile
+        title="Withdraw your way"
+        text={<CoinText>Turn NIM into USDC or USDT on the network you use. It goes to your own wallet.</CoinText>}
+        loopMs={7200}
+      >
         {(active) => <WithdrawScreen active={active} />}
       </Tile>
       <Tile title="Receipts for your accountant" text="The rate used, both addresses and a link to the transaction. Download it as a PDF.">
@@ -123,7 +142,9 @@ function PayLinkScreen({ active }: { active: boolean }) {
       <Browser url="nimbill.app/pay/lola" label="Lola's Kitchen pay page" className="lp-in">
         <div className="p-4">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-ink font-mono text-[10px] font-bold text-paper">LK</span>
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-ink font-mono text-[10px] font-bold text-paper">
+              LK
+            </span>
             <span>
               <span className="block text-sm font-bold">Lola&apos;s Kitchen</span>
               <span className="block font-mono text-[10px] text-muted">lola@nimbill · Lagos</span>
@@ -138,7 +159,10 @@ function PayLinkScreen({ active }: { active: boolean }) {
                 </span>
                 <span className="flex items-center border border-ink font-mono text-[11px]">
                   <span className="px-1.5">−</span>
-                  <span key={basket[i]} className={cx("min-w-5 border-x border-ink text-center tabular-nums", basket[i] > 0 && "bg-ink text-paper")}>
+                  <span
+                    key={basket[i]}
+                    className={cx("min-w-5 border-x border-ink text-center tabular-nums", basket[i] > 0 && "bg-ink text-paper")}
+                  >
                     {basket[i]}
                   </span>
                   <span className="px-1.5">+</span>
@@ -146,7 +170,12 @@ function PayLinkScreen({ active }: { active: boolean }) {
               </li>
             ))}
           </ul>
-          <div className={cx("relative mt-3 overflow-hidden py-2.5 text-center text-xs font-semibold transition-colors", total ? "bg-ink text-paper" : "bg-line text-muted")}>
+          <div
+            className={cx(
+              "relative mt-3 overflow-hidden py-2.5 text-center text-xs font-semibold transition-colors",
+              total ? "bg-ink text-paper" : "bg-line text-muted",
+            )}
+          >
             {paid ? "✓ Paid" : step === 4 ? "Paying…" : `Pay ${naira(total)}`}
           </div>
         </div>
@@ -224,7 +253,10 @@ function ChequeScreen() {
         </svg>
         <p className="font-mono text-[9px] tracking-wider text-muted uppercase">Signed · Chidi Okeke</p>
       </div>
-      <span className="lp-stamp absolute top-1/3 right-3 border-[3px] border-ink bg-paper px-2 py-0.5 font-mono text-sm font-black tracking-[0.2em]" style={at(2600)}>
+      <span
+        className="lp-stamp absolute top-1/3 right-3 border-[3px] border-ink bg-paper px-2 py-0.5 font-mono text-sm font-black tracking-[0.2em]"
+        style={at(2600)}
+      >
         CASHED ✓
       </span>
     </div>
@@ -248,7 +280,10 @@ function ScheduleScreen() {
         {months.map((m, i) => (
           <li key={m} className="relative bg-paper px-2 py-3 text-center">
             <span className="block font-mono text-[10px] tracking-wider text-muted uppercase">{m} 1</span>
-            <span className="lp-pop mt-1 inline-flex items-center gap-1 bg-ink px-1.5 py-0.5 font-mono text-[9px] font-semibold text-paper" style={at(300 + i * 450)}>
+            <span
+              className="lp-pop mt-1 inline-flex items-center gap-1 bg-ink px-1.5 py-0.5 font-mono text-[9px] font-semibold text-paper"
+              style={at(300 + i * 450)}
+            >
               ✓ SENT
             </span>
           </li>
@@ -303,10 +338,18 @@ function EmailScreen() {
       {mails.map((m, i) => (
         <li
           key={m.subject}
-          className={cx("lp-in border p-3 shadow-[0_12px_24px_-16px_rgb(0_0_0/0.4)]", m.dark ? "border-ink bg-ink text-paper" : "border-line bg-paper")}
+          className={cx(
+            "lp-in border p-3 shadow-[0_12px_24px_-16px_rgb(0_0_0/0.4)]",
+            m.dark ? "border-ink bg-ink text-paper" : "border-line bg-paper",
+          )}
           style={at(300 + (mails.length - 1 - i) * 600)}
         >
-          <p className={cx("flex items-center justify-between font-mono text-[9px] tracking-wider uppercase", m.dark ? "text-paper/60" : "text-muted")}>
+          <p
+            className={cx(
+              "flex items-center justify-between font-mono text-[9px] tracking-wider uppercase",
+              m.dark ? "text-paper/60" : "text-muted",
+            )}
+          >
             <span>{m.from}</span>
             <span>now</span>
           </p>
@@ -436,7 +479,10 @@ function ReceiptScreen() {
           View the transaction ↗
         </p>
       </div>
-      <span className="lp-pop absolute -right-3 -bottom-3 flex items-center gap-1.5 bg-ink px-2.5 py-1.5 font-mono text-[11px] font-semibold text-paper" style={at(1500)}>
+      <span
+        className="lp-pop absolute -right-3 -bottom-3 flex items-center gap-1.5 bg-ink px-2.5 py-1.5 font-mono text-[11px] font-semibold text-paper"
+        style={at(1500)}
+      >
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="square">
           <path d="M12 4v12M7 11l5 5 5-5M4 20h16" />
         </svg>
@@ -472,7 +518,10 @@ function VerifyScreen() {
       </div>
       <ul className="grid text-sm sm:grid-cols-2">
         {CHECKS.map(([check, result], i) => (
-          <li key={check} className={cx("flex items-center justify-between gap-3 border-b border-line px-4 py-2.5", i % 2 === 0 && "sm:border-r")}>
+          <li
+            key={check}
+            className={cx("flex items-center justify-between gap-3 border-b border-line px-4 py-2.5", i % 2 === 0 && "sm:border-r")}
+          >
             <span>{check}</span>
             <span className="inline-grid shrink-0 text-right font-mono text-xs">
               <span className="col-start-1 row-start-1 text-muted">checking…</span>
