@@ -7,7 +7,7 @@ import type { GiftCard, GiftCardKind, Invoice } from "./db/schema";
 import { env, isProd } from "./env";
 import { Errors } from "./errors";
 import { DEFAULT_GIFT_CARD_DESIGN } from "./gift-card-designs";
-import { fromCents, giftCardIdPrefix, releaseCredit, toCents } from "./gift-card-ledger";
+import { amountDue, fromCents, giftCardIdPrefix, releaseCredit, releaseUse, toCents } from "./gift-card-ledger";
 import { afterPaid, createInvoice, ensureMerchant, getInvoice, invoiceKind, isPastExpiry, newId } from "./invoices";
 import { logger } from "./logger";
 import { recordGiftCardUsed } from "./webhooks";
@@ -21,8 +21,9 @@ import { recordGiftCardUsed } from "./webhooks";
 //
 // NimBill never holds this money: it reached the merchant's wallet when the card was bought, like any
 // invoice. A card is only the record of what is left to spend. Using one takes its amount off an
-// invoice (lib/gift-card-ledger.ts moves the balance), and only the rest is paid on-chain. A card
-// that covers a whole invoice pays it with no transaction at all.
+// invoice (lib/gift-card-ledger.ts moves the balance), and only the rest is paid on-chain. Several
+// cards can go on one invoice, one after the other, each taking what it can off what is still left.
+// Cards that cover a whole invoice pay it with no transaction at all.
 
 // ---------- codes ----------
 
@@ -337,13 +338,28 @@ async function fundsACard(invoiceId: string): Promise<boolean> {
   return !!(await getFundedCard(invoiceId));
 }
 
+async function isOnInvoice(invoiceId: string, cardId: string): Promise<boolean> {
+  const db = await getDb();
+  const [use] = await db
+    .select({ id: schema.giftCardUses.id })
+    .from(schema.giftCardUses)
+    .where(
+      and(
+        eq(schema.giftCardUses.invoiceId, invoiceId),
+        eq(schema.giftCardUses.giftCardId, cardId),
+        ne(schema.giftCardUses.status, "released"),
+      ),
+    );
+  return !!use;
+}
+
 /** Everything that stops `card` from going on `inv`, as the message to show. Null = it can go on. */
 async function applyProblem(inv: Invoice, card: GiftCard): Promise<string | null> {
   if (inv.isDemo) return "Gift cards can't be used on the sample invoice.";
   if (inv.status === "paid") return "This invoice is already paid.";
   if (inv.status !== "unpaid" || isPastExpiry(inv)) return "This invoice can't be paid anymore.";
-  if (inv.giftCardId === card.id) return "This gift card is already on this invoice.";
-  if (inv.giftCardId) return "This invoice already has a gift card on it. Remove that one to use another.";
+  if (await isOnInvoice(inv.id, card.id)) return "This gift card is already on this invoice.";
+  if (toCents(amountDue(inv)) <= 0) return "The gift cards on this invoice already cover all of it.";
   if (card.merchantAddress !== inv.merchantAddress) return `This gift card is for ${card.merchantName}. It can only be used with them.`;
   if (card.status !== "active") return "This gift card isn't paid for yet, so it can't be used.";
   if (card.currency !== inv.currency)
@@ -354,24 +370,26 @@ async function applyProblem(inv: Invoice, card: GiftCard): Promise<string | null
 }
 
 /**
- * Take as much as the card has (up to the whole total) off an unpaid invoice. The card's balance, the
- * invoice and the record of the use change in one statement, so a card can never be spent twice,
- * even by two people trying at the same moment. A card that covers the whole invoice pays it.
- * Returns the invoice as it is now.
+ * Take as much as the card has (up to what is still left to pay) off an unpaid invoice, on top of
+ * any cards already on it. The card's balance, the invoice and the record of the use change in one
+ * statement, so a card can never be spent twice, even by two people trying at the same moment.
+ * Cards that together cover the whole invoice pay it. Returns the invoice as it is now.
  */
 async function applyCard(inv: Invoice, card: GiftCard): Promise<Invoice> {
   const problem = await applyProblem(inv, card);
   if (problem) throw Errors.badRequest(problem);
-  const cents = Math.min(toCents(card.balance), toCents(inv.total));
+  const before = toCents(inv.creditApplied);
+  const cents = Math.min(toCents(card.balance), toCents(inv.total) - before);
   const amount = fromCents(cents);
   const db = await getDb();
   try {
     // Every part must change, or none: the division fails (and undoes the whole statement) when
-    // the invoice already has a card, isn't unpaid anymore, or the card no longer has enough.
+    // another card went on or came off since `inv` was read, the invoice isn't unpaid anymore,
+    // the card no longer has enough, or it is already on this invoice (the unique index).
     await db.execute(sql`
       WITH i AS (
-        UPDATE invoices SET gift_card_id = ${card.id}, credit_applied = ${amount}
-        WHERE id = ${inv.id} AND status = 'unpaid' AND gift_card_id IS NULL
+        UPDATE invoices SET gift_card_id = coalesce(gift_card_id, ${card.id}), credit_applied = ${fromCents(before + cents)}
+        WHERE id = ${inv.id} AND status = 'unpaid' AND coalesce(credit_applied, '0')::numeric = ${fromCents(before)}::numeric
         RETURNING id
       ), c AS (
         UPDATE gift_cards SET balance = (balance::numeric - ${amount}::numeric)::text, updated_at = now()
@@ -392,7 +410,7 @@ async function applyCard(inv: Invoice, card: GiftCard): Promise<Invoice> {
     logger.warn("gift card not applied", { invoiceId: inv.id, error: (e as Error).message });
     throw Errors.conflict(now ?? "The gift card couldn't be added just now. Please try again.");
   }
-  const coversAll = cents >= toCents(inv.total);
+  const coversAll = before + cents >= toCents(inv.total);
   if (!inv.isDemo) track("gift_card_used", inv.merchantAddress, { kind: card.kind, currency: inv.currency, covers_all: coversAll });
   const updated = (await getInvoice(inv.id))!;
   await recordGiftCardUsed(updated);
@@ -426,20 +444,22 @@ export async function previewGiftCardCode(inv: Invoice, raw: string) {
   const problem = await applyProblem(inv, card);
   if (problem) throw Errors.badRequest(problem);
   const balance = toCents(card.balance);
-  const total = toCents(inv.total);
-  const cents = Math.min(balance, total);
+  const due = toCents(amountDue(inv));
+  const cents = Math.min(balance, due);
   return {
     kind: card.kind,
     design: card.design,
     last4: card.codeLast4,
     currency: card.currency,
     balance: card.balance,
+    /** What was left to pay before this card: the total, less any cards already on the invoice. */
+    due: fromCents(due),
     /** What comes off this invoice. */
     amount: fromCents(cents),
-    leftToPay: fromCents(total - cents),
+    leftToPay: fromCents(due - cents),
     /** What stays on the card afterwards. */
     balanceAfter: fromCents(balance - cents),
-    coversAll: cents >= total,
+    coversAll: cents >= due,
   };
 }
 export type GiftCardPreview = Awaited<ReturnType<typeof previewGiftCardCode>>;
@@ -470,13 +490,44 @@ async function payWithCredit(inv: Invoice): Promise<Invoice> {
   return afterPaid(paid, paid.creditApplied ?? "0");
 }
 
-/** Take the gift card off an unpaid invoice: its money goes back on the card. */
-export async function removeGiftCard(inv: Invoice): Promise<Invoice> {
-  if (inv.status !== "unpaid") throw Errors.badRequest("The gift card can only be taken off an invoice that isn't paid yet.");
+/**
+ * Take a gift card off an unpaid invoice: its money goes back on the card. `useId` (from
+ * invoiceGiftCards) picks one card and leaves the others on; without it every card comes off.
+ */
+export async function removeGiftCard(inv: Invoice, useId?: string): Promise<Invoice> {
+  if (inv.status !== "unpaid") throw Errors.badRequest("A gift card can only be taken off an invoice that isn't paid yet.");
   if (!inv.giftCardId) return inv;
-  if (await releaseCredit(inv.id, "unpaid")) track("gift_card_removed", inv.merchantAddress, { currency: inv.currency });
+  let removed: boolean;
+  try {
+    removed = useId ? await releaseUse(inv.id, useId) : await releaseCredit(inv.id, "unpaid");
+  } catch (e) {
+    logger.warn("gift card not removed", { invoiceId: inv.id, error: (e as Error).message });
+    throw Errors.conflict("The gift card couldn't be taken off just now. Please try again.");
+  }
+  if (removed) track("gift_card_removed", inv.merchantAddress, { currency: inv.currency });
   return (await getInvoice(inv.id)) ?? inv;
 }
+
+/** The cards on an invoice, in the order they went on, with what each takes off. */
+export async function invoiceGiftCards(invoiceId: string) {
+  const db = await getDb();
+  const rows = await db
+    .select({
+      id: schema.giftCardUses.id,
+      kind: schema.giftCards.kind,
+      design: schema.giftCards.design,
+      last4: schema.giftCards.codeLast4,
+      amount: schema.giftCardUses.amount,
+      status: schema.giftCardUses.status,
+    })
+    .from(schema.giftCardUses)
+    .innerJoin(schema.giftCards, eq(schema.giftCards.id, schema.giftCardUses.giftCardId))
+    .where(and(eq(schema.giftCardUses.invoiceId, invoiceId), ne(schema.giftCardUses.status, "released")))
+    .orderBy(asc(schema.giftCardUses.createdAt), asc(schema.giftCardUses.id));
+  /** `id`: what removeGiftCard takes to take this one card off again. */
+  return rows.map((r) => ({ ...r, status: r.status as "held" | "spent" }));
+}
+export type InvoiceGiftCard = Awaited<ReturnType<typeof invoiceGiftCards>>[number];
 
 /**
  * A merchant's new invoice to a client with a prepaid balance (same name, same currency) is paid from

@@ -3,7 +3,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { posthog } from "posthog-js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Hex } from "viem";
-import { api, type GiftCardPreview, type PublicInvoice } from "@/lib/client/api";
+import { api, type GiftCardPreview, type InvoiceGiftCard, type PublicInvoice } from "@/lib/client/api";
 import { getNimiq, nimiqPaymentUri, useNimiq, walletErrorMessage } from "@/lib/client/nimiq";
 import { polygonWallet } from "@/lib/client/wallet";
 import { formatAsset, formatFiat } from "@/lib/currencies";
@@ -280,6 +280,7 @@ export function PayPanel({
           {(giftCards || inv.credit) && !inv.isDemo && (
             <GiftCardField
               inv={inv}
+              canAdd={giftCards}
               onChanged={(next) => (next.status === "paid" ? completePayment(next, "gift_card") : onChanged?.(next))}
             />
           )}
@@ -402,18 +403,44 @@ export function PayPanel({
 }
 
 /**
- * "Use a gift card": the payer types a code from this business and it comes off what they pay. A
- * prepaid balance is put on by NimBill itself and shows here the same way. A typed code is checked
- * first and the payer sees what it takes off and what's left before it goes on. When the card covers
- * everything, confirming pays the invoice and there's nothing left to send.
+ * "Use a gift card": the payer types a code from this business and it comes off what they pay. They
+ * can add more cards, one after the other, until nothing is left to pay, and take any of them off
+ * again. A prepaid balance is put on by NimBill itself and shows here the same way. A typed code is
+ * checked first and the payer sees what it takes off and what's left before it goes on. When the
+ * cards cover everything, confirming pays the invoice and there's nothing left to send.
  */
-function GiftCardField({ inv, onChanged }: { inv: PublicInvoice; onChanged: (inv: PublicInvoice) => void }) {
+function GiftCardField({
+  inv,
+  canAdd,
+  onChanged,
+}: {
+  inv: PublicInvoice;
+  canAdd: boolean;
+  onChanged: (inv: PublicInvoice) => void;
+}) {
   const [open, setOpen] = useState(false);
   const [code, setCode] = useState("");
   const [preview, setPreview] = useState<GiftCardPreview | null>(null);
+  const [cards, setCards] = useState<InvoiceGiftCard[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const prepaid = inv.credit?.kind === "prepaid";
+  const creditAmount = inv.credit?.amount ?? null;
+
+  // The cards on the invoice, again whenever what they take off changes (here, or a prepaid
+  // balance NimBill put on).
+  useEffect(() => {
+    if (!creditAmount) {
+      setCards([]);
+      return;
+    }
+    let live = true;
+    api<{ cards: InvoiceGiftCard[] }>(`/api/invoices/${inv.id}/gift-card`)
+      .then((r) => live && setCards(r.cards))
+      .catch(() => live && setCards(null));
+    return () => {
+      live = false;
+    };
+  }, [inv.id, creditAmount]);
 
   async function run(fn: () => Promise<void>) {
     setBusy(true);
@@ -434,17 +461,20 @@ function GiftCardField({ inv, onChanged }: { inv: PublicInvoice; onChanged: (inv
       });
       setPreview(r.preview);
     });
-  const send = (method: "POST" | "DELETE") =>
-    run(async () => {
-      const r = await api<{ invoice: PublicInvoice }>(`/api/invoices/${inv.id}/gift-card`, {
-        method,
-        ...(method === "POST" ? { body: { code } } : {}),
-      });
-      setCode("");
-      setPreview(null);
-      setOpen(false);
-      onChanged(r.invoice);
-    });
+  type Changed = { invoice: PublicInvoice; cards: InvoiceGiftCard[] };
+  const done = (r: Changed) => {
+    setCode("");
+    setPreview(null);
+    setOpen(false);
+    setCards(r.cards);
+    onChanged(r.invoice);
+  };
+  const use = () =>
+    run(async () => done(await api<Changed>(`/api/invoices/${inv.id}/gift-card`, { method: "POST", body: { code } })));
+  const remove = (cardId: string) =>
+    run(async () =>
+      done(await api<Changed>(`/api/invoices/${inv.id}/gift-card?card=${encodeURIComponent(cardId)}`, { method: "DELETE" })),
+    );
   const close = () => {
     setOpen(false);
     setPreview(null);
@@ -452,137 +482,209 @@ function GiftCardField({ inv, onChanged }: { inv: PublicInvoice; onChanged: (inv
     setError(null);
   };
 
-  if (inv.credit) {
-    return (
-      <div className="space-y-2 rounded-[14px] border border-ink p-3">
-        <div className="flex items-center gap-3">
-          <GiftTile design={prepaid ? "midnight" : undefined} className="w-10" />
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold">{prepaid ? "Paid from your prepaid balance" : "Gift card used"}</p>
-            <p className="text-xs text-muted">
-              Total {formatFiat(inv.total, inv.currency)} · {prepaid ? "balance" : "card"} −{formatFiat(inv.credit.amount, inv.currency)}
-            </p>
-          </div>
-          <TextButton onClick={() => send("DELETE")} disabled={busy}>
-            Remove
-          </TextButton>
-        </div>
-        <p className="flex items-baseline justify-between border-t border-line pt-2 text-sm">
-          <span className="text-muted">Left to pay</span>
-          <span className="text-lg font-bold tabular-nums">{formatFiat(inv.amountDue, inv.currency)}</span>
-        </p>
-        {error && <p className="text-sm font-medium">{error}</p>}
-      </div>
-    );
-  }
-
-  if (!open) {
-    return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="flex w-full items-center gap-3 rounded-[14px] border border-dashed border-ink/40 p-3 text-left transition-colors hover:border-ink"
-      >
-        <GiftTile className="w-10" />
-        <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold">Have a gift card?</span>
-          <span className="block text-xs text-muted">Use a {inv.merchantName} gift card to pay all or part of this.</span>
-        </span>
-        <span aria-hidden className="text-lg">
-          +
-        </span>
-      </button>
-    );
-  }
-
-  if (preview) {
-    const name = preview.kind === "prepaid" ? "Prepaid balance" : "Gift card";
-    return (
-      <div className="space-y-3 rounded-[14px] border border-ink p-3">
-        <div className="flex items-center gap-3">
-          <GiftTile design={preview.kind === "prepaid" ? "midnight" : preview.design} className="w-10" />
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold">
-              {name} ending {preview.last4}
-            </p>
-            <p className="text-xs text-muted">{formatFiat(preview.balance, preview.currency)} on the card</p>
-          </div>
-        </div>
-        <dl className="space-y-1.5 border-t border-line pt-3 text-sm">
-          <div className="flex justify-between gap-3">
-            <dt className="text-muted">Invoice total</dt>
-            <dd className="tabular-nums">{formatFiat(inv.total, inv.currency)}</dd>
-          </div>
-          <div className="flex justify-between gap-3">
-            <dt className="text-muted">From the {preview.kind === "prepaid" ? "balance" : "card"}</dt>
-            <dd className="tabular-nums">−{formatFiat(preview.amount, preview.currency)}</dd>
-          </div>
-          <div className="flex items-baseline justify-between gap-3 border-t border-line pt-1.5">
-            <dt className="font-semibold">Left to pay</dt>
-            <dd className="text-lg font-bold tabular-nums">{formatFiat(preview.leftToPay, preview.currency)}</dd>
-          </div>
-        </dl>
-        <p className="text-xs text-muted">
-          {preview.coversAll
-            ? "The card covers all of it, so the invoice will be paid. No crypto payment needed."
-            : `You'll pay the other ${formatFiat(preview.leftToPay, preview.currency)} in the next step.`}{" "}
-          {Number(preview.balanceAfter) > 0
-            ? `${formatFiat(preview.balanceAfter, preview.currency)} stays on the card for next time.`
-            : "This uses up the card."}
-        </p>
-        {error && <p className="text-sm font-medium">{error}</p>}
-        <Button className="w-full" loading={busy} onClick={() => send("POST")}>
-          {preview.coversAll
-            ? `Pay ${formatFiat(preview.amount, preview.currency)} with the card`
-            : `Use ${formatFiat(preview.amount, preview.currency)} from the card`}
-        </Button>
-        <div className="flex justify-between">
-          <TextButton
-            onClick={() => {
-              setPreview(null);
-              setError(null);
-            }}
-            disabled={busy}
-          >
-            Use a different code
-          </TextButton>
-          <TextButton onClick={close} disabled={busy}>
-            Cancel
-          </TextButton>
-        </div>
-      </div>
-    );
-  }
+  const hasCards = !!inv.credit;
+  const more = canAdd && Number(inv.amountDue) > 0;
 
   return (
-    <form
-      className="space-y-2 rounded-[14px] border border-ink p-3"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (code.trim()) void check();
-      }}
-    >
-      <Field label="Gift card code" htmlFor="gift-card-code" size="sm" hint="It starts with GIFT-. Spaces and dashes don't matter.">
-        <div className="flex gap-2">
-          <Input
-            id="gift-card-code"
-            value={code}
-            onChange={(e) => setCode(e.target.value.toUpperCase())}
-            placeholder="GIFT-XXXX-XXXX-XXXX-XXXX"
-            autoComplete="off"
-            autoCapitalize="characters"
-            spellCheck={false}
-            autoFocus
-            mono
-          />
-          <Button type="submit" size="sm" loading={busy} disabled={!code.trim()}>
-            Check
-          </Button>
+    <div className="space-y-2">
+      {hasCards && (
+        <div className="space-y-2 rounded-[14px] border border-ink p-3">
+          {cards && cards.length > 0 ? (
+            <ul className="space-y-2">
+              {cards.map((c) => {
+                const prepaid = c.kind === "prepaid";
+                return (
+                  <li key={c.id} className="flex items-center gap-3">
+                    <GiftTile design={prepaid ? "midnight" : c.design} className="w-10" />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold">
+                        {prepaid ? "Your prepaid balance" : `Gift card ending ${c.last4}`}
+                      </p>
+                      <p className="text-xs text-muted tabular-nums">−{formatFiat(c.amount, inv.currency)}</p>
+                    </div>
+                    <TextButton onClick={() => remove(c.id)} disabled={busy}>
+                      Remove
+                    </TextButton>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <div className="flex items-center gap-3">
+              <GiftTile design={inv.credit!.kind === "prepaid" ? "midnight" : undefined} className="w-10" />
+              <p className="min-w-0 flex-1 text-sm font-semibold">
+                {inv.credit!.kind === "prepaid" ? "Paid from your prepaid balance" : "Gift card used"}
+              </p>
+            </div>
+          )}
+          <div className="space-y-1 border-t border-line pt-2 text-sm">
+            <p className="flex items-baseline justify-between text-muted">
+              <span>Total</span>
+              <span className="tabular-nums">{formatFiat(inv.total, inv.currency)}</span>
+            </p>
+            {cards && cards.length > 1 && (
+              <p className="flex items-baseline justify-between text-muted">
+                <span>From your cards</span>
+                <span className="tabular-nums">−{formatFiat(inv.credit!.amount, inv.currency)}</span>
+              </p>
+            )}
+            <p className="flex items-baseline justify-between">
+              <span className="text-muted">Left to pay</span>
+              <span className="text-lg font-bold tabular-nums">{formatFiat(inv.amountDue, inv.currency)}</span>
+            </p>
+          </div>
+          {!open && error && <p className="text-sm font-medium">{error}</p>}
         </div>
-      </Field>
+      )}
+
+      {more && !open && (
+        <button
+          type="button"
+          onClick={() => {
+            setError(null);
+            setOpen(true);
+          }}
+          className="flex w-full items-center gap-3 rounded-[14px] border border-dashed border-ink/40 p-3 text-left transition-colors hover:border-ink"
+        >
+          <GiftTile className="w-10" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold">{hasCards ? "Add another gift card" : "Have a gift card?"}</span>
+            <span className="block text-xs text-muted">
+              {hasCards
+                ? `Use another ${inv.merchantName} gift card for the ${formatFiat(inv.amountDue, inv.currency)} left.`
+                : `Use one or more ${inv.merchantName} gift cards to pay all or part of this.`}
+            </span>
+          </span>
+          <span aria-hidden className="text-lg">
+            +
+          </span>
+        </button>
+      )}
+
+      {more && open && preview && (
+        <PreviewBox
+          inv={inv}
+          preview={preview}
+          busy={busy}
+          error={error}
+          onUse={use}
+          onOtherCode={() => {
+            setPreview(null);
+            setError(null);
+          }}
+          onCancel={close}
+        />
+      )}
+
+      {more && open && !preview && (
+        <form
+          className="space-y-2 rounded-[14px] border border-ink p-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (code.trim()) void check();
+          }}
+        >
+          <Field
+            label={hasCards ? "Another gift card code" : "Gift card code"}
+            htmlFor="gift-card-code"
+            size="sm"
+            hint="It starts with GIFT-. Spaces and dashes don't matter."
+          >
+            <div className="flex gap-2">
+              <Input
+                id="gift-card-code"
+                value={code}
+                onChange={(e) => setCode(e.target.value.toUpperCase())}
+                placeholder="GIFT-XXXX-XXXX-XXXX-XXXX"
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                autoFocus
+                mono
+              />
+              <Button type="submit" size="sm" loading={busy} disabled={!code.trim()}>
+                Check
+              </Button>
+            </div>
+          </Field>
+          {error && <p className="text-sm font-medium">{error}</p>}
+          <TextButton onClick={close}>Cancel</TextButton>
+        </form>
+      )}
+    </div>
+  );
+}
+
+/** What a checked code would take off, before it goes on. */
+function PreviewBox({
+  inv,
+  preview,
+  busy,
+  error,
+  onUse,
+  onOtherCode,
+  onCancel,
+}: {
+  inv: PublicInvoice;
+  preview: GiftCardPreview;
+  busy: boolean;
+  error: string | null;
+  onUse: () => void;
+  onOtherCode: () => void;
+  onCancel: () => void;
+}) {
+  const name = preview.kind === "prepaid" ? "Prepaid balance" : "Gift card";
+  const already = !!inv.credit;
+  return (
+    <div className="space-y-3 rounded-[14px] border border-ink p-3">
+      <div className="flex items-center gap-3">
+        <GiftTile design={preview.kind === "prepaid" ? "midnight" : preview.design} className="w-10" />
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold">
+            {name} ending {preview.last4}
+          </p>
+          <p className="text-xs text-muted">{formatFiat(preview.balance, preview.currency)} on the card</p>
+        </div>
+      </div>
+      <dl className="space-y-1.5 border-t border-line pt-3 text-sm">
+        <div className="flex justify-between gap-3">
+          <dt className="text-muted">{already ? "Left to pay now" : "Invoice total"}</dt>
+          <dd className="tabular-nums">{formatFiat(already ? preview.due : inv.total, inv.currency)}</dd>
+        </div>
+        <div className="flex justify-between gap-3">
+          <dt className="text-muted">From the {preview.kind === "prepaid" ? "balance" : "card"}</dt>
+          <dd className="tabular-nums">−{formatFiat(preview.amount, preview.currency)}</dd>
+        </div>
+        <div className="flex items-baseline justify-between gap-3 border-t border-line pt-1.5">
+          <dt className="font-semibold">Left to pay</dt>
+          <dd className="text-lg font-bold tabular-nums">{formatFiat(preview.leftToPay, preview.currency)}</dd>
+        </div>
+      </dl>
+      <p className="text-xs text-muted">
+        {preview.coversAll
+          ? already
+            ? "With this card, your cards cover all of it, so the invoice will be paid. No crypto payment needed."
+            : "The card covers all of it, so the invoice will be paid. No crypto payment needed."
+          : `You can add another card, or pay the other ${formatFiat(preview.leftToPay, preview.currency)} in the next step.`}{" "}
+        {Number(preview.balanceAfter) > 0
+          ? `${formatFiat(preview.balanceAfter, preview.currency)} stays on the card for next time.`
+          : "This uses up the card."}
+      </p>
       {error && <p className="text-sm font-medium">{error}</p>}
-      <TextButton onClick={close}>Cancel</TextButton>
-    </form>
+      <Button className="w-full" loading={busy} onClick={onUse}>
+        {preview.coversAll
+          ? `Pay ${formatFiat(preview.amount, preview.currency)} with the card`
+          : `Use ${formatFiat(preview.amount, preview.currency)} from the card`}
+      </Button>
+      <div className="flex justify-between">
+        <TextButton onClick={onOtherCode} disabled={busy}>
+          Use a different code
+        </TextButton>
+        <TextButton onClick={onCancel} disabled={busy}>
+          Cancel
+        </TextButton>
+      </div>
+    </div>
   );
 }
 
@@ -712,7 +814,7 @@ function QuoteBox({
         <p className="mt-1 text-sm text-paper/70">
           <CoinText>
             for {formatFiat(inv.amountDue, inv.currency)}
-            {inv.credit && ` left after the ${inv.credit.kind === "prepaid" ? "prepaid balance" : "gift card"}`}
+            {inv.credit && " left to pay"}
             {tip > 0 && ` + ${formatFiat(tip, inv.currency)} tip`} · 1 {quote.asset} ={" "}
             {rate < 0.01 ? rate.toPrecision(3) : rate.toLocaleString(undefined, { maximumFractionDigits: 4 })} {inv.currency}
           </CoinText>

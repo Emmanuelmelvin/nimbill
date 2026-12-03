@@ -91,9 +91,10 @@ export const invoices = pgTable("invoices", {
   expiresAt: timestamp("expires_at", { withTimezone: true }),
   // Set when this invoice was generated from a recurring schedule (`recurring_invoices.id`).
   recurringId: text("recurring_id"),
-  // A gift card or prepaid balance (`gift_cards.id`) taking `creditApplied` off this invoice. The
-  // money is held on the card's balance while the invoice is unpaid (lib/gift-cards.ts), so only
-  // `total - creditApplied` is left to pay on-chain. When it covers the whole total, the invoice is
+  // The first gift card or prepaid balance (`gift_cards.id`) still on this invoice; null = none.
+  // `creditApplied` is what all the cards on it take off together (each card's part is a row in
+  // gift_card_uses). The money is held on the cards' balances while the invoice is unpaid
+  // (lib/gift-cards.ts), so only `total - creditApplied` is left to pay on-chain. When it covers the whole total, the invoice is
   // paid with no transaction at all: `paidAsset` and the other paid* fields then stay null.
   giftCardId: text("gift_card_id"),
   creditApplied: text("credit_applied"), // decimal string in `currency`; null = none
@@ -513,7 +514,8 @@ export const giftCards = pgTable("gift_cards", {
 
 // Each time a card's balance goes towards an invoice. "held": taken off an unpaid invoice (the card's
 // balance is already lower). "spent": the invoice was paid. "released": it went back on the card
-// (removed, or the invoice was cancelled or expired). At most one held or spent use per invoice.
+// (removed, or the invoice was cancelled or expired). An invoice can have several cards on it, each
+// with at most one held or spent use.
 export const giftCardUses = pgTable("gift_card_uses", {
   id: text("id").primaryKey(), // "gcu_…"
   giftCardId: text("gift_card_id").notNull(),
@@ -899,5 +901,6 @@ CREATE TABLE IF NOT EXISTS gift_card_uses (
   settled_at timestamptz
 );
 CREATE INDEX IF NOT EXISTS gift_card_uses_card_idx ON gift_card_uses (gift_card_id, created_at DESC);
-CREATE UNIQUE INDEX IF NOT EXISTS gift_card_uses_open_idx ON gift_card_uses (invoice_id) WHERE status <> 'released';
+DROP INDEX IF EXISTS gift_card_uses_open_idx;
+CREATE UNIQUE INDEX IF NOT EXISTS gift_card_uses_open_card_idx ON gift_card_uses (invoice_id, gift_card_id) WHERE status <> 'released';
 `;

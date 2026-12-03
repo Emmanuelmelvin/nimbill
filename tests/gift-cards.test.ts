@@ -267,3 +267,94 @@ test("the merchant's list has active cards and prepaid balances, with codes and 
   assert.ok(list.some((c) => c.uses.length > 0));
   assert.ok(!(await gc.listGiftCards(other)).length);
 });
+
+test("several cards on one invoice: each takes what it can off what's left; any one can come off", async () => {
+  const a = await gc.issueGiftCard(merchant, { amount: 1000, currency: "NGN" });
+  const b = await gc.issueGiftCard(merchant, { amount: 2500, currency: "NGN" });
+  const c = await gc.issueGiftCard(merchant, { amount: 9000, currency: "NGN" });
+  const inv = await invoice(5000);
+
+  const one = await gc.applyGiftCardCode(inv, a.code);
+  assert.equal(one.creditApplied, "1000.00");
+  const p = await gc.previewGiftCardCode(one, b.code);
+  assert.deepEqual([p.due, p.amount, p.leftToPay, p.coversAll], ["4000.00", "2500.00", "1500.00", false]);
+  const two = await gc.applyGiftCardCode(one, b.code);
+  assert.equal(two.status, "unpaid");
+  assert.equal(two.creditApplied, "3500.00");
+  assert.equal(two.giftCardId, a.card.id);
+  assert.equal(amountDue(two), "1500.00");
+  await assert.rejects(gc.applyGiftCardCode(two, b.code), /already on this invoice/);
+  // An out-of-date copy of the invoice can't put a card on over the others.
+  await assert.rejects(gc.applyGiftCardCode(one, c.code), /couldn't be added|already/);
+  assert.equal((await card(c.card.id)).balance, "9000.00");
+
+  const listed = await gc.invoiceGiftCards(inv.id);
+  assert.deepEqual(
+    listed.map((x) => [x.last4, x.amount]),
+    [
+      [a.card.codeLast4, "1000.00"],
+      [b.card.codeLast4, "2500.00"],
+    ],
+  );
+
+  // Take the first one off: the second stays on, and becomes the invoice's card.
+  const less = await gc.removeGiftCard(two, listed[0].id);
+  assert.equal(less.creditApplied, "2500.00");
+  assert.equal(less.giftCardId, b.card.id);
+  assert.equal((await card(a.card.id)).balance, "1000.00");
+  assert.equal((await card(b.card.id)).balance, "0.00");
+  assert.equal(await (await import("../src/lib/gift-card-ledger.ts")).releaseUse(inv.id, listed[0].id), false); // only once
+
+  // The third card covers the rest and pays it, keeping what it didn't need.
+  const paid = await gc.applyGiftCardCode(less, c.code);
+  assert.equal(paid.status, "paid");
+  assert.equal(paid.creditApplied, "5000.00");
+  assert.equal((await card(c.card.id)).balance, "6500.00");
+  assert.deepEqual(
+    (await gc.invoiceGiftCards(inv.id)).map((x) => [x.last4, x.amount, x.status]),
+    [
+      [b.card.codeLast4, "2500.00", "spent"],
+      [c.card.codeLast4, "2500.00", "spent"],
+    ],
+  );
+  await assert.rejects(gc.applyGiftCardCode(paid, a.code), /already paid/);
+});
+
+test("several cards: cancelling gives every card its money back; removing all takes them all off", async () => {
+  const a = await gc.issueGiftCard(merchant, { amount: 300, currency: "NGN" });
+  const b = await gc.issueGiftCard(merchant, { amount: 400, currency: "NGN" });
+  let inv = await gc.applyGiftCardCode(await invoice(2000), a.code);
+  inv = await gc.applyGiftCardCode(inv, b.code);
+  assert.ok(await cancelInvoice(inv.id, merchant));
+  assert.equal((await card(a.card.id)).balance, "300.00");
+  assert.equal((await card(b.card.id)).balance, "400.00");
+
+  let again = await gc.applyGiftCardCode(await invoice(2000), a.code);
+  again = await gc.applyGiftCardCode(again, b.code);
+  const off = await gc.removeGiftCard(again);
+  assert.equal(off.creditApplied, null);
+  assert.equal(off.giftCardId, null);
+  assert.equal((await card(a.card.id)).balance, "300.00");
+  assert.equal((await card(b.card.id)).balance, "400.00");
+});
+
+test("several cards, a price locked after the first: the payment covered the second, so it keeps its money", async () => {
+  const a = await gc.issueGiftCard(merchant, { amount: 1000, currency: "NGN" });
+  const b = await gc.issueGiftCard(merchant, { amount: 1500, currency: "NGN" });
+  const withA = await gc.applyGiftCardCode(await invoice(4000), a.code);
+  // Price locked for the 3000 left with card A's 1000 off; then card B goes on; then the payment lands.
+  const withBoth = await gc.applyGiftCardCode(withA, b.code);
+  const paid = await payInCoins(withBoth.id, "1000.00");
+  assert.equal(paid.creditApplied, "1000.00");
+  assert.equal(paid.giftCardId, a.card.id);
+  assert.equal((await card(a.card.id)).balance, "0.00");
+  assert.equal((await card(b.card.id)).balance, "1500.00");
+  assert.deepEqual(
+    (await uses(a.card.id)).map((u) => [u.status, u.amount]),
+    [["spent", "1000.00"]],
+  );
+  assert.deepEqual(
+    (await uses(b.card.id)).map((u) => u.status),
+    ["released"],
+  );
+});
