@@ -409,15 +409,7 @@ export function PayPanel({
  * checked first and the payer sees what it takes off and what's left before it goes on. When the
  * cards cover everything, confirming pays the invoice and there's nothing left to send.
  */
-function GiftCardField({
-  inv,
-  canAdd,
-  onChanged,
-}: {
-  inv: PublicInvoice;
-  canAdd: boolean;
-  onChanged: (inv: PublicInvoice) => void;
-}) {
+function GiftCardField({ inv, canAdd, onChanged }: { inv: PublicInvoice; canAdd: boolean; onChanged: (inv: PublicInvoice) => void }) {
   const [open, setOpen] = useState(false);
   const [code, setCode] = useState("");
   const [preview, setPreview] = useState<GiftCardPreview | null>(null);
@@ -427,12 +419,9 @@ function GiftCardField({
   const creditAmount = inv.credit?.amount ?? null;
 
   // The cards on the invoice, again whenever what they take off changes (here, or a prepaid
-  // balance NimBill put on).
+  // balance NimBill put on). With no cards on, the list isn't shown, so there's nothing to load.
   useEffect(() => {
-    if (!creditAmount) {
-      setCards([]);
-      return;
-    }
+    if (!creditAmount) return;
     let live = true;
     api<{ cards: InvoiceGiftCard[] }>(`/api/invoices/${inv.id}/gift-card`)
       .then((r) => live && setCards(r.cards))
@@ -469,12 +458,9 @@ function GiftCardField({
     setCards(r.cards);
     onChanged(r.invoice);
   };
-  const use = () =>
-    run(async () => done(await api<Changed>(`/api/invoices/${inv.id}/gift-card`, { method: "POST", body: { code } })));
+  const use = () => run(async () => done(await api<Changed>(`/api/invoices/${inv.id}/gift-card`, { method: "POST", body: { code } })));
   const remove = (cardId: string) =>
-    run(async () =>
-      done(await api<Changed>(`/api/invoices/${inv.id}/gift-card?card=${encodeURIComponent(cardId)}`, { method: "DELETE" })),
-    );
+    run(async () => done(await api<Changed>(`/api/invoices/${inv.id}/gift-card?card=${encodeURIComponent(cardId)}`, { method: "DELETE" })));
   const close = () => {
     setOpen(false);
     setPreview(null);
@@ -497,9 +483,7 @@ function GiftCardField({
                   <li key={c.id} className="flex items-center gap-3">
                     <GiftTile design={prepaid ? "midnight" : c.design} className="w-10" />
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold">
-                        {prepaid ? "Your prepaid balance" : `Gift card ending ${c.last4}`}
-                      </p>
+                      <p className="text-sm font-semibold">{prepaid ? "Your prepaid balance" : `Gift card ending ${c.last4}`}</p>
                       <p className="text-xs text-muted tabular-nums">−{formatFiat(c.amount, inv.currency)}</p>
                     </div>
                     <TextButton onClick={() => remove(c.id)} disabled={busy}>

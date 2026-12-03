@@ -118,8 +118,7 @@ export default function Receipt() {
           <Card as="div" tone="subtle" padding="sm" className="space-y-1">
             <Eyebrow>Settlement</Eyebrow>
             <p>
-              Paid in full with {names.a} from {inv.merchantName}. No coins moved, so there is no blockchain transaction
-              for this one.
+              Paid in full with {names.a} from {inv.merchantName}. No coins moved, so there is no blockchain transaction for this one.
             </p>
           </Card>
         )}

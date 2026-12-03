@@ -487,7 +487,9 @@ async function verifyAfterBroadcast(client, path, body) {
 
 /** The code's characters, upper-cased, without "GIFT" and separators: two spellings of one card compare equal. */
 const giftCodeKey = (code) => {
-  const s = String(code).toUpperCase().replace(/[^0-9A-Z]/g, "");
+  const s = String(code)
+    .toUpperCase()
+    .replace(/[^0-9A-Z]/g, "");
   return s.startsWith("GIFT") ? s.slice(4) : s;
 };
 /** How a card is named in results: never the whole code, which is the card. */
@@ -498,7 +500,7 @@ const giftCodeLabel = (code) => `card ending ${giftCodeKey(code).slice(-4) || "?
  * One code: as before, its error is the tool's error. Several: each card's outcome is in `results`,
  * and the tool only fails when none of them went on.
  */
-async function useGiftCards(client, invoiceId, args) {
+async function putGiftCardsOn(client, invoiceId, args) {
   const single = args.code !== undefined && args.code !== "";
   if (single && args.codes !== undefined) throw toolError("INVALID_ARGUMENTS", "Give code or codes, not both.");
   const codes = single ? [args.code] : (args.codes ?? []).map((c) => String(c).trim()).filter(Boolean);
@@ -1034,7 +1036,7 @@ export async function executeTool(name, args = {}, client) {
     }
 
     case "use_gift_card":
-      return useGiftCards(client, cleanId(args.invoiceId), args);
+      return putGiftCardsOn(client, cleanId(args.invoiceId), args);
 
     case "list_gift_cards":
       return await client.request("/api/gift-cards", { auth: true });
