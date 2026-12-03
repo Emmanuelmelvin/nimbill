@@ -476,3 +476,70 @@ if (serverUp) {
 
 proc.kill();
 fs.rmSync(tmpDir, { recursive: true, force: true });
+
+// use_gift_card with several codes, against a stand-in for the NimBill API (no server needed).
+{
+  const { executeTool } = await import("../mcp/tools.mjs");
+  const giftClient = () => {
+    const balances = { AAAAAAAAAAAA2222: 1000, BBBBBBBBBBBB3333: 1500, CCCCCCCCCCCC4444: 9000 };
+    const inv = { id: "rcj9442gkh", total: "3000.00", status: "unpaid", credit: null, amountDue: "3000.00" };
+    const calls = [];
+    const key = (c) => c.toUpperCase().replace(/[^0-9A-Z]/g, "").replace(/^GIFT/, "");
+    return {
+      baseUrl: "https://nimbill.test",
+      calls,
+      async request(path, opts) {
+        calls.push([path, opts.body.code]);
+        const k = key(opts.body.code);
+        if (!(k in balances)) throw Object.assign(new Error("No gift card has that code. Check it and try again."), { code: "NOT_FOUND" });
+        const due = Number(inv.amountDue);
+        const take = Math.min(balances[k], due);
+        balances[k] -= take;
+        const credit = Number(inv.credit?.amount ?? 0) + take;
+        inv.credit = { amount: credit.toFixed(2), kind: "gift_card", count: (inv.credit?.count ?? 0) + 1 };
+        inv.amountDue = (due - take).toFixed(2);
+        if (inv.amountDue === "0.00") inv.status = "paid";
+        return { invoice: { ...inv }, cards: [] };
+      },
+    };
+  };
+
+  const c1 = giftClient();
+  const several = await executeTool(
+    "use_gift_card",
+    { invoiceId: "rcj9442gkh", codes: ["GIFT-AAAA-AAAA-AAAA-2222", "gift bbbb bbbb bbbb 3333", "GIFT-ZZZZ-ZZZZ-ZZZZ-9999", "GIFT-AAAA-AAAA-AAAA-2222", "GIFT-CCCC-CCCC-CCCC-4444", "GIFT-BBBB-BBBB-BBBB-3333"] },
+    c1,
+  );
+  ok(
+    JSON.stringify(several.results.map((r) => [r.card, r.status, r.amount ?? null])) ===
+      JSON.stringify([
+        ["card ending 2222", "used", "1000.00"],
+        ["card ending 3333", "used", "1500.00"],
+        ["card ending 9999", "not_used", null],
+        ["card ending 2222", "skipped", null],
+        ["card ending 4444", "used", "500.00"],
+        ["card ending 3333", "skipped", null],
+      ]),
+    "use_gift_card: several codes go on in order; a bad one is reported, repeats and cards after it's paid are skipped",
+  );
+  ok(several.invoice.status === "paid" && several.url === "https://nimbill.test/i/rcj9442gkh", "use_gift_card: returns the invoice as it ends up");
+  ok(c1.calls.length === 4, "use_gift_card: no call for repeats or once the invoice is paid");
+  ok(!JSON.stringify(several.results).includes("AAAA-AAAA"), "use_gift_card: results never repeat a whole code");
+
+  const one = await executeTool("use_gift_card", { invoiceId: "rcj9442gkh", code: "GIFT-AAAA-AAAA-AAAA-2222" }, giftClient());
+  ok(one.invoice.credit.amount === "1000.00" && one.results === undefined, "use_gift_card: one code works as before");
+
+  const rejects = async (args, re) => {
+    try {
+      await executeTool("use_gift_card", args, giftClient());
+      return false;
+    } catch (e) {
+      return re.test(e.message);
+    }
+  };
+  ok(await rejects({ invoiceId: "rcj9442gkh", codes: ["GIFT-ZZZZ-ZZZZ-ZZZZ-9999"] }, /None of the gift cards could be used/), "use_gift_card: fails when no card went on");
+  ok(await rejects({ invoiceId: "rcj9442gkh", code: "GIFT-ZZZZ-ZZZZ-ZZZZ-9999" }, /No gift card has that code/), "use_gift_card: one bad code is the error, as before");
+  ok(await rejects({ invoiceId: "rcj9442gkh" }, /Give a gift card code/), "use_gift_card: needs code or codes");
+  ok(await rejects({ invoiceId: "rcj9442gkh", code: "GIFT-AAAA-AAAA-AAAA-2222", codes: [] }, /not both/), "use_gift_card: code and codes together are refused");
+  ok(await rejects({ invoiceId: "rcj9442gkh", codes: Array(11).fill("GIFT-AAAA-AAAA-AAAA-2222") }, /at most 10/), "use_gift_card: at most 10 codes");
+}

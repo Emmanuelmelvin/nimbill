@@ -30,6 +30,9 @@ import {
   tagProofMessage,
 } from "./wallet.mjs";
 
+/** The server allows 10 code tries a minute from one address, so more than that in one call can't all go on. */
+const MAX_GIFT_CODES = 10;
+
 export const MCP_TOOLS = [
   {
     name: "wallet_status",
@@ -329,14 +332,20 @@ export const MCP_TOOLS = [
   {
     name: "use_gift_card",
     description:
-      "Put a gift card or prepaid balance on an unpaid NimBill invoice from the same merchant: as much as it has (up to the whole total) comes off, and only the rest is left to pay. A card that covers everything pays the invoice. No money moves from the agent's wallet; use pay_invoice afterwards for any rest.",
+      "Put one or more gift cards or prepaid balances on an unpaid NimBill invoice from the same merchant. Each card, in the order given, takes as much as it has off what is still left to pay; cards that cover everything pay the invoice, and any cards after that aren't touched. Give code for one card or codes for several (up to 10). With codes, a card that can't be used is reported in results and the others still go on. No money moves from the agent's wallet; use pay_invoice afterwards for any rest.",
     inputSchema: {
       type: "object",
       properties: {
         invoiceId: { type: "string", description: "Invoice ID or NMN-… number." },
-        code: { type: "string", description: "The gift card code, e.g. 'GIFT-ABCD-EFGH-JKMN-PQRS'." },
+        code: { type: "string", description: "One gift card code, e.g. 'GIFT-ABCD-EFGH-JKMN-PQRS'." },
+        codes: {
+          type: "array",
+          items: { type: "string" },
+          maxItems: MAX_GIFT_CODES,
+          description: "Several gift card codes, used in this order. Instead of code.",
+        },
       },
-      required: ["invoiceId", "code"],
+      required: ["invoiceId"],
     },
   },
   {
@@ -472,6 +481,71 @@ async function verifyAfterBroadcast(client, path, body) {
   } catch (e) {
     return { status: "unverified", message: `Broadcast succeeded, but verification failed: ${e.message}. Call again later.` };
   }
+}
+
+// ---------- gift cards ----------
+
+/** The code's characters, upper-cased, without "GIFT" and separators: two spellings of one card compare equal. */
+const giftCodeKey = (code) => {
+  const s = String(code).toUpperCase().replace(/[^0-9A-Z]/g, "");
+  return s.startsWith("GIFT") ? s.slice(4) : s;
+};
+/** How a card is named in results: never the whole code, which is the card. */
+const giftCodeLabel = (code) => `card ending ${giftCodeKey(code).slice(-4) || "?"}`;
+
+/**
+ * use_gift_card: put the cards on one after the other, each through the same endpoint a payer uses.
+ * One code: as before, its error is the tool's error. Several: each card's outcome is in `results`,
+ * and the tool only fails when none of them went on.
+ */
+async function useGiftCards(client, invoiceId, args) {
+  const single = args.code !== undefined && args.code !== "";
+  if (single && args.codes !== undefined) throw toolError("INVALID_ARGUMENTS", "Give code or codes, not both.");
+  const codes = single ? [args.code] : (args.codes ?? []).map((c) => String(c).trim()).filter(Boolean);
+  if (!codes.length) throw toolError("INVALID_ARGUMENTS", 'Give a gift card code in "code", or several in "codes".');
+  if (codes.length > MAX_GIFT_CODES) throw toolError("INVALID_ARGUMENTS", `Give at most ${MAX_GIFT_CODES} codes at a time.`);
+  const path = `/api/invoices/${encodeURIComponent(invoiceId)}/gift-card`;
+  const url = (res) => `${client.baseUrl}/i/${res.invoice.id}`;
+
+  if (single) {
+    const res = await client.request(path, { method: "POST", body: { code: args.code } });
+    return { ...res, url: url(res) };
+  }
+
+  const results = [];
+  const seen = new Set();
+  let last = null;
+  let firstError = null;
+  for (const code of codes) {
+    const card = giftCodeLabel(code);
+    const key = giftCodeKey(code);
+    if (seen.has(key)) {
+      results.push({ card, status: "skipped", message: "This code is in the list twice; it was used once." });
+      continue;
+    }
+    seen.add(key);
+    if (last?.invoice.status === "paid") {
+      results.push({ card, status: "skipped", message: "Not needed: the cards before it already paid the invoice. Nothing came off it." });
+      continue;
+    }
+    try {
+      const before = Number(last?.invoice.credit?.amount ?? 0);
+      last = await client.request(path, { method: "POST", body: { code } });
+      const took = (Number(last.invoice.credit?.amount ?? 0) - before).toFixed(2);
+      results.push({ card, status: "used", amount: took });
+    } catch (e) {
+      firstError ??= e;
+      results.push({ card, status: "not_used", message: e.message });
+    }
+  }
+  if (!last) {
+    const why = results.filter((r) => r.status === "not_used").map((r) => `${r.card}: ${r.message}`);
+    throw Object.assign(new Error(`None of the gift cards could be used. ${why.join(" ")}`), {
+      code: firstError?.code ?? "API_ERROR",
+      status: firstError?.status,
+    });
+  }
+  return { ...last, results, url: url(last) };
 }
 
 // ---------- execution ----------
@@ -959,11 +1033,8 @@ export async function executeTool(name, args = {}, client) {
       return { ...res, spendUrl: res.payPath ? `${baseUrl}${res.payPath}` : null };
     }
 
-    case "use_gift_card": {
-      const id = cleanId(args.invoiceId);
-      const res = await client.request(`/api/invoices/${encodeURIComponent(id)}/gift-card`, { method: "POST", body: { code: args.code } });
-      return { ...res, url: `${baseUrl}/i/${res.invoice.id}` };
-    }
+    case "use_gift_card":
+      return useGiftCards(client, cleanId(args.invoiceId), args);
 
     case "list_gift_cards":
       return await client.request("/api/gift-cards", { auth: true });

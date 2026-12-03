@@ -400,22 +400,27 @@ export const TOOLS: ToolDoc[] = [
   {
     name: "use_gift_card",
     category: "Gift cards",
-    summary: "Take a gift card off an invoice's total",
+    summary: "Take one or more gift cards off an invoice's total",
     description:
-      "Puts a gift card or prepaid balance on an unpaid invoice from the same merchant. As much as it has, up to the whole total, comes off; a card that covers everything pays the invoice. Use pay_invoice afterwards for any rest.",
+      "Puts gift cards or prepaid balances on an unpaid invoice from the same merchant, one after the other. Each takes as much as it has off what is still left; cards that cover everything pay the invoice, and any after that aren't touched. With codes, a card that can't be used is reported in results and the others still go on. Use pay_invoice afterwards for any rest.",
     fields: [
       { name: "invoiceId", type: "string", required: true, description: "Invoice ID or NMN-… number." },
-      { name: "code", type: "string", required: true, description: "The GIFT-… code." },
+      { name: "code", type: "string", description: "One GIFT-… code. Give this or codes." },
+      { name: "codes", type: "string", description: "Array of up to 10 GIFT-… codes, used in this order. Give this or code." },
     ],
-    exampleCall: { invoiceId: "rcj9442gkh", code: "GIFT-7QKD-M2XH-9PRT-4WNC" },
+    exampleCall: { invoiceId: "rcj9442gkh", codes: ["GIFT-7QKD-M2XH-9PRT-4WNC", "GIFT-3HJN-8VTA-QW2K-6MZP"] },
     exampleResult: {
       invoice: {
         id: "rcj9442gkh",
         total: "30000.00",
         currency: "NGN",
-        credit: { amount: "20000.00", kind: "gift_card" },
-        amountDue: "10000.00",
+        credit: { amount: "25000.00", kind: "gift_card", count: 2 },
+        amountDue: "5000.00",
       },
+      results: [
+        { card: "card ending 4WNC", status: "used", amount: "20000.00" },
+        { card: "card ending 6MZP", status: "used", amount: "5000.00" },
+      ],
       url: "https://nimbill.app/i/rcj9442gkh",
     },
   },

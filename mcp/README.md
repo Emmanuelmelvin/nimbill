@@ -84,5 +84,5 @@ Running from a clone of this repo instead? Use `"command": "node"` with `"args":
 | `list_cheques`     | List all cheques written by the agent                                                                    |
 | `create_gift_card` | Make a gift card (`GIFT-…` code) or start a client's prepaid balance (an invoice that fills it)          |
 | `check_gift_card`  | See what's left on a gift card or prepaid balance, where it can be spent and where the money went        |
-| `use_gift_card`    | Take a gift card off an unpaid invoice from the same merchant; one that covers it all pays it            |
+| `use_gift_card`    | Take one or more gift cards off an unpaid invoice from the same merchant; cards that cover it all pay it |
 | `list_gift_cards`  | List the agent's gift cards and prepaid balances, with what's left on each                               |
