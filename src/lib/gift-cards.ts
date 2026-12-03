@@ -381,6 +381,7 @@ async function applyCard(inv: Invoice, card: GiftCard): Promise<Invoice> {
   const before = toCents(inv.creditApplied);
   const cents = Math.min(toCents(card.balance), toCents(inv.total) - before);
   const amount = fromCents(cents);
+  const useId = `gcu_${newId(14)}`;
   const db = await getDb();
   try {
     // Every part must change, or none: the division fails (and undoes the whole statement) when
@@ -399,7 +400,7 @@ async function applyCard(inv: Invoice, card: GiftCard): Promise<Invoice> {
         RETURNING id
       ), u AS (
         INSERT INTO gift_card_uses (id, gift_card_id, invoice_id, amount, status)
-        SELECT ${`gcu_${newId(14)}`}, c.id, i.id, ${amount}, 'held' FROM i, c
+        SELECT ${useId}, c.id, i.id, ${amount}, 'held' FROM i, c
         RETURNING id
       )
       SELECT 1 / ((SELECT count(*) FROM i) * (SELECT count(*) FROM c) * (SELECT count(*) FROM u))::int AS ok
@@ -414,7 +415,7 @@ async function applyCard(inv: Invoice, card: GiftCard): Promise<Invoice> {
   const coversAll = before + cents >= toCents(inv.total);
   if (!inv.isDemo) track("gift_card_used", inv.merchantAddress, { kind: card.kind, currency: inv.currency, covers_all: coversAll });
   const updated = (await getInvoice(inv.id))!;
-  await recordGiftCardUsed(updated);
+  await recordGiftCardUsed(updated, useId);
   return coversAll ? payWithCredit(updated) : updated;
 }
 

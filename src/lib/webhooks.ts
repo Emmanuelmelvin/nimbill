@@ -360,13 +360,14 @@ export async function recordPaymentIssue(inv: Invoice, issue: PaymentIssue): Pro
 
 /**
  * Queue "invoice.gift_card_used": a gift card or prepaid balance went on a store invoice. Once per
- * invoice. When it covers the whole invoice, invoice.paid follows as usual. Never throws.
+ * card (`useId`, its gift_card_uses row): several cards on one invoice send one each. When the cards
+ * cover the whole invoice, invoice.paid follows as usual. Never throws.
  */
-export async function recordGiftCardUsed(inv: Invoice): Promise<void> {
-  await recordEvent(inv, "invoice.gift_card_used");
+export async function recordGiftCardUsed(inv: Invoice, useId: string): Promise<void> {
+  await recordEvent(inv, "invoice.gift_card_used", undefined, useId);
 }
 
-async function recordEvent(inv: Invoice, type: StoreEventType, issue?: PaymentIssue): Promise<void> {
+async function recordEvent(inv: Invoice, type: StoreEventType, issue?: PaymentIssue, giftCardUseId?: string): Promise<void> {
   if (!inv.integrationId || inv.isDemo) return;
   try {
     // Only what the store chose (Settings → Webhooks). No endpoint: queued anyway, and delivery
@@ -383,6 +384,7 @@ async function recordEvent(inv: Invoice, type: StoreEventType, issue?: PaymentIs
         invoiceId: inv.id,
         txHash: issue?.txHash ?? null,
         issue: issue ?? null,
+        giftCardUseId: giftCardUseId ?? null,
       })
       .onConflictDoNothing()
       .returning({ id: schema.webhookEvents.id });

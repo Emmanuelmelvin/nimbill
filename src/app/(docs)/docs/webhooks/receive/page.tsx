@@ -66,9 +66,14 @@ export default async function ReceiveWebhooks() {
           [
             "data.invoice.giftCard",
             "object | null",
-            "{ amount, kind }: what a gift card (kind gift_card) or prepaid balance (kind prepaid) took off the total, in data.invoice.currency. Null if none.",
+            "{ amount, kind, count }: what all the gift cards (kind gift_card) or prepaid balance (kind prepaid) on the invoice took off the total together, in data.invoice.currency. kind is the first card's; count is how many cards. Null if none.",
           ],
-          ["data.invoice.amountDue", "decimal string", 'What is left to pay in coins after the gift card. "0.00" once paid.'],
+          ["data.invoice.amountDue", "decimal string", 'What is left to pay in coins after the gift cards. "0.00" once paid.'],
+          [
+            "data.giftCard",
+            "object",
+            "invoice.gift_card_used only. { useId, cardId, kind, last4, amount, status }: the one card this event is about and what it took off. status is held while the invoice is unpaid, spent once it is paid, and released if the card was taken off again. A card put on again later sends a new event with a new useId.",
+          ],
           ["data.invoice.reference, metadata", "", "What you sent when creating the invoice."],
           ["data.invoice.number", "string", "The merchant's invoice number (INV-…), given when it is paid."],
         ]}
@@ -96,7 +101,7 @@ export default async function ReceiveWebhooks() {
           [
             "invoice.gift_card_used",
             "",
-            "A gift card or prepaid balance went on one of your invoices: data.invoice.giftCard says how much. If it covers everything, invoice.paid follows straight away.",
+            "A gift card or prepaid balance went on one of your invoices. Sent once for each card, so an invoice paid with three cards sends three: data.giftCard is that card and what it took off, data.invoice.giftCard all the cards together. Once the cards cover everything, invoice.paid follows straight away.",
           ],
           ["webhook.test", "", "Sent from Settings → Webhooks, with a made-up paid invoice and test: true."],
         ]}

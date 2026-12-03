@@ -391,3 +391,44 @@ test("receipts and emails say 'gift cards' when several paid, 'a gift card' when
   assert.match((await paidEmail(one)).text, /came off a gift card you issued/);
   assert.ok(buildReceiptPdf(one).toString("latin1").includes("Paid in full with a gift card from"));
 });
+
+test("webhooks: invoice.gift_card_used once for each card, each with that card's part", async () => {
+  const { saveEndpoint, recordGiftCardUsed } = await import("../src/lib/webhooks.ts");
+  const { buildPayload } = await import("../src/lib/webhook-delivery.ts");
+  const { endpoint } = await saveEndpoint(merchant, { url: "https://shop.example.com/hook" });
+  const a = await gc.issueGiftCard(merchant, { amount: 1000, currency: "NGN" });
+  const b = await gc.issueGiftCard(merchant, { amount: 1500, currency: "NGN" });
+  const c = await gc.issueGiftCard(merchant, { amount: 9000, currency: "NGN" });
+  const store = await invoice(5000);
+  await db.update(schema.invoices).set({ integrationId: endpoint.id }).where(eq(schema.invoices.id, store.id));
+  let inv = await fresh(store.id);
+  for (const x of [a, b, c]) inv = await gc.applyGiftCardCode(inv, x.code);
+  assert.equal(inv.status, "paid");
+
+  const events = async () =>
+    (await db.select().from(schema.webhookEvents).where(eq(schema.webhookEvents.invoiceId, store.id)))
+      .filter((e) => e.type === "invoice.gift_card_used")
+      .sort((x, y) => x.createdAt.getTime() - y.createdAt.getTime() || x.id.localeCompare(y.id));
+  const sent = await events();
+  assert.equal(sent.length, 3);
+  const payloads = await Promise.all(sent.map((e) => buildPayload(e)));
+  const byCard = new Map(payloads.map((p) => [p!.data.giftCard!.cardId, p!.data.giftCard!]));
+  assert.deepEqual(
+    [a, b, c].map((x) => [byCard.get(x.card.id)?.amount, byCard.get(x.card.id)?.last4, byCard.get(x.card.id)?.status]),
+    [
+      ["1000.00", a.card.codeLast4, "spent"],
+      ["1500.00", b.card.codeLast4, "spent"],
+      ["2500.00", c.card.codeLast4, "spent"],
+    ],
+  );
+  assert.deepEqual(payloads[0]!.data.invoice.giftCard, { amount: "5000.00", kind: "gift_card", count: 3 });
+
+  // The same card use is never queued twice.
+  await recordGiftCardUsed(inv, sent[0].giftCardUseId!);
+  assert.equal((await events()).length, 3);
+  // The invoice.paid that follows is still sent once per invoice.
+  const paid = (await db.select().from(schema.webhookEvents).where(eq(schema.webhookEvents.invoiceId, store.id))).filter(
+    (e) => e.type === "invoice.paid",
+  );
+  assert.equal(paid.length, 1);
+});

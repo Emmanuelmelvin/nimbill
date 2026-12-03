@@ -90,9 +90,10 @@ test("invoice.expired and invoice.payment_issue: when they fire, once each, payl
   // ---- the migration: one index for once-per-invoice and once-per-transaction ----
   const idx = await client.query<{ indexname: string }>(`SELECT indexname FROM pg_indexes WHERE tablename = 'webhook_events'`);
   const names = idx.rows.map((r) => r.indexname);
-  assert.ok(names.includes("webhook_events_once_tx_idx"), "new unique index exists");
+  assert.ok(names.includes("webhook_events_once_ref_idx"), "new unique index exists");
+  assert.ok(!names.includes("webhook_events_once_tx_idx"), "the one before it (without gift card uses) is gone");
   assert.ok(!names.includes("webhook_events_once_idx"), "old one-per-invoice index is gone");
-  console.log("PASS migration: unique (type, invoice_id, tx_hash)");
+  console.log("PASS migration: unique (type, invoice_id, tx_hash, gift_card_use_id)");
 
   // ---- expiresInMinutes: only within 15 minutes .. 3 days ----
   const body = { payerName: "Shop", amount: 10, currency: "USD", description: "Mug" };

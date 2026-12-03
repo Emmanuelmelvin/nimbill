@@ -23,7 +23,7 @@ export const STORE_EVENTS = [
   {
     type: "invoice.gift_card_used",
     label: "Gift card used",
-    description: "A gift card or prepaid balance paid part of an invoice, or all of it.",
+    description: "A gift card or prepaid balance paid part of an invoice, or all of it. One event for each card.",
   },
 ] as const;
 export type StoreEventType = (typeof STORE_EVENTS)[number]["type"];

@@ -343,6 +343,7 @@ export const webhookEvents = pgTable("webhook_events", {
   invoiceId: text("invoice_id").notNull(),
   txHash: text("tx_hash"), // invoice.payment_issue: the transaction it is about
   issue: jsonb("issue").$type<PaymentIssue>(), // invoice.payment_issue only
+  giftCardUseId: text("gift_card_use_id"), // invoice.gift_card_used: the card's use (gift_card_uses.id), one event each
   // pending -> delivered, or failed after the last retry. The payload is built when it is sent.
   status: text("status").$type<"pending" | "delivered" | "failed">().notNull().default("pending"),
   attempts: integer("attempts").notNull().default(0),
@@ -832,7 +833,9 @@ ALTER TABLE quotes ADD COLUMN IF NOT EXISTS payer_email text;
 ALTER TABLE invoices ADD COLUMN IF NOT EXISTS expires_at timestamptz;
 ALTER TABLE webhook_events ADD COLUMN IF NOT EXISTS tx_hash text;
 ALTER TABLE webhook_events ADD COLUMN IF NOT EXISTS issue jsonb;
-CREATE UNIQUE INDEX IF NOT EXISTS webhook_events_once_tx_idx ON webhook_events (type, invoice_id, tx_hash) NULLS NOT DISTINCT;
+ALTER TABLE webhook_events ADD COLUMN IF NOT EXISTS gift_card_use_id text;
+DROP INDEX IF EXISTS webhook_events_once_tx_idx;
+CREATE UNIQUE INDEX IF NOT EXISTS webhook_events_once_ref_idx ON webhook_events (type, invoice_id, tx_hash, gift_card_use_id) NULLS NOT DISTINCT;
 DROP INDEX IF EXISTS webhook_events_once_idx;
 CREATE INDEX IF NOT EXISTS invoices_expiring_idx ON invoices (expires_at) WHERE status = 'unpaid' AND expires_at IS NOT NULL;
 ALTER TABLE webhook_endpoints ADD COLUMN IF NOT EXISTS events jsonb NOT NULL DEFAULT '["invoice.paid","invoice.expired","invoice.payment_issue"]';

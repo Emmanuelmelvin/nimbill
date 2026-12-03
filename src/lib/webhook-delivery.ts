@@ -50,9 +50,15 @@ export function storeInvoice(inv: Invoice) {
     createdAt: inv.createdAt.toISOString(),
     /** The last moment a price can be locked. invoice.expired follows once no lock can still be paid. */
     expiresAt: inv.expiresAt?.toISOString() ?? null,
-    /** A gift card or prepaid balance taking `amount` (in `currency`) off the total. Null = none. */
-    giftCard: inv.giftCardId && inv.creditApplied ? { amount: inv.creditApplied, kind: kindOfGiftCardId(inv.giftCardId) } : null,
-    /** What is left to pay on-chain after the gift card, in `currency`. "0.00" once paid. */
+    /**
+     * Gift cards or prepaid balances taking `amount` (in `currency`) off the total, together. `kind`: the
+     * first card's. `count`: how many cards. Null = none.
+     */
+    giftCard:
+      inv.giftCardId && inv.creditApplied
+        ? { amount: inv.creditApplied, kind: kindOfGiftCardId(inv.giftCardId), count: inv.giftCardCount ?? 1 }
+        : null,
+    /** What is left to pay on-chain after the gift cards, in `currency`. "0.00" once paid. */
     amountDue: inv.status === "paid" ? "0.00" : amountDue(inv),
     /** Null when a gift card paid the whole invoice (no coin moved), or while unpaid. */
     payment:
@@ -110,7 +116,7 @@ export async function buildPayload(ev: WebhookEvent): Promise<{
   type: string;
   createdAt: string;
   test: boolean;
-  data: { invoice: StoreInvoice; issue?: PaymentIssue };
+  data: { invoice: StoreInvoice; issue?: PaymentIssue; giftCard?: UsedGiftCard };
 } | null> {
   const base = { id: ev.id, type: ev.type, createdAt: ev.createdAt.toISOString() };
   if (ev.type === "webhook.test") return { ...base, test: true, data: { invoice: sampleInvoice(ev.merchantAddress, ev.id, ev.createdAt) } };
@@ -119,8 +125,29 @@ export async function buildPayload(ev: WebhookEvent): Promise<{
   if (!inv) return null;
   // invoice.payment_issue: the transaction as it was found, next to the invoice as it is now.
   const issue = ev.type === "invoice.payment_issue" && ev.issue ? { issue: ev.issue } : {};
-  return { ...base, test: false, data: { invoice: storeInvoice(inv), ...issue } };
+  // invoice.gift_card_used: the one card this event is about (each card on an invoice sends its own).
+  const used = ev.type === "invoice.gift_card_used" && ev.giftCardUseId ? await usedGiftCard(ev.giftCardUseId) : null;
+  return { ...base, test: false, data: { invoice: storeInvoice(inv), ...issue, ...(used ? { giftCard: used } : {}) } };
 }
+
+/** One card's part of an invoice, as an invoice.gift_card_used event tells it. Never the code. */
+async function usedGiftCard(useId: string) {
+  const db = await getDb();
+  const [row] = await db
+    .select({
+      useId: schema.giftCardUses.id,
+      cardId: schema.giftCards.id,
+      kind: schema.giftCards.kind,
+      last4: schema.giftCards.codeLast4,
+      amount: schema.giftCardUses.amount,
+      status: schema.giftCardUses.status,
+    })
+    .from(schema.giftCardUses)
+    .innerJoin(schema.giftCards, eq(schema.giftCards.id, schema.giftCardUses.giftCardId))
+    .where(eq(schema.giftCardUses.id, useId));
+  return row ?? null;
+}
+type UsedGiftCard = NonNullable<Awaited<ReturnType<typeof usedGiftCard>>>;
 
 // ---------- claiming and sending ----------
 
