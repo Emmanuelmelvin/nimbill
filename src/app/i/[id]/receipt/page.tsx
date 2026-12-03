@@ -5,6 +5,7 @@ import { Alert, AnchorButton, Badge, Button, Card, CoinAmount, DescriptionList, 
 import { api, type PublicInvoice } from "@/lib/client/api";
 import { nimExplorerTx, polygonExplorerTx } from "@/lib/client/nimiq";
 import { formatFiat } from "@/lib/currencies";
+import { creditName } from "@/lib/gift-card-names";
 
 /** A printable payment receipt with on-chain proof. "Download PDF" uses the browser's print-to-PDF. */
 export default function Receipt() {
@@ -33,11 +34,11 @@ export default function Receipt() {
       </>
     );
   }
-  // Null when a gift card or prepaid balance paid all of it: no coins moved.
+  // Null when gift cards or a prepaid balance paid all of it: no coins moved.
   const p = inv.payment;
   const tip = Number(p?.tip ?? 0);
   const credit = Number(inv.credit?.amount ?? 0);
-  const creditLabel = inv.credit?.kind === "prepaid" ? "Prepaid balance" : "Gift card";
+  const names = inv.credit ? creditName(inv.credit.kind, inv.credit.count) : creditName("gift_card");
   const paidFiat = Number(inv.total) + tip; // what the client paid in the invoice currency, card included
   const inCoins = Math.round((paidFiat - credit) * 100) / 100;
   const paidAt = p?.paidAt ?? inv.paidAt;
@@ -53,7 +54,7 @@ export default function Receipt() {
             <p className="text-muted">
               Invoice {inv.number}
               {tip > 0 && ` · includes a ${formatFiat(tip, inv.currency)} tip`}
-              {credit > 0 && ` · ${formatFiat(credit, inv.currency)} with a ${creditLabel.toLowerCase()}`}
+              {credit > 0 && ` · ${formatFiat(credit, inv.currency)} with ${names.a}`}
             </p>
           </div>
           <Badge variant="solid">Paid</Badge>
@@ -92,7 +93,7 @@ export default function Receipt() {
             )}
             {credit > 0 && (
               <tr>
-                <td className="pt-2">Paid with {creditLabel.toLowerCase()}</td>
+                <td className="pt-2">Paid with {names.name}</td>
                 <td className="pt-2 text-right tabular-nums">{formatFiat(credit, inv.currency)}</td>
               </tr>
             )}
@@ -117,7 +118,7 @@ export default function Receipt() {
           <Card as="div" tone="subtle" padding="sm" className="space-y-1">
             <Eyebrow>Settlement</Eyebrow>
             <p>
-              Paid in full with a {creditLabel.toLowerCase()} from {inv.merchantName}. No coins moved, so there is no blockchain transaction
+              Paid in full with {names.a} from {inv.merchantName}. No coins moved, so there is no blockchain transaction
               for this one.
             </p>
           </Card>

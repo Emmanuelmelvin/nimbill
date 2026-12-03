@@ -388,7 +388,8 @@ async function applyCard(inv: Invoice, card: GiftCard): Promise<Invoice> {
     // the card no longer has enough, or it is already on this invoice (the unique index).
     await db.execute(sql`
       WITH i AS (
-        UPDATE invoices SET gift_card_id = coalesce(gift_card_id, ${card.id}), credit_applied = ${fromCents(before + cents)}
+        UPDATE invoices SET gift_card_id = coalesce(gift_card_id, ${card.id}), credit_applied = ${fromCents(before + cents)},
+          gift_card_count = coalesce(gift_card_count, CASE WHEN gift_card_id IS NULL THEN 0 ELSE 1 END) + 1
         WHERE id = ${inv.id} AND status = 'unpaid' AND coalesce(credit_applied, '0')::numeric = ${fromCents(before)}::numeric
         RETURNING id
       ), c AS (

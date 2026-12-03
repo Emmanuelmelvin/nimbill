@@ -728,8 +728,14 @@ export function publicInvoice(inv: Invoice) {
     /** Store invoices: the last moment a price can be locked. Null = doesn't expire. */
     expiresAt: inv.expiresAt?.toISOString() ?? null,
     recurringId: inv.recurringId,
-    /** A gift card or prepaid balance taking `amount` off the total. Null = none. */
-    credit: inv.giftCardId && inv.creditApplied ? { amount: inv.creditApplied, kind: kindOfGiftCardId(inv.giftCardId) } : null,
+    /**
+     * Gift cards or prepaid balances taking `amount` off the total, together. `kind`: the first one's.
+     * `count`: how many cards. Null = none.
+     */
+    credit:
+      inv.giftCardId && inv.creditApplied
+        ? { amount: inv.creditApplied, kind: kindOfGiftCardId(inv.giftCardId), count: inv.giftCardCount ?? 1 }
+        : null,
     /** What is left to pay after the gift card, in `currency`. "0.00" once paid. */
     amountDue: inv.status === "paid" ? "0.00" : amountDue(inv),
     /** When it was paid, also for one a gift card paid in full (where `payment` is null). */

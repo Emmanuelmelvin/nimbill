@@ -99,7 +99,8 @@ export async function settleCreditOnPaid(inv: Invoice, lockedCredit: string): Pr
       RETURNING g.id
     )
     UPDATE invoices
-    SET credit_applied = ${spent > 0 ? fromCents(spent) : null}, gift_card_id = ${kept[0]?.cardId ?? null}
+    SET credit_applied = ${spent > 0 ? fromCents(spent) : null}, gift_card_id = ${kept[0]?.cardId ?? null},
+        gift_card_count = ${kept.length || null}
     WHERE id = ${inv.id} AND EXISTS (SELECT 1 FROM u)
     RETURNING id
   `)) as unknown as Rows<{ id: string }>;
@@ -125,7 +126,8 @@ export async function releaseUse(invoiceId: string, useId: string): Promise<bool
   await db.execute(sql`
     WITH i AS (
       UPDATE invoices
-      SET credit_applied = ${rest.length ? fromCents(cents(rest)) : null}, gift_card_id = ${rest[0]?.giftCardId ?? null}
+      SET credit_applied = ${rest.length ? fromCents(cents(rest)) : null}, gift_card_id = ${rest[0]?.giftCardId ?? null},
+          gift_card_count = ${rest.length || null}
       WHERE id = ${invoiceId} AND status = 'unpaid' AND coalesce(credit_applied, '0')::numeric = ${fromCents(cents(held))}::numeric
       RETURNING id
     ), u AS (
@@ -155,7 +157,7 @@ export async function releaseCredit(invoiceId: string, when: "unpaid" | "closed"
   const statuses = when === "unpaid" ? sql`('unpaid')` : sql`('cancelled', 'expired')`;
   const res = (await db.execute(sql`
     WITH i AS (
-      UPDATE invoices SET gift_card_id = NULL, credit_applied = NULL
+      UPDATE invoices SET gift_card_id = NULL, credit_applied = NULL, gift_card_count = NULL
       WHERE id = ${invoiceId} AND status IN ${statuses} AND gift_card_id IS NOT NULL
       RETURNING id
     ), u AS (

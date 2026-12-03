@@ -34,6 +34,7 @@ import { nimExplorerTx, openInNimiqPayLink, polygonExplorerTx } from "@/lib/clie
 import { useSession } from "@/lib/client/session";
 import { toast } from "@/lib/client/toast";
 import { formatFiat } from "@/lib/currencies";
+import { creditName } from "@/lib/gift-card-names";
 
 /** This invoice buys a gift card or prepaid balance; `card` (with its code) once it's paid. */
 type FundedCard = { kind: "gift_card" | "prepaid"; card: GiftCardView | null };
@@ -246,7 +247,7 @@ function PaidBanner({
   const explorer = !p ? null : p.asset === "NIM" ? nimExplorerTx(p.txHash) : polygonExplorerTx(p.txHash);
   const paidAt = p?.paidAt ?? inv.paidAt;
   const credit = Number(inv.credit?.amount ?? 0);
-  const creditName = inv.credit?.kind === "prepaid" ? "prepaid balance" : "gift card";
+  const names = inv.credit ? creditName(inv.credit.kind, inv.credit.count) : creditName("gift_card");
   const pdfHref = `/api/invoices/${inv.id}/receipt`;
   const [email, setEmail] = useState(initialPayerEmail ?? "");
   const [sending, setSending] = useState(false);
@@ -263,7 +264,7 @@ function PaidBanner({
           <p className="mt-1 text-muted">
             <CoinAmount units={p.amount} asset={p.asset as "NIM" | "USDT"} /> for{" "}
             {formatFiat(Math.round((Number(inv.total) - credit) * 100) / 100, inv.currency)}
-            {credit > 0 && ` (after the ${creditName})`}
+            {credit > 0 && ` (after the ${names.name})`}
             {Number(p.tip) > 0 && ` + ${formatFiat(p.tip!, inv.currency)} tip`} · {new Date(p.paidAt).toLocaleString()}
           </p>
           <p className="mt-1 font-mono text-[11px] tracking-wider text-muted uppercase">
@@ -272,7 +273,7 @@ function PaidBanner({
         </>
       ) : (
         <p className="mt-1 text-muted">
-          {formatFiat(inv.total, inv.currency)} paid with a {creditName}
+          {formatFiat(inv.total, inv.currency)} paid with {names.a}
           {paidAt && ` · ${new Date(paidAt).toLocaleString()}`}
         </p>
       )}
@@ -406,8 +407,8 @@ function PrepaidNote({ inv, onChanged }: { inv: PublicInvoice; onChanged: (i: Pu
   return (
     <Card tone="subtle" className="space-y-2 text-sm">
       <p>
-        <span className="font-semibold">{formatFiat(inv.credit!.amount, inv.currency)}</span> of this comes from {inv.clientName}&apos;s
-        prepaid balance.{" "}
+        <span className="font-semibold">{formatFiat(inv.credit!.amount, inv.currency)}</span> of this comes from {inv.clientName}&apos;s{" "}
+        {creditName("prepaid", inv.credit!.count).name}.{" "}
         {Number(inv.amountDue) > 0
           ? `They pay the other ${formatFiat(inv.amountDue, inv.currency)}.`
           : "There's nothing left for them to pay."}

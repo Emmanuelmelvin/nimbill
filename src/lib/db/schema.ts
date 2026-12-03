@@ -98,6 +98,9 @@ export const invoices = pgTable("invoices", {
   // paid with no transaction at all: `paidAsset` and the other paid* fields then stay null.
   giftCardId: text("gift_card_id"),
   creditApplied: text("credit_applied"), // decimal string in `currency`; null = none
+  // How many cards that is, so receipts can say "gift cards". Null with a card on = 1 (set before
+  // invoices could take several).
+  giftCardCount: integer("gift_card_count"),
 });
 
 // "once": a scheduled one-off invoice, sent on `nextRunDate` and then marked "sent".
@@ -862,6 +865,7 @@ CREATE INDEX IF NOT EXISTS payins_open_idx ON payins (created_at) WHERE status I
 ALTER TABLE products ADD COLUMN IF NOT EXISTS kind text NOT NULL DEFAULT 'item';
 ALTER TABLE invoices ADD COLUMN IF NOT EXISTS gift_card_id text;
 ALTER TABLE invoices ADD COLUMN IF NOT EXISTS credit_applied text;
+ALTER TABLE invoices ADD COLUMN IF NOT EXISTS gift_card_count integer;
 ALTER TABLE quotes ADD COLUMN IF NOT EXISTS credit text NOT NULL DEFAULT '0';
 ALTER TABLE products ADD COLUMN IF NOT EXISTS design text;
 CREATE TABLE IF NOT EXISTS gift_cards (

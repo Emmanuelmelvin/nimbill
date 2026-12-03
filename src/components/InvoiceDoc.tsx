@@ -1,5 +1,6 @@
 import type { PublicInvoice } from "@/lib/client/api";
 import { formatFiat } from "@/lib/currencies";
+import { capitalize, creditName } from "@/lib/gift-card-names";
 import { shortAddress } from "@/lib/nimiq-address";
 import { Card, Eyebrow, StatusBadge } from "./ui";
 
@@ -7,8 +8,8 @@ import { Card, Eyebrow, StatusBadge } from "./ui";
 export function InvoiceDoc({ inv }: { inv: PublicInvoice }) {
   const tip = Number(inv.payment?.tip ?? 0);
   const credit = inv.credit ? Number(inv.credit.amount) : 0;
-  const creditLabel = inv.credit?.kind === "prepaid" ? "Prepaid balance" : "Gift card";
-  // What was or is left to pay in coins: the total, less the gift card, plus any tip.
+  const creditLabel = inv.credit ? capitalize(creditName(inv.credit.kind, inv.credit.count).name) : "Gift card";
+  // What was or is left to pay in coins: the total, less the gift cards, plus any tip.
   const rest = Math.round((Number(inv.total) - credit + tip) * 100) / 100;
   return (
     <Card as="article" className="space-y-5">

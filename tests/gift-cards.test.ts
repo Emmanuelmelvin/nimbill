@@ -77,7 +77,7 @@ test("part of an invoice, then taken off: the money goes back on the card", asyn
   assert.equal(on.status, "unpaid");
   assert.equal(on.creditApplied, "3000.00");
   assert.equal(amountDue(on), "2000.00");
-  assert.deepEqual(publicInvoice(on).credit, { amount: "3000.00", kind: "gift_card" });
+  assert.deepEqual(publicInvoice(on).credit, { amount: "3000.00", kind: "gift_card", count: 1 });
   assert.equal((await card(c.id)).balance, "0.00");
   await assert.rejects(gc.applyGiftCardCode(on, code), /already on this invoice/);
 
@@ -236,7 +236,7 @@ test("prepaid balance: paid in advance, then new invoices to that client are pai
   // Same client (any case), same currency: paid from the balance, part or all.
   const part = await gc.applyPrepaidIfAny(await invoice(400, { clientName: "  acme ltd ", currency: "USD" }));
   assert.equal(part.status, "paid");
-  assert.deepEqual(publicInvoice(part).credit, { amount: "400.00", kind: "prepaid" });
+  assert.deepEqual(publicInvoice(part).credit, { amount: "400.00", kind: "prepaid", count: 1 });
   const rest = await gc.applyPrepaidIfAny(await invoice(900, { clientName: "Acme Ltd", currency: "USD" }));
   assert.equal(rest.status, "unpaid");
   assert.equal(amountDue(rest), "300.00");
@@ -282,6 +282,8 @@ test("several cards on one invoice: each takes what it can off what's left; any 
   assert.equal(two.status, "unpaid");
   assert.equal(two.creditApplied, "3500.00");
   assert.equal(two.giftCardId, a.card.id);
+  assert.equal(two.giftCardCount, 2);
+  assert.deepEqual(publicInvoice(two).credit, { amount: "3500.00", kind: "gift_card", count: 2 });
   assert.equal(amountDue(two), "1500.00");
   await assert.rejects(gc.applyGiftCardCode(two, b.code), /already on this invoice/);
   // An out-of-date copy of the invoice can't put a card on over the others.
@@ -301,6 +303,7 @@ test("several cards on one invoice: each takes what it can off what's left; any 
   const less = await gc.removeGiftCard(two, listed[0].id);
   assert.equal(less.creditApplied, "2500.00");
   assert.equal(less.giftCardId, b.card.id);
+  assert.equal(less.giftCardCount, 1);
   assert.equal((await card(a.card.id)).balance, "1000.00");
   assert.equal((await card(b.card.id)).balance, "0.00");
   assert.equal(await (await import("../src/lib/gift-card-ledger.ts")).releaseUse(inv.id, listed[0].id), false); // only once
@@ -309,6 +312,7 @@ test("several cards on one invoice: each takes what it can off what's left; any 
   const paid = await gc.applyGiftCardCode(less, c.code);
   assert.equal(paid.status, "paid");
   assert.equal(paid.creditApplied, "5000.00");
+  assert.equal(paid.giftCardCount, 2);
   assert.equal((await card(c.card.id)).balance, "6500.00");
   assert.deepEqual(
     (await gc.invoiceGiftCards(inv.id)).map((x) => [x.last4, x.amount, x.status]),
@@ -334,6 +338,7 @@ test("several cards: cancelling gives every card its money back; removing all ta
   const off = await gc.removeGiftCard(again);
   assert.equal(off.creditApplied, null);
   assert.equal(off.giftCardId, null);
+  assert.equal(off.giftCardCount, null);
   assert.equal((await card(a.card.id)).balance, "300.00");
   assert.equal((await card(b.card.id)).balance, "400.00");
 });
@@ -347,6 +352,7 @@ test("several cards, a price locked after the first: the payment covered the sec
   const paid = await payInCoins(withBoth.id, "1000.00");
   assert.equal(paid.creditApplied, "1000.00");
   assert.equal(paid.giftCardId, a.card.id);
+  assert.equal(paid.giftCardCount, 1);
   assert.equal((await card(a.card.id)).balance, "0.00");
   assert.equal((await card(b.card.id)).balance, "1500.00");
   assert.deepEqual(
@@ -357,4 +363,31 @@ test("several cards, a price locked after the first: the payment covered the sec
     (await uses(b.card.id)).map((u) => u.status),
     ["released"],
   );
+});
+
+test("receipts and emails say 'gift cards' when several paid, 'a gift card' when one did", async () => {
+  const { paidEmail, payerReceiptEmail } = await import("../src/lib/emails/index.ts");
+  const { buildReceiptPdf } = await import("../src/lib/receipt-pdf.ts");
+  const { creditName } = await import("../src/lib/gift-card-names.ts");
+  assert.deepEqual(creditName("gift_card", null), { name: "gift card", a: "a gift card", plural: false });
+  assert.deepEqual(creditName("gift_card", 3), { name: "gift cards", a: "gift cards", plural: true });
+  assert.equal(creditName("prepaid", 2).a, "a prepaid balance and gift card");
+  assert.equal(creditName("prepaid", 3).a, "a prepaid balance and gift cards");
+
+  const a = await gc.issueGiftCard(merchant, { amount: 600, currency: "NGN" });
+  const b = await gc.issueGiftCard(merchant, { amount: 600, currency: "NGN" });
+  const paid = await gc.applyGiftCardCode(await gc.applyGiftCardCode(await invoice(1000), a.code), b.code);
+  assert.equal(paid.status, "paid");
+  const merchantMail = await paidEmail(paid);
+  assert.match(merchantMail.text, /came off gift cards you issued/);
+  assert.match(merchantMail.text, /The gift cards covered all of it.*when the cards were bought/);
+  assert.match((await payerReceiptEmail(paid)).text, /was paid with your gift cards/);
+  const pdf = buildReceiptPdf(paid).toString("latin1");
+  assert.ok(pdf.includes("Paid in full with gift cards from"));
+  assert.ok(!pdf.includes("with a gift card"));
+
+  const c = await gc.issueGiftCard(merchant, { amount: 2000, currency: "NGN" });
+  const one = await gc.applyGiftCardCode(await invoice(1000), c.code);
+  assert.match((await paidEmail(one)).text, /came off a gift card you issued/);
+  assert.ok(buildReceiptPdf(one).toString("latin1").includes("Paid in full with a gift card from"));
 });

@@ -1,15 +1,16 @@
 import { formatAsset, formatFiat } from "../currencies";
 import type { Invoice } from "../db/schema";
+import { invoiceCreditName } from "../gift-card-names";
 import { buildReceiptPdf } from "../receipt-pdf";
 import { appUrl, formatUtc, MERCHANT_WHY, oneLine } from "./format";
 import { renderEmail, type Email } from "./render";
 import { Actions, Details, EmailLayout, Footnote, Note, SectionLabel, type DetailRow } from "./ui";
 
-/** The gift card or prepaid balance that paid part of `inv` (or all of it), or null. */
+/** The gift cards or prepaid balance that paid part of `inv` (or all of it), or null. */
 function creditOn(inv: Invoice) {
   const amount = inv.giftCardId ? Number(inv.creditApplied ?? 0) : 0;
   if (amount <= 0) return null;
-  return { amount, name: inv.giftCardId!.startsWith("pb_") ? "prepaid balance" : "gift card" };
+  return { amount, ...invoiceCreditName({ giftCardId: inv.giftCardId!, giftCardCount: inv.giftCardCount }) };
 }
 
 /** The merchant's "invoice paid" message. */
@@ -25,7 +26,7 @@ export function paidEmail(inv: Invoice): Promise<Email> {
   ];
   const credit = creditOn(inv);
   if (tip > 0) rows.push(["Tip", formatFiat(tip, inv.currency)]);
-  if (credit) rows.push([`From a ${credit.name}`, formatFiat(credit.amount, inv.currency)]);
+  if (credit) rows.push([`From ${credit.a}`, formatFiat(credit.amount, inv.currency)]);
   if (inv.paidAsset && inv.paidAmount) rows.push(["Received", formatAsset(inv.paidAmount, inv.paidAsset)]);
   if (inv.paidAt) rows.push(["Paid", formatUtc(inv.paidAt)]);
 
@@ -33,7 +34,7 @@ export function paidEmail(inv: Invoice): Promise<Email> {
     (tip > 0
       ? `${client} paid invoice ${inv.number} and added a ${formatFiat(tip, inv.currency)} tip.`
       : `${client} paid invoice ${inv.number}.`) +
-    (credit ? ` ${formatFiat(credit.amount, inv.currency)} of it came off a ${credit.name} you issued.` : "");
+    (credit ? ` ${formatFiat(credit.amount, inv.currency)} of it came off ${credit.a} you issued.` : "");
 
   return renderEmail(
     `${inv.number} paid: ${amount} from ${client}`,
@@ -43,7 +44,9 @@ export function paidEmail(inv: Invoice): Promise<Email> {
       <Note>
         {inv.paidAsset
           ? "The payment went straight to your wallet and was verified on-chain."
-          : `The ${credit?.name ?? "gift card"} covered all of it, so no coins moved this time. You were paid when the card was bought.`}
+          : credit?.plural
+            ? `The ${credit.name} covered all of it, so no coins moved this time. You were paid when the cards were bought.`
+            : `The ${credit?.name ?? "gift card"} covered all of it, so no coins moved this time. You were paid when the card was bought.`}
       </Note>
       <Footnote>{MERCHANT_WHY}</Footnote>
     </EmailLayout>,

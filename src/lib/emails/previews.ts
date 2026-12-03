@@ -57,6 +57,7 @@ const invoice: Invoice = {
   receiptEmailsSent: 0,
   giftCardId: null,
   creditApplied: null,
+  giftCardCount: null,
 };
 
 const paid: Invoice = {
