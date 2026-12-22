@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Prose } from "@/components/site/SiteShell";
 import { LinkButton } from "@/components/ui";
-import { POSTS, formatPostDate, getPost } from "@/content/blog/posts";
+import { COVER_SIZE, POSTS, formatPostDate, getPost } from "@/content/blog/posts";
 import { pageMetadata } from "@/lib/site";
 
 // Posts are files in src/content/blog, so every page is built ahead of time and unknown slugs 404.
@@ -47,6 +47,15 @@ export default async function BlogPost({ params }: PageProps<"/blog/[slug]">) {
               </a>
             </span>
           </p>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={post.cover.src}
+            alt={post.cover.alt}
+            width={COVER_SIZE.width}
+            height={COVER_SIZE.height}
+            fetchPriority="high"
+            className="mt-10 block aspect-video w-full border border-ink bg-subtle object-cover"
+          />
         </div>
       </header>
 

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHero } from "@/components/site/SiteShell";
-import { POSTS, formatPostDate } from "@/content/blog/posts";
+import { COVER_SIZE, POSTS, formatPostDate } from "@/content/blog/posts";
 import { pageMetadata } from "@/lib/site";
 
 export const metadata: Metadata = pageMetadata({
@@ -17,9 +17,20 @@ export default function BlogIndex() {
       <PageHero eyebrow="Blog" title="News from NimBill" lead="New features, guides and notes on getting paid wallet to wallet." />
       <div className="mx-auto w-full max-w-3xl px-4 pt-6 sm:px-6 sm:pt-10">
         <ul className="border-t border-ink">
-          {POSTS.map((p) => (
+          {POSTS.map((p, i) => (
             <li key={p.slug} className="border-b border-line">
               <Link href={`/blog/${p.slug}`} className="group block py-8">
+                {/* Decorative here: the title below says what the post is. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={p.cover.src}
+                  alt=""
+                  width={COVER_SIZE.width}
+                  height={COVER_SIZE.height}
+                  loading={i === 0 ? "eager" : "lazy"}
+                  decoding="async"
+                  className="mb-6 block aspect-video w-full border border-ink bg-subtle object-cover"
+                />
                 <p className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] tracking-wider text-muted uppercase">
                   <time dateTime={p.date}>{formatPostDate(p.date)}</time>
                   {p.tags.map((t) => (
