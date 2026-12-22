@@ -75,7 +75,7 @@ export function GiftCardSection() {
                   onClick={() => setPicked(i)}
                   data-active={(on && picked === null && onScreen) || undefined}
                   className={cx(
-                    "group relative block w-full overflow-hidden border p-5 text-left transition-colors duration-300",
+                    "group relative block w-full overflow-hidden rounded-2xl border p-5 text-left transition-colors duration-300",
                     on ? "border-ink bg-paper" : "border-transparent hover:border-line hover:bg-paper/60",
                   )}
                 >
@@ -83,7 +83,7 @@ export function GiftCardSection() {
                     <span
                       aria-hidden
                       className={cx(
-                        "flex h-10 w-10 shrink-0 items-center justify-center border transition-colors",
+                        "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-colors",
                         on ? "border-ink bg-ink text-paper" : "border-ink/30 text-ink",
                       )}
                     >
@@ -103,7 +103,7 @@ export function GiftCardSection() {
                       <span className="block text-lg font-semibold tracking-tight">{w.title}</span>
                       <span
                         className={cx(
-                          "block text-sm text-muted transition-all",
+                          "block text-sm text-muted transition-[opacity,max-height,color]",
                           on ? "mt-1 max-h-40 opacity-100" : "max-h-0 opacity-0 lg:mt-1 lg:max-h-40 lg:opacity-100",
                         )}
                       >
@@ -122,7 +122,7 @@ export function GiftCardSection() {
             })}
             <ul className="flex flex-wrap gap-2 pt-4">
               {["Never expires", "Value fixed in your currency", "Spend it all or bit by bit", "NimBill never holds the money"].map((t) => (
-                <li key={t} className="border border-line bg-paper px-2 py-1 font-mono text-[11px] text-muted">
+                <li key={t} className="rounded-full border border-line bg-paper px-2 py-1 font-mono text-eyebrow text-muted">
                   {t}
                 </li>
               ))}
@@ -141,7 +141,7 @@ export function GiftCardSection() {
             id="gift-way-panel"
             role="tabpanel"
             aria-labelledby={`gift-way-${way.id}`}
-            className="relative flex min-h-[600px] items-center justify-center border border-line bg-paper/70 p-4 backdrop-blur-sm sm:p-8"
+            className="relative flex min-h-[600px] items-center justify-center rounded-2xl border border-line bg-paper/70 p-4 backdrop-blur-sm sm:p-8"
           >
             {/* Keyed, so each way's picture starts from the beginning when it comes up. */}
             <div key={way.id} data-active={onScreen || undefined} className="w-full">
@@ -162,9 +162,9 @@ function Head() {
     <div ref={ref} data-in={inView || undefined} className="reveal mx-auto max-w-2xl text-center">
       <p className="inline-flex items-center gap-2">
         <Badge variant="solid">New</Badge>
-        <span className="font-mono text-[11px] tracking-wider text-muted uppercase">Gift cards &amp; prepaid balances</span>
+        <span className="font-mono text-eyebrow text-muted uppercase">Gift cards &amp; prepaid balances</span>
       </p>
-      <h2 className="mt-5 text-4xl leading-[1.02] font-semibold tracking-[-0.045em] sm:text-6xl">Gift cards for every small business.</h2>
+      <h2 className="mt-5 text-4xl leading-[1.02] font-medium tracking-[-0.045em] sm:text-6xl">Gift cards for every small business.</h2>
       <p className="mx-auto mt-5 max-w-xl text-muted sm:text-lg">
         The salon, the designer you hire every month, the little online store. Sell your own gift cards, give them away, or take money in
         advance from regular clients, from the same page you already get paid on.
@@ -229,13 +229,15 @@ function SellPanel({ active }: { active: boolean }) {
     >
       <div className="h-full">
         <div className="flex items-center gap-2.5 border-b border-line px-4 pt-1 pb-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-ink font-mono text-xs font-bold text-paper">LK</span>
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-ink font-mono text-xs font-semibold text-paper">
+            LK
+          </span>
           <span>
-            <span className="block text-[14px] font-bold">Lola&apos;s Kitchen</span>
-            <span className="block font-mono text-[10px] text-muted">lola@nimbill</span>
+            <span className="block text-[14px] font-semibold">Lola&apos;s Kitchen</span>
+            <span className="block font-mono text-eyebrow text-muted">lola@nimbill</span>
           </span>
         </div>
-        <ul className="space-y-2 px-4 pt-3 text-[12px]">
+        <ul className="space-y-2 px-4 pt-3 text-caption">
           {[
             { name: "Party jollof tray", price: "₦15,000", gift: false },
             { name: "Gift card", price: "₦20,000", gift: true },
@@ -243,20 +245,23 @@ function SellPanel({ active }: { active: boolean }) {
           ].map((p, i) => (
             <li
               key={p.name}
-              className={cx("lp-in flex items-center gap-3 border p-2", p.gift ? "border-ink" : "border-line")}
+              className={cx("lp-in flex items-center gap-3 rounded-xl border p-2", p.gift ? "border-ink" : "border-line")}
               style={at(i * 120)}
             >
               {p.gift ? (
                 <GiftTile design="gold" className="w-11" />
               ) : (
-                <span className="flex h-11 w-11 items-center justify-center bg-subtle font-mono text-[9px] text-muted">FOOD</span>
+                <span className="flex h-11 w-11 items-center justify-center bg-subtle font-mono text-eyebrow text-muted">FOOD</span>
               )}
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold">{p.name}</span>
-                <span className="font-mono text-[10px] text-muted">{p.price}</span>
+                <span className="font-mono text-eyebrow text-muted">{p.price}</span>
               </span>
               <span
-                className={cx("relative overflow-hidden border border-ink px-2.5 py-1 text-[11px] font-semibold", p.gift && "lp-tap")}
+                className={cx(
+                  "relative overflow-hidden rounded-full border border-ink px-2.5 py-1 text-caption font-semibold",
+                  p.gift && "lp-tap",
+                )}
                 style={at(900)}
               >
                 Buy
@@ -271,20 +276,20 @@ function SellPanel({ active }: { active: boolean }) {
           className="lp-in absolute inset-x-0 bottom-0 border-t border-ink bg-paper px-4 pt-4 pb-6 shadow-[0_-20px_40px_-20px_rgb(0_0_0/0.35)]"
           style={at(1400)}
         >
-          <p className="flex items-center justify-between text-[13px] font-semibold">
+          <p className="flex items-center justify-between text-label font-semibold">
             <span>Gift card</span>
             <span>₦20,000</span>
           </p>
-          <p className="mt-3 font-mono text-[9px] tracking-wider text-muted uppercase">Who is it for?</p>
-          <p className="mt-1 border border-ink px-2.5 py-2 text-[12px] font-semibold">
+          <p className="mt-3 font-mono text-eyebrow text-muted uppercase">Who is it for?</p>
+          <p className="mt-1 rounded-xl border border-ink px-2.5 py-2 text-caption font-semibold">
             <Typer text="Amaka" active={active} delayMs={1900} />
           </p>
-          <p className="mt-2.5 font-mono text-[9px] tracking-wider text-muted uppercase">A short note</p>
-          <p className="mt-1 min-h-[34px] border border-line px-2.5 py-2 text-[12px]">
+          <p className="mt-2.5 font-mono text-eyebrow text-muted uppercase">A short note</p>
+          <p className="mt-1 min-h-[34px] rounded-xl border border-line px-2.5 py-2 text-caption">
             <Typer text="Happy birthday! Dinner's on me." active={active} delayMs={2500} speedMs={38} />
           </p>
           <div
-            className="lp-tap relative mt-3 overflow-hidden bg-ink py-3 text-center text-[13px] font-semibold text-paper"
+            className="lp-tap relative mt-3 overflow-hidden bg-ink py-3 text-center text-label font-semibold text-paper"
             style={at(4200)}
           >
             Pay ₦20,000
@@ -294,7 +299,7 @@ function SellPanel({ active }: { active: boolean }) {
 
         {/* What arrives. */}
         <div className="lp-in absolute inset-0 flex flex-col justify-center bg-paper px-3" style={at(4900)}>
-          <p className="text-center font-mono text-[10px] tracking-wider text-muted uppercase">Sent to Amaka</p>
+          <p className="text-center font-mono text-eyebrow text-muted uppercase">Sent to Amaka</p>
           <div className="lp-pop" style={at(5100)}>
             <GiftCardArt
               kind="gift_card"
@@ -336,7 +341,7 @@ function MakePanel({ active }: { active: boolean }) {
 
   return (
     <div className="mx-auto w-full max-w-md">
-      <p className="text-center font-mono text-[11px] tracking-wider text-muted uppercase">Try it · pick a design</p>
+      <p className="text-center font-mono text-eyebrow text-muted uppercase">Try it · pick a design</p>
       <div className="lp-pop" style={at(0)}>
         <GiftCardArt
           kind="gift_card"
@@ -407,14 +412,16 @@ function PrepaidPanel({ active }: { active: boolean }) {
         />
         {step > 0 && (
           <span key={step} data-active className="pointer-events-none absolute top-4 -right-1 z-20 sm:-right-4">
-            <span className={cx("lp-pop block border px-2 py-1 font-mono text-xs font-semibold", "border-ink bg-ink text-paper")}>
+            <span
+              className={cx("lp-pop block rounded-full border px-2 py-1 font-mono text-xs font-semibold", "border-ink bg-ink text-paper")}
+            >
               {PREPAID_ROWS[step - 1].amount}
             </span>
           </span>
         )}
       </div>
-      <div className="border border-line bg-paper">
-        <p className="flex items-center justify-between border-b border-line px-4 py-2.5 font-mono text-[10px] tracking-wider text-muted uppercase">
+      <div className="overflow-hidden rounded-2xl border border-line bg-paper">
+        <p className="flex items-center justify-between border-b border-line px-4 py-2.5 font-mono text-eyebrow text-muted uppercase">
           <span>Paid from the balance</span>
           <span className="tabular-nums">Left: ${balance.toLocaleString("en-US")}</span>
         </p>

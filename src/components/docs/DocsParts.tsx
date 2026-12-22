@@ -16,10 +16,10 @@ export function Code({
 }) {
   return (
     // min-w-0: in a grid, a box otherwise grows to its longest line instead of scrolling it.
-    <div className={cx("max-w-full min-w-0 border border-ink", className)}>
+    <div className={cx("max-w-full min-w-0 overflow-hidden rounded-2xl border border-ink", className)}>
       {(label || copy) && (
         <div className="flex min-h-10 items-center justify-between gap-3 border-b border-ink bg-subtle pl-3">
-          <span className="truncate font-mono text-[11px] tracking-wider text-muted uppercase">{label}</span>
+          <span className="truncate font-mono text-eyebrow text-muted uppercase">{label}</span>
           {copy && <CopyButton text={children} size="sm" variant="ghost" className="min-h-10 shrink-0 border-l border-ink" />}
         </div>
       )}
@@ -37,13 +37,13 @@ export function Fields({ title, fields }: { title: string; fields: Field[] }) {
   return (
     <div>
       <Eyebrow className="mb-2">{title}</Eyebrow>
-      <dl className="divide-y divide-line border border-line">
+      <dl className="divide-y divide-line overflow-hidden rounded-2xl border border-line">
         {fields.map((f) => (
           <div key={f.name} className="grid gap-1 p-3 sm:grid-cols-[11rem_1fr] sm:gap-4">
             <dt className="font-mono text-xs">
               <span className="font-semibold">{f.name}</span>
               <span className="text-muted"> {f.type}</span>
-              {f.required && <span className="ml-1 border border-ink px-1 text-[10px] font-semibold uppercase">required</span>}
+              {f.required && <span className="ml-1 rounded-md border border-ink px-1 text-eyebrow font-semibold uppercase">required</span>}
             </dt>
             <dd className="text-sm text-muted">
               {withCoins(f.description)}
@@ -69,13 +69,13 @@ export function Tile({
   className?: string;
 }) {
   return (
-    <div className={cx("border border-ink p-5", className)}>
+    <div className={cx("rounded-2xl border border-ink p-5", className)}>
       {icon && (
-        <span aria-hidden className="mb-4 flex h-10 w-10 items-center justify-center border border-current font-mono text-lg font-bold">
+        <span aria-hidden className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl border border-current font-mono text-title">
           {icon}
         </span>
       )}
-      <h3 className="font-bold">{withCoinsDeep(title)}</h3>
+      <h3 className="font-semibold">{withCoinsDeep(title)}</h3>
       <div className="mt-1 text-sm text-muted">{withCoinsDeep(children)}</div>
     </div>
   );
@@ -87,7 +87,7 @@ export function Tile({
 export function DocPage({ title, description, children }: { title: ReactNode; description?: ReactNode; children: ReactNode }) {
   return (
     <article>
-      <h1 className="text-3xl leading-tight font-bold tracking-tight sm:text-4xl">{withCoinsDeep(title)}</h1>
+      <h1 className="text-headline sm:text-display-md">{withCoinsDeep(title)}</h1>
       {description && <p className="mt-3 text-lg text-muted">{withCoinsDeep(description)}</p>}
       {/* Coin logos in the prose; code samples (<Code>, <pre>, <code>) are left exactly as written. */}
       <div className="mt-8 space-y-5 text-[15px] leading-relaxed">{withCoinsDeep(children)}</div>
@@ -100,7 +100,7 @@ const ANCHOR = "after:ml-2 after:text-muted after:opacity-0 after:transition-opa
 /** A section heading with an anchor link. The "On this page" list is made from these. */
 export function H2({ id, children, className }: { id: string; children: ReactNode; className?: string }) {
   return (
-    <h2 id={id} className={cx("mt-12 scroll-mt-28 border-t border-line pt-8 text-2xl leading-tight font-bold tracking-tight", className)}>
+    <h2 id={id} className={cx("mt-12 scroll-mt-28 border-t border-line pt-8 text-title-lg", className)}>
       <a href={`#${id}`} className={ANCHOR}>
         {children}
       </a>
@@ -110,7 +110,7 @@ export function H2({ id, children, className }: { id: string; children: ReactNod
 
 export function H3({ id, children, className }: { id: string; children: ReactNode; className?: string }) {
   return (
-    <h3 id={id} className={cx("mt-8 scroll-mt-28 text-lg font-bold", className)}>
+    <h3 id={id} className={cx("mt-8 scroll-mt-28 text-title", className)}>
       <a href={`#${id}`} className={ANCHOR}>
         {children}
       </a>
@@ -128,11 +128,11 @@ const CALLOUTS = {
 export function Callout({ type = "note", title, children }: { type?: keyof typeof CALLOUTS; title?: ReactNode; children: ReactNode }) {
   const c = CALLOUTS[type];
   return (
-    <aside className={cx("flex gap-3 border p-4 text-sm", c.box)}>
+    <aside className={cx("flex gap-3 rounded-2xl border p-4 text-sm", c.box)}>
       <span
         aria-hidden
         className={cx(
-          "flex h-6 w-6 shrink-0 items-center justify-center border border-ink font-mono text-xs font-bold",
+          "flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-ink font-mono text-xs font-semibold",
           type === "warning" && "bg-ink text-paper",
         )}
       >
@@ -158,7 +158,7 @@ export function Step({ n, title, children, id }: { n: number; title: ReactNode; 
       <span aria-hidden className="absolute top-8 bottom-0 left-[0.9375rem] w-px bg-line" />
       <span
         aria-hidden
-        className="absolute top-0 left-0 flex h-8 w-8 items-center justify-center border border-ink bg-paper font-mono text-xs font-bold"
+        className="absolute top-0 left-0 flex h-8 w-8 items-center justify-center rounded-xl border border-ink bg-paper font-mono text-xs font-semibold"
       >
         {n}
       </span>
@@ -180,10 +180,13 @@ export function Card({ href, title, icon, children }: { href: string; title: Rea
     <a
       href={href}
       {...(external ? { target: "_blank", rel: "noreferrer" } : {})}
-      className="group block border border-ink p-4 transition-colors hover:bg-ink hover:text-paper"
+      className="group block rounded-2xl border border-ink p-4 transition-colors hover:bg-ink hover:text-paper"
     >
       {icon && (
-        <span aria-hidden className="mb-3 flex h-9 w-9 items-center justify-center border border-current font-mono font-bold">
+        <span
+          aria-hidden
+          className="mb-3 flex h-9 w-9 items-center justify-center rounded-xl border border-current font-mono font-semibold"
+        >
           {icon}
         </span>
       )}
@@ -201,14 +204,14 @@ export function Card({ href, title, icon, children }: { href: string; title: Rea
 /** A box with a heading bar and a list of term + description rows (env vars, options). */
 export function DefinitionBox({ title, rows }: { title: string; rows: [term: ReactNode, sub: ReactNode, desc: ReactNode][] }) {
   return (
-    <div className="border border-ink">
-      <p className="border-b border-ink bg-subtle px-4 py-2 font-mono text-[11px] tracking-wider text-muted uppercase">{title}</p>
+    <div className="overflow-hidden rounded-2xl border border-ink">
+      <p className="border-b border-ink bg-subtle px-4 py-2 font-mono text-eyebrow text-muted uppercase">{title}</p>
       <dl className="divide-y divide-line text-sm">
         {rows.map(([term, sub, desc], i) => (
           <div key={i} className="grid gap-1 p-4 sm:grid-cols-[15rem_1fr] sm:gap-4">
             <dt className="font-mono text-xs break-all">
               <span className="font-semibold text-ink">{term}</span>
-              {sub && <span className="mt-0.5 block text-[11px] text-muted">{sub}</span>}
+              {sub && <span className="mt-0.5 block text-caption text-muted">{sub}</span>}
             </dt>
             <dd className="text-muted">{desc}</dd>
           </div>
@@ -221,9 +224,9 @@ export function DefinitionBox({ title, rows }: { title: string; rows: [term: Rea
 /** The black call-to-action box at the end of a page. */
 export function CtaBox({ title, text, action }: { title: ReactNode; text: ReactNode; action: ReactNode }) {
   return (
-    <div className="flex flex-col items-start gap-3 border border-ink bg-ink p-6 text-paper sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col items-start gap-3 rounded-2xl border border-ink bg-ink p-6 text-paper sm:flex-row sm:items-center sm:justify-between">
       <div>
-        <p className="text-lg font-bold">{title}</p>
+        <p className="text-title">{title}</p>
         <p className="text-sm text-paper/70">{text}</p>
       </div>
       {action}

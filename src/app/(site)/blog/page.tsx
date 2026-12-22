@@ -29,19 +29,17 @@ export default function BlogIndex() {
                   height={COVER_SIZE.height}
                   loading={i === 0 ? "eager" : "lazy"}
                   decoding="async"
-                  className="mb-6 block aspect-video w-full border border-ink bg-subtle object-cover"
+                  className="mb-6 block aspect-video w-full overflow-hidden rounded-2xl border border-ink bg-subtle object-cover"
                 />
-                <p className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] tracking-wider text-muted uppercase">
+                <p className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-eyebrow text-muted uppercase">
                   <time dateTime={p.date}>{formatPostDate(p.date)}</time>
                   {p.tags.map((t) => (
-                    <span key={t} className="border border-line px-1.5 py-0.5">
+                    <span key={t} className="rounded-full border border-line px-1.5 py-0.5">
                       {t}
                     </span>
                   ))}
                 </p>
-                <h2 className="mt-3 text-2xl leading-tight font-bold tracking-tight group-hover:underline group-hover:underline-offset-4 sm:text-3xl">
-                  {p.title}
-                </h2>
+                <h2 className="mt-3 text-title-lg group-hover:underline group-hover:underline-offset-4 sm:text-3xl">{p.title}</h2>
                 <p className="mt-3 text-muted">{p.description}</p>
                 <p className="mt-4 text-sm font-semibold">
                   Read the post{" "}

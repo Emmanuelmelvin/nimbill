@@ -43,14 +43,18 @@ export function AnyChainVisualizer() {
   const s = active.source;
 
   return (
-    <div className="border border-ink bg-paper" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
+    <div
+      className="overflow-hidden rounded-2xl border border-ink bg-paper"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+    >
       {/* Card header */}
       <div className="flex items-center justify-between gap-3 border-b border-ink px-4 py-3">
         <div>
-          <p className="font-mono text-[10px] tracking-wider text-muted uppercase">Cross-chain settlement</p>
+          <p className="font-mono text-eyebrow text-muted uppercase">Cross-chain settlement</p>
           <p className="font-mono text-sm font-semibold">Any wallet → Nimiq Pay</p>
         </div>
-        <span className="inline-flex items-center gap-1.5 border border-ink px-2 py-0.5 font-mono text-[11px] font-semibold">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-ink px-2 py-0.5 font-mono text-eyebrow font-semibold">
           <span aria-hidden className="blink h-1.5 w-1.5 bg-ink" />
           EXACT AMOUNT
         </span>
@@ -59,26 +63,26 @@ export function AnyChainVisualizer() {
       {/* Animated route bridge */}
       <div className="grid items-center gap-4 px-4 py-6 sm:grid-cols-[1fr_auto_1fr] sm:px-5">
         {/* Source coin */}
-        <div key={s.id} className="route-swap flex items-center gap-3 border border-line bg-subtle p-3">
+        <div key={s.id} className="route-swap flex items-center gap-3 rounded-xl border border-line bg-subtle p-3">
           <PayinCoinIcon source={s} size="lg" />
           <div className="min-w-0">
-            <p className="font-mono text-[10px] tracking-wider text-muted uppercase">Client sends</p>
-            <p className="truncate font-mono text-sm font-bold tabular-nums">{active.sampleSend}</p>
+            <p className="font-mono text-eyebrow text-muted uppercase">Client sends</p>
+            <p className="truncate font-mono text-sm font-semibold tabular-nums">{active.sampleSend}</p>
             <p className="truncate text-xs text-muted">on {s.chain}</p>
           </div>
         </div>
 
         {/* Flowing rail */}
         <div className="flex flex-col items-center justify-center px-1" aria-hidden>
-          <span className="font-mono text-[10px] tracking-wider text-muted uppercase">Swapped</span>
+          <span className="font-mono text-eyebrow text-muted uppercase">Swapped</span>
           <div className="relative my-2 h-1.5 w-24 overflow-hidden bg-line sm:w-20">
             <span className="packet-flow absolute inset-y-0 left-0 w-6 bg-ink" />
           </div>
-          <span className="font-mono text-[10px] text-muted">non-custodial</span>
+          <span className="font-mono text-eyebrow text-muted">non-custodial</span>
         </div>
 
         {/* Destination: always USDT on Polygon */}
-        <div className="flex items-center gap-3 border border-ink bg-ink p-3 text-paper">
+        <div className="flex items-center gap-3 rounded-xl border border-ink bg-ink p-3 text-paper">
           <span aria-hidden className="relative inline-flex h-10 w-10 shrink-0">
             <TokenLogo asset="USDT" className="h-full w-full" />
             <span className="absolute -right-1 -bottom-1 flex h-5 w-5 rounded-full bg-paper p-px">
@@ -86,8 +90,8 @@ export function AnyChainVisualizer() {
             </span>
           </span>
           <div className="min-w-0">
-            <p className="font-mono text-[10px] tracking-wider text-paper/65 uppercase">You receive</p>
-            <p className="truncate font-mono text-sm font-bold tabular-nums">150.00 USDT</p>
+            <p className="font-mono text-eyebrow text-paper/65 uppercase">You receive</p>
+            <p className="truncate font-mono text-sm font-semibold tabular-nums">150.00 USDT</p>
             <p className="truncate text-xs text-paper/75">on Polygon · verified</p>
           </div>
         </div>
@@ -109,14 +113,14 @@ export function AnyChainVisualizer() {
                   setPaused(true);
                 }}
                 className={cx(
-                  "flex items-center gap-2 border px-2 py-1.5 text-left transition-colors",
+                  "flex items-center gap-2 rounded-xl border px-2 py-1.5 text-left transition-colors",
                   selected ? "border-ink bg-ink text-paper" : "border-line bg-paper text-ink hover:border-ink hover:bg-subtle",
                 )}
               >
                 <PayinCoinIcon source={r.source} />
                 <span className="min-w-0 leading-tight">
-                  <span className="block font-mono text-[11px] font-bold">{r.source.asset}</span>
-                  <span className={cx("block truncate text-[10px]", selected ? "text-paper/75" : "text-muted")}>{r.source.chain}</span>
+                  <span className="block font-mono text-eyebrow font-semibold">{r.source.asset}</span>
+                  <span className={cx("block truncate text-caption", selected ? "text-paper/75" : "text-muted")}>{r.source.chain}</span>
                 </span>
               </button>
             );
@@ -125,7 +129,7 @@ export function AnyChainVisualizer() {
       </div>
 
       {/* Active route safety metadata */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-ink bg-subtle px-4 py-2.5 font-mono text-[11px] text-muted sm:px-5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-ink bg-subtle px-4 py-2.5 font-mono text-eyebrow text-muted sm:px-5">
         <span>
           {s.slippageBps / 100}% buffer · {s.depositWindowMin} min window
         </span>
@@ -137,7 +141,7 @@ export function AnyChainVisualizer() {
 
 function CoinChip({ source }: { source: PayinSource }) {
   return (
-    <li className="flex shrink-0 items-center gap-2.5 border border-line bg-paper px-3 py-2">
+    <li className="flex shrink-0 items-center gap-2.5 rounded-xl border border-line bg-paper px-3 py-2">
       <PayinCoinIcon source={source} />
       <span className="font-mono text-xs font-semibold whitespace-nowrap">{source.asset}</span>
       <span className="text-xs whitespace-nowrap text-muted">{source.chain}</span>

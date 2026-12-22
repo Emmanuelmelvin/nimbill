@@ -7,8 +7,8 @@ const logo = (key: string) => AI_LOGOS.find((l) => l.key === key)!;
 /** The row of AI tool logos ("Works with…"). */
 export function LogoStrip({ title, footnote }: { title: string; footnote?: ReactNode }) {
   return (
-    <div className="border border-ink">
-      <p className="border-b border-ink bg-subtle px-4 py-2 font-mono text-[11px] tracking-wider text-muted uppercase">{title}</p>
+    <div className="overflow-hidden rounded-2xl border border-ink">
+      <p className="border-b border-ink bg-subtle px-4 py-2 font-mono text-eyebrow text-muted uppercase">{title}</p>
       <ul className="grid grid-cols-3 sm:grid-cols-6">
         {AI_LOGOS.map((l, i) => (
           <li
@@ -46,24 +46,27 @@ export function ToolCard({
   children: ReactNode;
 }) {
   return (
-    <article className="border border-ink">
+    <article className="overflow-hidden rounded-2xl border border-ink">
       <header className={cx("flex items-center gap-3 border-b border-ink p-4", solid && "bg-ink text-paper")}>
         {logos.length > 0 ? (
           <span className="flex items-center gap-2">
             {logos.map((k) => (
-              <span key={k} className="flex h-10 w-10 items-center justify-center border border-current">
+              <span key={k} className="flex h-10 w-10 items-center justify-center rounded-xl border border-current">
                 <AiLogo logo={logo(k)} size={22} />
               </span>
             ))}
           </span>
         ) : (
           !solid && (
-            <span aria-hidden className="flex h-10 w-10 items-center justify-center border border-current font-mono font-bold">
+            <span
+              aria-hidden
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-current font-mono font-semibold"
+            >
               {"{}"}
             </span>
           )
         )}
-        <h3 id={id} className="scroll-mt-28 font-bold">
+        <h3 id={id} className="scroll-mt-28 font-semibold">
           {title}
         </h3>
       </header>

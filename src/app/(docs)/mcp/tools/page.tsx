@@ -18,9 +18,9 @@ export default function McpTools() {
       <p className="text-muted">Every tool exposed by mcp/index.mjs over tools/list and tools/call, plus the nimbill://wallet resource.</p>
 
       <H2 id="resource">nimbill://wallet resource</H2>
-      <div className="border border-ink p-4">
+      <div className="rounded-2xl border border-ink p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="font-mono text-sm font-bold">nimbill://wallet</span>
+          <span className="font-mono text-sm font-semibold">nimbill://wallet</span>
           <Badge variant="outline">MCP Resource</Badge>
         </div>
         <p className="mt-2 text-sm text-muted">
@@ -33,10 +33,10 @@ export default function McpTools() {
         <section key={c} className="space-y-5">
           <H2 id={categoryId(c)}>{c}</H2>
           {TOOLS.filter((t) => t.category === c).map((t) => (
-            <article key={t.name} className="border border-ink">
+            <article key={t.name} className="overflow-hidden rounded-2xl border border-ink">
               <header className="flex flex-wrap items-center justify-between gap-2 border-b border-ink bg-subtle p-4">
                 <div className="flex min-w-0 flex-wrap items-center gap-2.5">
-                  <h3 id={`tool-${t.name}`} className="scroll-mt-28 bg-ink px-2 py-0.5 font-mono text-xs font-bold text-paper">
+                  <h3 id={`tool-${t.name}`} className="scroll-mt-28 bg-ink px-2 py-0.5 font-mono text-xs font-semibold text-paper">
                     {t.name}
                   </h3>
                   <span className="text-sm font-semibold">{t.summary}</span>

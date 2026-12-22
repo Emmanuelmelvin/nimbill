@@ -72,7 +72,7 @@ export function SiteFooter({ className }: { className?: string }) {
           <div className="max-w-xs">
             <Link href="/" className="inline-flex items-center gap-2 text-ink" aria-label="NimBill home">
               <LogoMark size={26} />
-              <span className="text-lg font-bold tracking-tighter">NimBill</span>
+              <span className="text-title">NimBill</span>
             </Link>
             <p className="mt-3 text-sm text-muted">
               <CoinText>Invoices and pay boards paid in NIM and USDT. Wallet to wallet, verified on-chain.</CoinText>
@@ -82,7 +82,7 @@ export function SiteFooter({ className }: { className?: string }) {
           <nav aria-label="Footer" className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-4">
             {COLUMNS.map((col) => (
               <div key={col.title} className="min-w-0">
-                <h2 className="font-mono text-[11px] font-semibold tracking-wider text-ink uppercase">{col.title}</h2>
+                <h2 className="font-mono text-eyebrow font-semibold text-ink uppercase">{col.title}</h2>
                 <ul className="mt-4 space-y-3">
                   {col.links.map((l) => (
                     <li key={l.href} className="break-words">

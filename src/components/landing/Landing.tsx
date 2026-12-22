@@ -133,7 +133,7 @@ function Nav() {
       <Container className="flex h-16 items-center justify-between gap-2">
         <Link href="/" className="flex shrink-0 items-center gap-2 text-ink" aria-label="NimBill home" onClick={close}>
           <LogoMark />
-          <span className="text-lg font-bold tracking-tighter">NimBill</span>
+          <span className="text-title">NimBill</span>
         </Link>
         <nav aria-label="Page" className="flex min-w-0 items-center gap-1 sm:gap-2">
           {BAR_LINKS.map((l) => (
@@ -151,7 +151,7 @@ function Nav() {
             aria-label={open ? "Close menu" : "Open menu"}
             onClick={() => setOpen((o) => !o)}
             className={cx(
-              "flex h-9 shrink-0 items-center gap-2 border px-2.5 font-mono text-[11px] font-semibold tracking-wider uppercase transition-colors",
+              "flex h-9 shrink-0 items-center gap-2 rounded-full border px-2.5 font-mono text-eyebrow font-semibold uppercase transition-colors",
               open ? "border-ink bg-ink text-paper" : "border-ink text-ink hover:bg-subtle",
             )}
           >
@@ -259,7 +259,7 @@ function CurrencyStack({ start = 0 }: { start?: number }) {
           )}
           style={{ ...delay(start + i * 80), zIndex: shown.length - i }}
         >
-          <span className="text-[0.38em] leading-none font-bold tracking-normal">{glyph(c.symbol)}</span>
+          <span className="text-[0.38em] leading-none font-semibold tracking-normal">{glyph(c.symbol)}</span>
         </span>
       ))}
       {/* "+N" for the rest, like a collaborator count. */}
@@ -286,7 +286,7 @@ function Hero() {
         <div>
           <a
             href="#gift-cards"
-            className="fade-up group inline-flex items-center gap-2 border border-line bg-paper py-1 pr-3 pl-1 text-sm shadow-sm transition-colors hover:border-ink"
+            className="fade-up group inline-flex items-center gap-2 rounded-full border border-line bg-paper py-1 pr-3 pl-1 text-sm shadow-sm transition-colors hover:border-ink"
             style={delay(0)}
           >
             <Badge variant="solid">New</Badge>
@@ -295,7 +295,7 @@ function Hero() {
               →
             </span>
           </a>
-          <h1 className="mt-6 text-[2.7rem] leading-[0.98] font-semibold tracking-[-0.05em] sm:text-6xl lg:text-[4.4rem]">
+          <h1 className="mt-6 text-[2.7rem] leading-[0.98] font-medium tracking-[-0.05em] sm:text-6xl lg:text-[4.4rem]">
             <Words text="Invoice in your" start={100} />
             {/* "currency." and its stack wrap together, so the stack never ends up on a line of its own. */}
             <span className="whitespace-nowrap">
@@ -316,7 +316,7 @@ function Hero() {
           </div>
           <ul className="fade-up mt-6 flex flex-wrap gap-2" style={delay(1100)}>
             {["No account for clients", "Wallet to wallet", `${CURRENCIES.length} currencies`, "Pay from 10+ chains"].map((t) => (
-              <li key={t} className="border border-line bg-paper px-2 py-1 font-mono text-[11px] text-muted">
+              <li key={t} className="rounded-full border border-line bg-paper px-2 py-1 font-mono text-eyebrow text-muted">
                 {t}
               </li>
             ))}
@@ -422,7 +422,7 @@ function SectionHead({ label, title, text, center }: { label: string; title: Rea
   return (
     <Reveal className={cx("max-w-2xl", center && "mx-auto text-center")}>
       <Eyebrow>{label}</Eyebrow>
-      <h2 className="mt-3 text-4xl leading-[1.02] font-semibold tracking-[-0.045em] sm:text-5xl">{withCoins(title)}</h2>
+      <h2 className="mt-3 text-4xl leading-[1.02] font-medium tracking-[-0.045em] sm:text-5xl">{withCoins(title)}</h2>
       {text && <p className={cx("mt-4 text-muted sm:text-lg", center && "mx-auto max-w-xl")}>{withCoins(text)}</p>}
     </Reveal>
   );
@@ -458,10 +458,12 @@ function AnyChainSection() {
               text="Clients can pay with USDT, USDC, BTC, ETH, SOL and 6 more coins across 10+ networks from any wallet or exchange. You still receive exact USDT on Polygon straight in Nimiq Pay."
             />
             <Reveal delayMs={180} className="mt-6 flex flex-wrap items-center gap-3">
-              <span className="border border-ink bg-ink px-2.5 py-1 font-mono text-[11px] font-semibold text-paper">
+              <span className="rounded-full border border-ink bg-ink px-2.5 py-1 font-mono text-eyebrow font-semibold text-paper">
                 22 ROUTES · 11 COINS
               </span>
-              <span className="border border-line bg-paper px-2.5 py-1 font-mono text-[11px] text-muted">Automatic refund if short</span>
+              <span className="rounded-full border border-line bg-paper px-2.5 py-1 font-mono text-eyebrow text-muted">
+                Automatic refund if short
+              </span>
               <TextLink href="/blog/pay-from-any-chain" muted className="text-sm">
                 Read how it works →
               </TextLink>
@@ -525,7 +527,7 @@ function LiveStats() {
     <section className="border-b border-line">
       <Container className="py-14 sm:py-20">
         <Reveal>
-          <div className="grid grid-cols-2 gap-px border border-line bg-line lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line lg:grid-cols-4">
             {cells.map((c) => (
               <div key={c.label} className="bg-paper p-5 sm:p-7">
                 <p className="text-4xl font-semibold tracking-[-0.04em] sm:text-5xl">{c.value}</p>
@@ -575,7 +577,7 @@ function FinalCall() {
           <span className="inline-flex bg-paper p-2 text-ink">
             <LogoMark size={40} />
           </span>
-          <h2 className="mx-auto mt-6 max-w-2xl text-4xl leading-[1.02] font-semibold tracking-[-0.045em] sm:text-6xl">
+          <h2 className="mx-auto mt-6 max-w-2xl text-4xl leading-[1.02] font-medium tracking-[-0.045em] sm:text-6xl">
             Your next invoice could be paid in a minute.
           </h2>
           <p className="mx-auto mt-4 max-w-md text-paper/70">Free to use. Your money never passes through us.</p>

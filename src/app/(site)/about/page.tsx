@@ -58,8 +58,8 @@ export default function AboutPage() {
                 i === 2 && "lg:border-l",
               )}
             >
-              <span className="font-mono text-[11px] text-muted">{String(i + 1).padStart(2, "0")}</span>
-              <p className="mt-2 font-bold">{p.title}</p>
+              <span className="font-mono text-eyebrow text-muted">{String(i + 1).padStart(2, "0")}</span>
+              <p className="mt-2 font-semibold">{p.title}</p>
               <p className="mt-2 text-sm text-muted">
                 <CoinText>{p.text}</CoinText>
               </p>

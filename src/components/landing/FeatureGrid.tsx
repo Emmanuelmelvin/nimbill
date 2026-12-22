@@ -32,7 +32,10 @@ function Tile({
   return (
     <div
       ref={ref}
-      className={cx("group flex flex-col overflow-hidden border border-line bg-paper transition-colors hover:border-ink", className)}
+      className={cx(
+        "group flex flex-col overflow-hidden rounded-2xl border border-line bg-paper transition-colors hover:border-ink",
+        className,
+      )}
     >
       <div className="p-6 pb-0">
         <h3 className="text-xl font-semibold tracking-tight">{title}</h3>
@@ -142,12 +145,12 @@ function PayLinkScreen({ active }: { active: boolean }) {
       <Browser url="nimbill.app/pay/lola" label="Lola's Kitchen pay page" className="lp-in">
         <div className="p-4">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-ink font-mono text-[10px] font-bold text-paper">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-ink font-mono text-eyebrow font-semibold text-paper">
               LK
             </span>
             <span>
-              <span className="block text-sm font-bold">Lola&apos;s Kitchen</span>
-              <span className="block font-mono text-[10px] text-muted">lola@nimbill · Lagos</span>
+              <span className="block text-sm font-semibold">Lola&apos;s Kitchen</span>
+              <span className="block font-mono text-eyebrow text-muted">lola@nimbill · Lagos</span>
             </span>
           </div>
           <ul className="mt-3 border-t border-line text-xs">
@@ -155,9 +158,9 @@ function PayLinkScreen({ active }: { active: boolean }) {
               <li key={p.name} className="flex items-center justify-between gap-2 border-b border-line py-2">
                 <span className="min-w-0">
                   <span className="block truncate font-semibold">{p.name}</span>
-                  <span className="font-mono text-[10px] text-muted">{naira(p.price)}</span>
+                  <span className="font-mono text-eyebrow text-muted">{naira(p.price)}</span>
                 </span>
-                <span className="flex items-center border border-ink font-mono text-[11px]">
+                <span className="flex items-center overflow-hidden rounded-full border border-ink font-mono text-eyebrow">
                   <span className="px-1.5">−</span>
                   <span
                     key={basket[i]}
@@ -180,8 +183,8 @@ function PayLinkScreen({ active }: { active: boolean }) {
           </div>
         </div>
       </Browser>
-      <div className="lp-in flex flex-col border border-ink bg-paper" style={at(150)}>
-        <p className="flex items-center justify-between border-b border-line px-3 py-2 font-mono text-[10px] tracking-wider text-muted uppercase">
+      <div className="lp-in flex flex-col overflow-hidden rounded-2xl border border-ink bg-paper" style={at(150)}>
+        <p className="flex items-center justify-between border-b border-line px-3 py-2 font-mono text-eyebrow text-muted uppercase">
           <span>Your board · Orders</span>
           <span>Today</span>
         </p>
@@ -191,7 +194,7 @@ function PayLinkScreen({ active }: { active: boolean }) {
               <span className="lp-pop flex items-center justify-between bg-ink px-3 py-2.5 text-paper">
                 <span>
                   <span className="block font-semibold">Order #31 · paid</span>
-                  <span className="font-mono text-[10px] text-paper/70">2 trays, 1 box, 1 zobo</span>
+                  <span className="font-mono text-eyebrow text-paper/70">2 trays, 1 box, 1 zobo</span>
                 </span>
                 <span className="font-mono font-semibold">{naira(total)}</span>
               </span>
@@ -204,7 +207,7 @@ function PayLinkScreen({ active }: { active: boolean }) {
             <li key={a} className="flex items-center justify-between border-b border-line px-3 py-2.5 last:border-b-0">
               <span>
                 <span className="block font-semibold">{a}</span>
-                <span className="font-mono text-[10px] text-muted">{b}</span>
+                <span className="font-mono text-eyebrow text-muted">{b}</span>
               </span>
               <span className="font-mono">{c}</span>
             </li>
@@ -220,21 +223,21 @@ function PayLinkScreen({ active }: { active: boolean }) {
 function ChequeScreen() {
   return (
     <div className="relative w-full max-w-[300px]">
-      <div className="absolute inset-0 translate-x-1.5 translate-y-1.5 border border-ink bg-paper/60" />
-      <div className="lp-in relative border border-ink bg-paper p-4">
+      <div className="absolute inset-0 translate-x-1.5 translate-y-1.5 overflow-hidden rounded-2xl border border-ink bg-paper/60" />
+      <div className="lp-in relative rounded-2xl border border-ink bg-paper p-4">
         <div className="flex items-center justify-between border-b border-dashed border-edge pb-2">
           <span className="flex items-center gap-1.5">
             <LogoMark size={16} />
-            <span className="text-sm font-bold tracking-tighter">NimBill cheque</span>
+            <span className="text-sm font-semibold tracking-tighter">NimBill cheque</span>
           </span>
-          <span className="font-mono text-[9px] text-muted">NO. 0007</span>
+          <span className="font-mono text-eyebrow text-muted">NO. 0007</span>
         </div>
         <div className="mt-3 grid grid-cols-[1fr_auto] items-end gap-3">
           <div className="min-w-0">
-            <p className="font-mono text-[9px] tracking-wider text-muted uppercase">Pay to the order of</p>
+            <p className="font-mono text-eyebrow text-muted uppercase">Pay to the order of</p>
             <p className="border-b border-ink pb-1 text-sm font-semibold">@ada</p>
-            <p className="mt-2 font-mono text-[9px] tracking-wider text-muted uppercase">Amount</p>
-            <p className="text-lg font-bold">
+            <p className="mt-2 font-mono text-eyebrow text-muted uppercase">Amount</p>
+            <p className="text-title">
               <CoinText>500 NIM</CoinText>
             </p>
           </div>
@@ -251,10 +254,10 @@ function ChequeScreen() {
             style={at(700, 1400)}
           />
         </svg>
-        <p className="font-mono text-[9px] tracking-wider text-muted uppercase">Signed · Chidi Okeke</p>
+        <p className="font-mono text-eyebrow text-muted uppercase">Signed · Chidi Okeke</p>
       </div>
       <span
-        className="lp-stamp absolute top-1/3 right-3 border-[3px] border-ink bg-paper px-2 py-0.5 font-mono text-sm font-black tracking-[0.2em]"
+        className="lp-stamp absolute top-1/3 right-3 rounded-md border-[3px] border-ink bg-paper px-2 py-0.5 font-mono text-sm font-black tracking-[0.2em]"
         style={at(2600)}
       >
         CASHED ✓
@@ -268,20 +271,20 @@ function ChequeScreen() {
 function ScheduleScreen() {
   const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"];
   return (
-    <div className="w-full max-w-[300px] border border-ink bg-paper">
+    <div className="w-full max-w-[300px] overflow-hidden rounded-2xl border border-ink bg-paper">
       <div className="flex items-center justify-between border-b border-line px-3 py-2.5">
         <span>
           <span className="block text-sm font-semibold">Acme Ltd · retainer</span>
-          <span className="font-mono text-[10px] text-muted">₦250,000 · every month</span>
+          <span className="font-mono text-eyebrow text-muted">₦250,000 · every month</span>
         </span>
-        <span className="border border-ink px-1.5 py-0.5 font-mono text-[9px] font-semibold tracking-wider uppercase">On</span>
+        <span className="rounded-full border border-ink px-1.5 py-0.5 font-mono text-eyebrow font-semibold uppercase">On</span>
       </div>
       <ul className="grid grid-cols-3 gap-px bg-line">
         {months.map((m, i) => (
           <li key={m} className="relative bg-paper px-2 py-3 text-center">
-            <span className="block font-mono text-[10px] tracking-wider text-muted uppercase">{m} 1</span>
+            <span className="block font-mono text-eyebrow text-muted uppercase">{m} 1</span>
             <span
-              className="lp-pop mt-1 inline-flex items-center gap-1 bg-ink px-1.5 py-0.5 font-mono text-[9px] font-semibold text-paper"
+              className="lp-pop mt-1 inline-flex items-center gap-1 bg-ink px-1.5 py-0.5 font-mono text-eyebrow font-semibold text-paper"
               style={at(300 + i * 450)}
             >
               ✓ SENT
@@ -289,7 +292,7 @@ function ScheduleScreen() {
           </li>
         ))}
       </ul>
-      <p className="px-3 py-2 font-mono text-[10px] text-muted">Next on 1 Jul · emailed to accounts@acme.co</p>
+      <p className="px-3 py-2 font-mono text-eyebrow text-muted">Next on 1 Jul · emailed to accounts@acme.co</p>
     </div>
   );
 }
@@ -298,19 +301,21 @@ function ScheduleScreen() {
 
 function SendScreen({ active }: { active: boolean }) {
   return (
-    <div className="w-full max-w-[280px] border border-ink bg-paper p-4 text-xs">
-      <p className="font-mono text-[9px] tracking-wider text-muted uppercase">To</p>
-      <p className="mt-1 border border-ink px-2.5 py-2 font-mono text-sm">
+    <div className="w-full max-w-[280px] rounded-2xl border border-ink bg-paper p-4 text-xs">
+      <p className="font-mono text-eyebrow text-muted uppercase">To</p>
+      <p className="mt-1 rounded-xl border border-ink px-2.5 py-2 font-mono text-sm">
         <Typer text="ada@nimbill" active={active} delayMs={200} speedMs={70} />
       </p>
-      <p className="lp-in mt-2 flex items-center gap-2 border border-line px-2.5 py-1.5" style={at(1200)}>
-        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-ink font-mono text-[8px] font-bold text-paper">AS</span>
+      <p className="lp-in mt-2 flex items-center gap-2 rounded-xl border border-line px-2.5 py-1.5" style={at(1200)}>
+        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-ink font-mono text-[8px] font-semibold text-paper">
+          AS
+        </span>
         <span className="font-semibold">Ada Studio</span>
-        <span className="ml-auto font-mono text-[10px] text-muted">✓ found</span>
+        <span className="ml-auto font-mono text-eyebrow text-muted">✓ found</span>
       </p>
       <div className="lp-in mt-3 flex items-baseline justify-between" style={at(1500)}>
-        <span className="font-mono text-[9px] tracking-wider text-muted uppercase">Amount</span>
-        <span className="text-2xl font-bold">
+        <span className="font-mono text-eyebrow text-muted uppercase">Amount</span>
+        <span className="text-title-lg">
           <Counter to={50} active={active} format={(n) => `$${n.toFixed(2)}`} delayMs={1500} ms={600} />
         </span>
       </div>
@@ -318,7 +323,7 @@ function SendScreen({ active }: { active: boolean }) {
         Send
         <Tap delayMs={2500} />
       </div>
-      <p className="lp-pop mt-2 text-center font-mono text-[10px] font-semibold" style={at(3100)}>
+      <p className="lp-pop mt-2 text-center font-mono text-eyebrow font-semibold" style={at(3100)}>
         ✓ Sent to Ada Studio
       </p>
     </div>
@@ -339,22 +344,17 @@ function EmailScreen() {
         <li
           key={m.subject}
           className={cx(
-            "lp-in border p-3 shadow-[0_12px_24px_-16px_rgb(0_0_0/0.4)]",
+            "lp-in rounded-xl border p-3 shadow-[0_12px_24px_-16px_rgb(0_0_0/0.4)]",
             m.dark ? "border-ink bg-ink text-paper" : "border-line bg-paper",
           )}
           style={at(300 + (mails.length - 1 - i) * 600)}
         >
-          <p
-            className={cx(
-              "flex items-center justify-between font-mono text-[9px] tracking-wider uppercase",
-              m.dark ? "text-paper/60" : "text-muted",
-            )}
-          >
+          <p className={cx("flex items-center justify-between font-mono text-eyebrow uppercase", m.dark ? "text-paper/60" : "text-muted")}>
             <span>{m.from}</span>
             <span>now</span>
           </p>
-          <p className="mt-1 text-[12px] font-semibold">{m.subject}</p>
-          <p className={cx("truncate text-[11px]", m.dark ? "text-paper/70" : "text-muted")}>{m.text}</p>
+          <p className="mt-1 text-caption font-semibold">{m.subject}</p>
+          <p className={cx("truncate text-caption", m.dark ? "text-paper/70" : "text-muted")}>{m.text}</p>
         </li>
       ))}
     </ul>
@@ -367,24 +367,24 @@ function GoalScreen({ active }: { active: boolean }) {
   const bars = [18, 26, 31, 40, 46, 55, 63, 72];
   return (
     <div className="w-full max-w-[280px] space-y-3">
-      <div className="border border-ink bg-paper p-3">
+      <div className="rounded-xl border border-ink bg-paper p-3">
         <div className="flex items-center justify-between text-xs">
           <span className="font-semibold">New laptop</span>
           <span className="font-mono text-muted">
             <Counter to={72} active={active} format={(n) => `${Math.round(n)}%`} ms={1400} delayMs={200} />
           </span>
         </div>
-        <p className="font-mono text-[10px] text-muted">₦1,080,000 of ₦1,500,000 · by March</p>
+        <p className="font-mono text-eyebrow text-muted">₦1,080,000 of ₦1,500,000 · by March</p>
         <div className="mt-2 h-2 bg-line">
           <div className="lp-grow-x h-full w-[72%] bg-ink" style={at(200, 1400)} />
         </div>
       </div>
-      <div className="border border-line bg-paper p-3">
+      <div className="rounded-xl border border-line bg-paper p-3">
         <p className="flex items-center justify-between text-xs">
           <span className="font-semibold">
             <CoinText>Staked 40,000 NIM</CoinText>
           </span>
-          <span className="font-mono text-[10px] text-muted">earning rewards</span>
+          <span className="font-mono text-eyebrow text-muted">earning rewards</span>
         </p>
         <div className="mt-2 flex h-12 items-end gap-1">
           {bars.map((h, i) => (
@@ -411,11 +411,11 @@ function WithdrawScreen({ active }: { active: boolean }) {
   const i = useLoop(WITHDRAW_MS, active, 0);
   const to = WITHDRAW_TO[i];
   return (
-    <div className="w-full max-w-[290px] border border-ink bg-paper p-4">
+    <div className="w-full max-w-[290px] rounded-2xl border border-ink bg-paper p-4">
       <div className="flex items-center justify-between">
         <span className="flex flex-col items-center gap-1">
           <TokenLogo asset="NIM" className="h-10 w-10" />
-          <span className="font-mono text-[10px] font-semibold">NIM</span>
+          <span className="font-mono text-eyebrow font-semibold">NIM</span>
         </span>
         <span className="relative mx-3 h-px flex-1 border-t border-dashed border-ink">
           {[0, 600, 1200].map((d) => (
@@ -427,7 +427,7 @@ function WithdrawScreen({ active }: { active: boolean }) {
             <TokenLogo asset={to.asset} className="h-10 w-10" />
             <ChainLogo chain={to.chain} className="absolute -right-1.5 -bottom-1.5 h-5 w-5 rounded-full bg-paper" />
           </span>
-          <span className="font-mono text-[10px] font-semibold">{to.asset}</span>
+          <span className="font-mono text-eyebrow font-semibold">{to.asset}</span>
         </span>
       </div>
       <p className="mt-4 flex items-center justify-between border-t border-line pt-3 text-xs">
@@ -457,15 +457,15 @@ function ReceiptScreen() {
   ];
   return (
     <div className="relative w-full max-w-[260px]">
-      <div className="border border-ink bg-paper p-4">
+      <div className="rounded-2xl border border-ink bg-paper p-4">
         <p className="flex items-center justify-between">
           <span className="flex items-center gap-1.5">
             <LogoMark size={16} />
-            <span className="text-sm font-bold tracking-tighter">Receipt</span>
+            <span className="text-sm font-semibold tracking-tighter">Receipt</span>
           </span>
-          <span className="font-mono text-[9px] text-muted">INV-0042</span>
+          <span className="font-mono text-eyebrow text-muted">INV-0042</span>
         </p>
-        <ul className="mt-3 border-t border-line text-[11px]">
+        <ul className="mt-3 border-t border-line text-caption">
           {rows.map(([k, v], i) => (
             <li key={k} className="lp-in flex justify-between border-b border-line py-1.5" style={at(200 + i * 160)}>
               <span className="text-muted">{k}</span>
@@ -475,12 +475,12 @@ function ReceiptScreen() {
             </li>
           ))}
         </ul>
-        <p className="lp-in mt-2 font-mono text-[10px] underline" style={at(1100)}>
+        <p className="lp-in mt-2 font-mono text-eyebrow underline" style={at(1100)}>
           View the transaction ↗
         </p>
       </div>
       <span
-        className="lp-pop absolute -right-3 -bottom-3 flex items-center gap-1.5 bg-ink px-2.5 py-1.5 font-mono text-[11px] font-semibold text-paper"
+        className="lp-pop absolute -right-3 -bottom-3 flex items-center gap-1.5 bg-ink px-2.5 py-1.5 font-mono text-eyebrow font-semibold text-paper"
         style={at(1500)}
       >
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="square">
@@ -505,13 +505,13 @@ const CHECKS = [
 
 function VerifyScreen() {
   return (
-    <div className="w-full max-w-3xl border border-ink bg-paper">
+    <div className="w-full max-w-3xl overflow-hidden rounded-2xl border border-ink bg-paper">
       <div className="flex items-center justify-between border-b border-ink px-4 py-3">
         <div>
-          <p className="font-mono text-[10px] tracking-wider text-muted uppercase">Transaction</p>
+          <p className="font-mono text-eyebrow text-muted uppercase">Transaction</p>
           <p className="font-mono text-sm font-semibold">8f3c…a91e</p>
         </div>
-        <span className="inline-flex items-center gap-1.5 border border-ink px-2 py-0.5 font-mono text-[11px] font-semibold">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-ink px-2 py-0.5 font-mono text-eyebrow font-semibold">
           <span className="blink h-1.5 w-1.5 bg-ink" />
           LIVE CHECK
         </span>
@@ -534,7 +534,7 @@ function VerifyScreen() {
       </ul>
       <div className="flex flex-wrap gap-2 px-4 py-3">
         {["Checked on Nimiq", "Polygon · 5 confirmations", "No middleman"].map((t) => (
-          <span key={t} className="border border-line px-2 py-0.5 font-mono text-[11px] text-muted">
+          <span key={t} className="rounded-full border border-line px-2 py-0.5 font-mono text-eyebrow text-muted">
             {t}
           </span>
         ))}

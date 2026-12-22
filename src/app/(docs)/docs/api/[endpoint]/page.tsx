@@ -28,7 +28,7 @@ export default async function EndpointPage({ params }: PageProps<"/docs/api/[end
   return (
     <DocPage title={e.summary} description={e.why}>
       {/* The endpoint itself, as Mintlify shows it: method, then the full URL to copy. */}
-      <div className="flex items-stretch border border-ink">
+      <div className="flex items-stretch overflow-hidden rounded-2xl border border-ink">
         <span className="flex items-center border-r border-ink px-3">
           <MethodBadge method={e.method} />
         </span>
@@ -65,7 +65,7 @@ export default async function EndpointPage({ params }: PageProps<"/docs/api/[end
       <Code label="Example response · 200">{JSON.stringify(e.example.response, null, 2)}</Code>
 
       <H2 id="errors">When it goes wrong</H2>
-      <ul className="divide-y divide-line border border-line font-mono text-xs text-muted">
+      <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line font-mono text-xs text-muted">
         {e.errors.map((er) => (
           <li key={er} className="px-3 py-2">
             {er}

@@ -86,7 +86,7 @@ export function HeroPhone() {
         className="lp-float pointer-events-none absolute -right-3 bottom-6 w-[118px] sm:-right-16 sm:bottom-24 sm:w-[170px]"
         style={at(800)}
       >
-        <p className="mb-1.5 inline-block border border-ink bg-paper px-1.5 py-0.5 font-mono text-[9px] font-semibold tracking-wider uppercase">
+        <p className="mb-1.5 inline-block rounded-full border border-ink bg-paper px-1.5 py-0.5 font-mono text-eyebrow font-semibold uppercase">
           New · Gift cards
         </p>
         <div className="rotate-6">
@@ -114,13 +114,16 @@ function HomeScreen({ active }: { active: boolean }) {
     <>
       <AppBar />
       <div className="space-y-3 px-4 pt-3">
-        <p className="lp-in flex items-center justify-between border border-line px-2.5 py-1.5 font-mono text-[11px]" style={at(0)}>
+        <p
+          className="lp-in flex items-center justify-between rounded-xl border border-line px-2.5 py-1.5 font-mono text-eyebrow"
+          style={at(0)}
+        >
           <span>chidi@nimbill</span>
           <span className="text-muted">Copy link</span>
         </p>
         <div className="lp-in bg-ink p-3.5 text-paper" style={at(120)}>
-          <p className="font-mono text-[9px] tracking-wider text-paper/60 uppercase">Earned in December</p>
-          <p className="mt-1 text-[26px] leading-none font-bold tracking-tight">
+          <p className="font-mono text-eyebrow text-paper/60 uppercase">Earned in December</p>
+          <p className="mt-1 text-[26px] leading-none font-semibold tracking-tight">
             <Counter to={1240500} active={active} format={naira} delayMs={200} />
           </p>
           <svg viewBox="0 0 100 64" preserveAspectRatio="none" className="mt-2 h-14 w-full overflow-visible">
@@ -136,22 +139,22 @@ function HomeScreen({ active }: { active: boolean }) {
               style={at(250, 1400)}
             />
           </svg>
-          <p className="mt-1 font-mono text-[9px] text-paper/60">12 invoices paid</p>
+          <p className="mt-1 font-mono text-eyebrow text-paper/60">12 invoices paid</p>
         </div>
         <div className="grid grid-cols-2 gap-2">
           {[
             ["Outstanding", "₦310,000", "3 invoices"],
             ["Overdue", "₦45,000", "1 invoice"],
           ].map(([label, value, sub], i) => (
-            <div key={label} className="lp-in border border-line p-2.5" style={at(450 + i * 120)}>
+            <div key={label} className="lp-in rounded-xl border border-line p-2.5" style={at(450 + i * 120)}>
               <p className="font-mono text-[8.5px] tracking-wider text-muted uppercase">{label}</p>
-              <p className="mt-0.5 text-[15px] font-bold">{value}</p>
-              <p className="text-[10px] text-muted">{sub}</p>
+              <p className="mt-0.5 text-[15px] font-semibold">{value}</p>
+              <p className="text-caption text-muted">{sub}</p>
             </div>
           ))}
         </div>
-        <div className="lp-in border border-line p-2.5" style={at(700)}>
-          <div className="flex items-center justify-between text-[11px]">
+        <div className="lp-in rounded-xl border border-line p-2.5" style={at(700)}>
+          <div className="flex items-center justify-between text-caption">
             <span className="font-semibold">Laptop fund</span>
             <span className="font-mono text-muted">72%</span>
           </div>
@@ -169,18 +172,18 @@ function NewInvoiceScreen({ active }: { active: boolean }) {
   return (
     <>
       <AppBar back title="New invoice" />
-      <div className="space-y-3 px-4 pt-3 text-[12px]">
+      <div className="space-y-3 px-4 pt-3 text-caption">
         <div>
-          <p className="font-mono text-[9px] tracking-wider text-muted uppercase">Bill to</p>
-          <p className="mt-1 border border-ink px-2.5 py-2 font-semibold">
+          <p className="font-mono text-eyebrow text-muted uppercase">Bill to</p>
+          <p className="mt-1 rounded-xl border border-ink px-2.5 py-2 font-semibold">
             <Typer text="Tunde Bello" active={active} delayMs={200} />
           </p>
         </div>
         <div className="flex gap-2">
-          <p className="lp-in flex-1 border border-line px-2.5 py-1.5" style={at(500)}>
+          <p className="lp-in flex-1 rounded-xl border border-line px-2.5 py-1.5" style={at(500)}>
             <span className="block font-mono text-[8.5px] tracking-wider text-muted uppercase">Currency</span>₦ NGN
           </p>
-          <p className="lp-in flex-1 border border-line px-2.5 py-1.5" style={at(600)}>
+          <p className="lp-in flex-1 rounded-xl border border-line px-2.5 py-1.5" style={at(600)}>
             <span className="block font-mono text-[8.5px] tracking-wider text-muted uppercase">Due</span>12 Dec
           </p>
         </div>
@@ -193,20 +196,23 @@ function NewInvoiceScreen({ active }: { active: boolean }) {
           ))}
         </ul>
         <div className="lp-in flex items-baseline justify-between" style={at(2100)}>
-          <span className="font-mono text-[9px] tracking-wider text-muted uppercase">Total</span>
-          <span className="text-xl font-bold">
+          <span className="font-mono text-eyebrow text-muted uppercase">Total</span>
+          <span className="text-title">
             <Counter to={185000} active={active} format={naira} delayMs={2100} ms={700} />
           </span>
         </div>
-        <div className="lp-in flex items-center justify-between border border-line bg-subtle px-2.5 py-1.5 text-[11px]" style={at(2400)}>
+        <div
+          className="lp-in flex items-center justify-between rounded-xl border border-line bg-subtle px-2.5 py-1.5 text-caption"
+          style={at(2400)}
+        >
           <span>Repeat every month</span>
-          <span className="relative h-4 w-7 border border-ink bg-ink">
+          <span className="relative h-4 w-7 rounded-full border border-ink bg-ink">
             <span className="absolute top-0.5 right-0.5 h-2.5 w-2.5 bg-paper" />
           </span>
         </div>
       </div>
       <div className="absolute inset-x-4 bottom-5">
-        <div className="lp-tap relative overflow-hidden bg-ink py-3 text-center text-[13px] font-semibold text-paper" style={at(3500)}>
+        <div className="lp-tap relative overflow-hidden bg-ink py-3 text-center text-label font-semibold text-paper" style={at(3500)}>
           Create invoice →
           <Tap delayMs={3500} />
         </div>
@@ -220,23 +226,26 @@ function ShareScreen({ active }: { active: boolean }) {
     <>
       <AppBar back title="INV-0042" />
       <div className="flex flex-col items-center px-4 pt-4 text-center">
-        <p className="lp-pop inline-flex items-center gap-1.5 border border-ink px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider uppercase">
+        <p className="lp-pop inline-flex items-center gap-1.5 rounded-full border border-ink px-2 py-0.5 font-mono text-eyebrow font-semibold uppercase">
           ✓ Ready to share
         </p>
-        <div className="mt-4 border border-ink p-3" data-active={active || undefined}>
+        <div className="mt-4 rounded-xl border border-ink p-3" data-active={active || undefined}>
           <FauxQr seed={42} className="h-32 w-32" animate />
         </div>
-        <p className="lp-in mt-3 w-full truncate border border-line bg-subtle px-2 py-1.5 font-mono text-[10px]" style={at(700)}>
+        <p
+          className="lp-in mt-3 w-full truncate rounded-xl border border-line bg-subtle px-2 py-1.5 font-mono text-eyebrow"
+          style={at(700)}
+        >
           nimbill.app/i/k7m2p9qx4z
         </p>
-        <p className="lp-in mt-1.5 w-full border border-ink px-2 py-1.5 font-mono text-[11px] font-semibold tracking-wider" style={at(850)}>
+        <p className="lp-in mt-1.5 w-full rounded-xl border border-ink px-2 py-1.5 font-mono text-eyebrow font-semibold" style={at(850)}>
           NMN-K7M2P-9QX4Z
         </p>
-        <div className="mt-3 grid w-full grid-cols-3 gap-1.5 text-[11px] font-semibold">
+        <div className="mt-3 grid w-full grid-cols-3 gap-1.5 text-caption font-semibold">
           {["WhatsApp", "Copy link", "Email"].map((t, i) => (
             <span
               key={t}
-              className={cx("lp-in relative overflow-hidden border border-ink py-2", i === 0 && "lp-tap")}
+              className={cx("lp-in relative overflow-hidden rounded-xl border border-ink py-2", i === 0 && "lp-tap")}
               style={at(1000 + i * 100)}
             >
               {t}
@@ -246,7 +255,7 @@ function ShareScreen({ active }: { active: boolean }) {
         </div>
       </div>
       <div className="absolute inset-x-4 bottom-5 flex justify-center">
-        <span className="lp-pop bg-ink px-3 py-1.5 text-[11px] font-semibold text-paper" style={at(2450)}>
+        <span className="lp-pop bg-ink px-3 py-1.5 text-caption font-semibold text-paper" style={at(2450)}>
           Sent to Tunde on WhatsApp
         </span>
       </div>
@@ -262,45 +271,48 @@ function PayScreen({ active }: { active: boolean }) {
   ];
   return (
     <>
-      <div className="flex h-12 items-center justify-center border-b border-line font-mono text-[10px] tracking-wider text-muted uppercase">
+      <div className="flex h-12 items-center justify-center border-b border-line font-mono text-eyebrow text-muted uppercase">
         Invoice from Chidi Okeke
       </div>
       <div className="px-4 pt-4">
-        <p className="font-mono text-[9px] tracking-wider text-muted uppercase">You pay</p>
-        <p className="text-[30px] leading-tight font-bold tracking-tight">₦185,000</p>
-        <p className="lp-in flex items-center justify-between font-mono text-[11px] text-muted" style={at(150)}>
+        <p className="font-mono text-eyebrow text-muted uppercase">You pay</p>
+        <p className="text-[30px] leading-tight font-semibold tracking-tight">₦185,000</p>
+        <p className="lp-in flex items-center justify-between font-mono text-eyebrow text-muted" style={at(150)}>
           <span>
             <CoinText>≈ 92,500.00 NIM</CoinText>
           </span>
-          <span className="border border-line px-1.5 tabular-nums">
+          <span className="rounded-md border border-line px-1.5 tabular-nums">
             <Counter to={4} active={active} format={lockLeft} ms={3800} />
           </span>
         </p>
-        <ul className="mt-4 space-y-1.5 text-[12px]">
+        <ul className="mt-4 space-y-1.5 text-caption">
           {options.map((o, i) => (
             <li
               key={o.name}
-              className={cx("lp-in flex items-center justify-between border px-3 py-2.5", i === 0 ? "border-ink" : "border-line")}
+              className={cx(
+                "lp-in flex items-center justify-between rounded-xl border px-3 py-2.5",
+                i === 0 ? "border-ink" : "border-line",
+              )}
               style={at(300 + i * 120)}
             >
               <span>
                 <span className="block font-semibold">{o.name}</span>
-                <span className="font-mono text-[10px] text-muted">
+                <span className="font-mono text-eyebrow text-muted">
                   <CoinText>{o.sub}</CoinText>
                 </span>
               </span>
-              <span className={cx("flex h-4 w-4 items-center justify-center border", i === 0 ? "border-ink" : "border-line")}>
+              <span className={cx("flex h-4 w-4 items-center justify-center rounded-md border", i === 0 ? "border-ink" : "border-line")}>
                 {i === 0 && <span className="lp-pop h-2 w-2 bg-ink" style={at(1200)} />}
               </span>
             </li>
           ))}
         </ul>
-        <p className="lp-in mt-3 text-center text-[10px] text-muted" style={at(800)}>
+        <p className="lp-in mt-3 text-center text-caption text-muted" style={at(800)}>
           Goes straight to Chidi&apos;s wallet. No account needed.
         </p>
       </div>
       <div className="absolute inset-x-4 bottom-5">
-        <div className="lp-tap relative overflow-hidden bg-ink py-3 text-center text-[13px] font-semibold text-paper" style={at(2800)}>
+        <div className="lp-tap relative overflow-hidden bg-ink py-3 text-center text-label font-semibold text-paper" style={at(2800)}>
           <CoinText>Pay 92,500 NIM</CoinText>
           <Tap delayMs={2800} />
         </div>
@@ -339,10 +351,10 @@ function PaidScreen() {
             style={at(550, 500)}
           />
         </svg>
-        <p className="lp-in mt-3 text-[24px] leading-none font-bold tracking-tight" style={at(700)}>
+        <p className="lp-in mt-3 text-[24px] leading-none font-semibold tracking-tight" style={at(700)}>
           Paid
         </p>
-        <p className="lp-in mt-1 text-[12px] text-muted" style={at(800)}>
+        <p className="lp-in mt-1 text-caption text-muted" style={at(800)}>
           ₦185,000 from Tunde Bello
         </p>
         <ul className="mt-4 w-full border-t border-line text-left text-[11.5px]">
@@ -355,7 +367,7 @@ function PaidScreen() {
         </ul>
       </div>
       <div className="absolute inset-x-4 bottom-5 space-y-1.5">
-        <div className="lp-in border border-ink py-2.5 text-center text-[12px] font-semibold" style={at(2300)}>
+        <div className="lp-in rounded-xl border border-ink py-2.5 text-center text-caption font-semibold" style={at(2300)}>
           Download receipt (PDF)
         </div>
         <p className="lp-in text-center font-mono text-[9.5px] text-muted" style={at(2450)}>
@@ -363,7 +375,7 @@ function PaidScreen() {
         </p>
       </div>
       <span
-        className="lp-stamp absolute top-[36%] right-5 border-[3px] border-ink bg-paper px-2 py-0.5 font-mono text-lg font-black tracking-[0.2em]"
+        className="lp-stamp absolute top-[36%] right-5 rounded-md border-[3px] border-ink bg-paper px-2 py-0.5 font-mono text-lg font-black tracking-[0.2em]"
         style={at(900)}
       >
         PAID

@@ -5,8 +5,8 @@ export function MethodBadge({ method, small }: { method: "GET" | "POST"; small?:
   return (
     <span
       className={cx(
-        "inline-block shrink-0 border border-ink text-center font-mono font-bold",
-        small ? "w-9 py-px text-[9px]" : "w-12 py-0.5 text-[11px]",
+        "inline-block shrink-0 rounded-md border border-ink text-center font-mono font-semibold",
+        small ? "w-9 py-px text-caption" : "w-12 py-0.5 text-caption",
         method === "POST" && "bg-ink text-paper",
       )}
     >
