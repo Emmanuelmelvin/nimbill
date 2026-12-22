@@ -45,7 +45,7 @@ export function Phone({
 
 function StatusBar() {
   return (
-    <div className="relative flex h-11 shrink-0 items-center justify-between px-6 pt-1 text-[12px] font-semibold">
+    <div className="relative flex h-11 shrink-0 items-center justify-between px-6 pt-1 text-caption font-semibold">
       <span className="tabular-nums">9:41</span>
       {/* The camera cut-out. */}
       <span className="absolute top-2.5 left-1/2 h-[22px] w-[78px] -translate-x-1/2 rounded-full bg-ink" />
@@ -72,7 +72,7 @@ export function Browser({ url, label, children, className }: { url: string; labe
     <div
       role="img"
       aria-label={label}
-      className={cx("overflow-hidden border border-ink bg-paper shadow-[0_30px_60px_-30px_rgb(0_0_0/0.35)]", className)}
+      className={cx("overflow-hidden rounded-2xl border border-ink bg-paper shadow-[0_30px_60px_-30px_rgb(0_0_0/0.35)]", className)}
     >
       <div aria-hidden className="flex items-center gap-3 border-b border-line bg-subtle px-3 py-2">
         <span className="flex gap-1.5">
@@ -80,7 +80,7 @@ export function Browser({ url, label, children, className }: { url: string; labe
             <span key={i} className="h-2.5 w-2.5 rounded-full border border-ink/30 bg-paper" />
           ))}
         </span>
-        <span className="min-w-0 flex-1 truncate border border-line bg-paper px-2 py-0.5 text-center font-mono text-[10px] text-muted">
+        <span className="min-w-0 flex-1 truncate rounded-full border border-line bg-paper px-2 py-0.5 text-center font-mono text-eyebrow text-muted">
           {url}
         </span>
       </div>
@@ -101,10 +101,12 @@ export function AppBar({ title, back }: { title?: string; back?: boolean }) {
       ) : (
         <span className="flex items-center gap-1.5">
           <LogoMark size={20} />
-          <span className="text-[15px] font-bold tracking-tighter">NimBill</span>
+          <span className="text-[15px] font-semibold tracking-tighter">NimBill</span>
         </span>
       )}
-      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-ink font-mono text-[10px] font-bold text-paper">CO</span>
+      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-ink font-mono text-eyebrow font-semibold text-paper">
+        CO
+      </span>
     </div>
   );
 }
@@ -267,7 +269,7 @@ export function Chip({
     <div
       aria-hidden
       className={cx(
-        "border px-3 py-2 text-xs shadow-[0_18px_40px_-18px_rgb(0_0_0/0.45)]",
+        "rounded-xl border px-3 py-2 text-xs shadow-[0_18px_40px_-18px_rgb(0_0_0/0.45)]",
         dark ? "border-ink bg-ink text-paper" : "border-line bg-paper text-ink",
         className,
       )}

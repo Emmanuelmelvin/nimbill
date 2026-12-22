@@ -40,11 +40,11 @@ export default function McpOverview() {
 
       <H2 id="install">Run it with npx</H2>
       {/* The npm package at a glance: one command runs it, nothing to clone. */}
-      <div className="grid gap-0 border border-ink sm:grid-cols-[auto_minmax(0,1fr)]">
+      <div className="grid gap-0 overflow-hidden rounded-2xl border border-ink sm:grid-cols-[auto_minmax(0,1fr)]">
         <div className="flex items-center gap-3 border-b border-ink bg-ink px-4 py-3 text-paper sm:border-r sm:border-b-0">
-          <span className="font-mono text-[11px] font-semibold tracking-wider uppercase">npm</span>
+          <span className="font-mono text-eyebrow font-semibold uppercase">npm</span>
           <span className="font-mono text-sm font-semibold">{PKG}</span>
-          <span className="border border-paper/40 px-1.5 py-px font-mono text-[10px]">v{PKG_VERSION}</span>
+          <span className="rounded-full border border-paper/40 px-1.5 py-px font-mono text-eyebrow">v{PKG_VERSION}</span>
         </div>
         <Code copy className="border-0" label={`Node ${NODE_MIN}+ · no install needed`}>{`npx -y ${PKG}`}</Code>
       </div>
@@ -88,9 +88,9 @@ export default function McpOverview() {
       </p>
       <div className="grid gap-4 sm:grid-cols-2">
         {PROMPTS.map((p) => (
-          <div key={p.title} className="flex flex-col justify-between border border-ink p-4">
+          <div key={p.title} className="flex flex-col justify-between rounded-2xl border border-ink p-4">
             <div>
-              <p className="font-mono text-[11px] font-semibold tracking-wider text-muted uppercase">{p.title}</p>
+              <p className="font-mono text-eyebrow font-semibold text-muted uppercase">{p.title}</p>
               <p className="mt-2 text-sm font-medium text-ink">&ldquo;{p.prompt}&rdquo;</p>
             </div>
           </div>

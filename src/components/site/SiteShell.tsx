@@ -16,7 +16,7 @@ function SiteHeader() {
       <div className="mx-auto flex h-16 w-full max-w-5xl items-center justify-between gap-2 px-4 sm:px-6">
         <Link href="/" className="flex shrink-0 items-center gap-2 text-ink" aria-label="NimBill home">
           <LogoMark />
-          <span className="text-lg font-bold tracking-tighter">NimBill</span>
+          <span className="text-title">NimBill</span>
         </Link>
         <nav aria-label="Site" className="flex min-w-0 items-center gap-0.5 sm:gap-2">
           {HEADER_LINKS.map((l) => (
@@ -63,7 +63,7 @@ export function PageHero({
     <section className="border-b border-line">
       <div className="mx-auto w-full max-w-3xl px-4 py-12 sm:px-6 sm:py-20">
         <Eyebrow>{eyebrow}</Eyebrow>
-        <h1 className="mt-3 text-4xl leading-[1.02] font-bold tracking-tighter text-balance sm:text-6xl">{title}</h1>
+        <h1 className="mt-3 text-display-lg text-balance">{title}</h1>
         {lead && <p className="mt-5 max-w-2xl text-lg text-muted">{lead}</p>}
         {children}
       </div>
@@ -77,7 +77,7 @@ export function Prose({ children, className }: { children: ReactNode; className?
     <div
       className={cx(
         "mx-auto w-full max-w-3xl px-4 pt-10 sm:px-6 sm:pt-14",
-        "[&_h2]:mt-12 [&_h2]:scroll-mt-24 [&_h2]:border-t [&_h2]:border-ink [&_h2]:pt-4 [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:tracking-tight [&>:first-child]:mt-0",
+        "[&_h2]:mt-12 [&_h2]:scroll-mt-24 [&_h2]:border-t [&_h2]:border-ink [&_h2]:pt-4 [&_h2]:text-2xl [&_h2]:font-semibold [&_h2]:tracking-tight [&>:first-child]:mt-0",
         "[&_h3]:mt-8 [&_h3]:font-semibold",
         "[&_p]:mt-4 [&_p]:leading-relaxed [&_p]:text-ink-soft",
         "[&_ul]:mt-4 [&_ul]:space-y-2 [&_ul]:pl-5 [&_ul]:leading-relaxed [&_ul]:text-ink-soft [&_ul>li]:list-[square]",
@@ -96,11 +96,9 @@ export function Prose({ children, className }: { children: ReactNode; className?
 /** A multi-line code sample. Scrolls sideways on its own, so the page never does. */
 export function Code({ children, label }: { children: string; label?: string }) {
   return (
-    <figure className="mt-5 border border-ink">
+    <figure className="mt-5 overflow-hidden rounded-2xl border border-ink">
       {label && (
-        <figcaption className="border-b border-ink bg-subtle px-4 py-2 font-mono text-[11px] font-semibold tracking-wider uppercase">
-          {label}
-        </figcaption>
+        <figcaption className="border-b border-ink bg-subtle px-4 py-2 font-mono text-eyebrow font-semibold uppercase">{label}</figcaption>
       )}
       <pre className="overflow-x-auto bg-ink p-4 font-mono text-xs leading-relaxed text-paper">
         <code>{children}</code>
@@ -112,8 +110,8 @@ export function Code({ children, label }: { children: string; label?: string }) 
 /** A boxed note: "draft", "heads up". Sharp, bordered, like the rest of the kit. */
 export function Notice({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="mt-8 border border-ink bg-subtle p-4 sm:p-5">
-      <p className="font-mono text-[11px] font-semibold tracking-wider uppercase">{title}</p>
+    <div className="mt-8 rounded-2xl border border-ink bg-subtle p-4 sm:p-5">
+      <p className="font-mono text-eyebrow font-semibold uppercase">{title}</p>
       <div className="mt-2 text-sm text-ink-soft [&_p+p]:mt-2">{children}</div>
     </div>
   );

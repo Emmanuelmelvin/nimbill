@@ -43,11 +43,11 @@ export function CodeGroup({ tabs, title, className }: { tabs: CodeTab[]; title?:
   );
   const tab = tabs[active];
   return (
-    <div className={cx("max-w-full min-w-0 border border-ink", className)}>
+    <div className={cx("max-w-full min-w-0 overflow-hidden rounded-2xl border border-ink", className)}>
       <div className="flex min-h-10 items-stretch justify-between gap-2 border-b border-ink bg-subtle">
         <div role="tablist" aria-label={title ?? "Language"} className="flex min-w-0 items-stretch overflow-x-auto overflow-y-hidden">
           {title && (
-            <span className="flex items-center border-r border-ink px-3 font-mono text-[11px] tracking-wider whitespace-nowrap text-muted uppercase">
+            <span className="flex items-center border-r border-ink px-3 font-mono text-eyebrow whitespace-nowrap text-muted uppercase">
               {title}
             </span>
           )}
@@ -59,7 +59,7 @@ export function CodeGroup({ tabs, title, className }: { tabs: CodeTab[]; title?:
               aria-selected={i === active}
               onClick={() => pickLang(t.label)}
               className={cx(
-                "border-y-2 border-t-transparent px-3 font-mono text-[11px] font-semibold tracking-wider whitespace-nowrap uppercase transition-colors",
+                "border-y-2 border-t-transparent px-3 font-mono text-eyebrow font-semibold whitespace-nowrap uppercase transition-colors",
                 i === active ? "border-b-ink text-ink" : "border-b-transparent text-muted hover:text-ink",
               )}
             >

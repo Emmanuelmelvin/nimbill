@@ -32,10 +32,10 @@ export default async function BlogPost({ params }: PageProps<"/blog/[slug]">) {
     <article>
       <header className="border-b border-line">
         <div className="mx-auto w-full max-w-3xl px-4 py-12 sm:px-6 sm:py-20">
-          <Link href="/blog" className="font-mono text-[11px] tracking-wider text-muted uppercase hover:text-ink">
+          <Link href="/blog" className="font-mono text-eyebrow text-muted uppercase hover:text-ink">
             ← Blog
           </Link>
-          <h1 className="mt-4 text-4xl leading-[1.02] font-bold tracking-tighter text-balance sm:text-6xl">{post.title}</h1>
+          <h1 className="mt-4 text-display-lg text-balance">{post.title}</h1>
           <p className="mt-5 max-w-2xl text-lg text-muted">{post.description}</p>
           <p className="mt-6 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
             <time dateTime={post.date}>{formatPostDate(post.date)}</time>
@@ -54,7 +54,7 @@ export default async function BlogPost({ params }: PageProps<"/blog/[slug]">) {
             width={COVER_SIZE.width}
             height={COVER_SIZE.height}
             fetchPriority="high"
-            className="mt-10 block aspect-video w-full border border-ink bg-subtle object-cover"
+            className="mt-10 block aspect-video w-full overflow-hidden rounded-2xl border border-ink bg-subtle object-cover"
           />
         </div>
       </header>
@@ -64,7 +64,7 @@ export default async function BlogPost({ params }: PageProps<"/blog/[slug]">) {
       </Prose>
 
       <div className="mx-auto mt-14 w-full max-w-3xl px-4 sm:px-6">
-        <div className="flex flex-col gap-4 border border-ink p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <div className="flex flex-col gap-4 rounded-2xl border border-ink p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
           <div>
             <p className="font-semibold">Ready to try it?</p>
             <p className="mt-1 text-sm text-muted">Open NimBill in Nimiq Pay, or read the developer docs.</p>

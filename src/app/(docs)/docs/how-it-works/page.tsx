@@ -17,7 +17,7 @@ export default function HowItWorks() {
       </p>
 
       <H2 id="steps">Five calls, one blockchain check</H2>
-      <ol className="grid border border-ink sm:grid-cols-5">
+      <ol className="grid overflow-hidden rounded-2xl border border-ink sm:grid-cols-5">
         {[
           ["Read", "GET the board: who, what, which coins."],
           ["Invoice", "POST what you're paying for."],
@@ -26,10 +26,10 @@ export default function HowItWorks() {
           ["Verify", "NimBill checks the chain. Paid."],
         ].map(([t, d], i) => (
           <li key={t} className={cx("relative p-4", i > 0 && "border-t border-line sm:border-t-0 sm:border-l", i === 3 && "bg-subtle")}>
-            <span className="font-mono text-[11px] text-muted">{String(i + 1).padStart(2, "0")}</span>
-            <p className="mt-1 font-bold">{t}</p>
+            <span className="font-mono text-eyebrow text-muted">{String(i + 1).padStart(2, "0")}</span>
+            <p className="mt-1 font-semibold">{t}</p>
             <p className="mt-1 text-xs text-muted">{d}</p>
-            {i === 3 && <p className="mt-2 font-mono text-[10px] tracking-wider uppercase">In a wallet</p>}
+            {i === 3 && <p className="mt-2 font-mono text-eyebrow uppercase">In a wallet</p>}
           </li>
         ))}
       </ol>

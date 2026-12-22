@@ -19,7 +19,7 @@ export default function PrivacyPage() {
   return (
     <>
       <PageHero eyebrow="Legal" title="Privacy policy" lead="What NimBill stores, who can see it, and which outside services it talks to.">
-        <p className="mt-4 font-mono text-[11px] tracking-wider text-muted uppercase">Last updated {UPDATED}</p>
+        <p className="mt-4 font-mono text-eyebrow text-muted uppercase">Last updated {UPDATED}</p>
         <Notice title="Draft">
           <p>
             This policy is a draft written from what the app actually stores and sends. It has not been reviewed by a lawyer, and the owner

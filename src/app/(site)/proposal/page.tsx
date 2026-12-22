@@ -242,7 +242,7 @@ function Band({ id, label, title, children }: { id: string; label: string; title
     <section id={id} className="mx-auto mt-14 w-full max-w-3xl scroll-mt-24 px-4 sm:mt-16 sm:px-6">
       <div className="border-t border-ink pt-4">
         <Eyebrow>{label}</Eyebrow>
-        <h2 className="mt-1 text-2xl font-bold tracking-tight">{title}</h2>
+        <h2 className="mt-1 text-title-lg">{title}</h2>
       </div>
       <div className="mt-6">{children}</div>
     </section>
@@ -295,7 +295,7 @@ export default function ProposalPage() {
               )}
             >
               <Eyebrow>{g.label}</Eyebrow>
-              <p className="mt-1 text-2xl font-bold tracking-tight">{g.value}</p>
+              <p className="mt-1 text-title-lg">{g.value}</p>
               <p className="mt-0.5 text-sm text-muted">{g.sub}</p>
             </div>
           ))}
@@ -331,8 +331,8 @@ export default function ProposalPage() {
           {STEPS.map((s, i) => (
             <li key={s.title}>
               <Card padding="sm" className="h-full">
-                <span className="font-mono text-[11px] text-muted">{String(i + 1).padStart(2, "0")}</span>
-                <p className="mt-1 font-bold">{s.title}</p>
+                <span className="font-mono text-eyebrow text-muted">{String(i + 1).padStart(2, "0")}</span>
+                <p className="mt-1 font-semibold">{s.title}</p>
                 <p className="mt-1 text-sm text-ink-soft">{s.text}</p>
               </Card>
             </li>
@@ -363,7 +363,7 @@ export default function ProposalPage() {
       </Prose>
 
       <div className="mx-auto mt-6 w-full max-w-3xl px-4 sm:px-6">
-        <ul className="divide-y divide-line border border-line">
+        <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line">
           {ON_NIMIQ.map((o) => (
             <li key={o.title} className="flex flex-col gap-1 p-4 sm:flex-row sm:gap-4">
               <p className="shrink-0 font-semibold sm:w-40">{o.title}</p>
@@ -435,9 +435,9 @@ export default function ProposalPage() {
           so this isn&apos;t a grant to build something new: it pays for six months of running costs, the milestone work, and the time it
           takes to onboard real businesses.
         </p>
-        <div className="mt-6 overflow-x-auto border border-ink">
+        <div className="mt-6 overflow-hidden overflow-x-auto rounded-2xl border border-ink">
           <table className="w-full min-w-[32rem] text-left text-sm">
-            <thead className="bg-subtle font-mono text-[11px] tracking-wider uppercase">
+            <thead className="bg-subtle font-mono text-eyebrow uppercase">
               <tr>
                 <th className="px-4 py-2 font-semibold">Item</th>
                 <th className="px-4 py-2 text-right font-semibold">USD</th>
@@ -455,8 +455,8 @@ export default function ProposalPage() {
             </tbody>
             <tfoot className="border-t border-ink">
               <tr>
-                <td className="px-4 py-3 font-bold">Total</td>
-                <td className="px-4 py-3 text-right font-mono font-bold tabular-nums">
+                <td className="px-4 py-3 font-semibold">Total</td>
+                <td className="px-4 py-3 text-right font-mono font-semibold tabular-nums">
                   {new Intl.NumberFormat("en").format(BUDGET_TOTAL)}
                 </td>
                 <td className="px-4 py-3 text-ink-soft">The development line is the only payment to me.</td>
@@ -470,11 +470,11 @@ export default function ProposalPage() {
       </Band>
 
       <Band id="timeline" label="4. Timeline" title="Six months, three milestones">
-        <ol className="grid gap-px border border-ink bg-ink sm:grid-cols-3">
+        <ol className="grid gap-px overflow-hidden rounded-2xl border border-ink bg-ink sm:grid-cols-3">
           {MILESTONES.map((m) => (
             <li key={m.n} className="bg-paper p-4">
               <Eyebrow>Milestone {m.n}</Eyebrow>
-              <p className="mt-1 font-bold">{m.title}</p>
+              <p className="mt-1 font-semibold">{m.title}</p>
               <p className="mt-1 text-sm text-muted">{m.months}</p>
             </li>
           ))}
@@ -519,10 +519,10 @@ export default function ProposalPage() {
                     <Eyebrow>
                       Milestone {m.n} · {m.months}
                     </Eyebrow>
-                    <h3 className="mt-1 text-xl font-bold tracking-tight">{m.title}</h3>
+                    <h3 className="mt-1 text-title">{m.title}</h3>
                   </div>
                   <div className="text-right">
-                    <p className="font-mono text-lg font-bold tabular-nums">{usd(m.usd)}</p>
+                    <p className="font-mono text-title tabular-nums">{usd(m.usd)}</p>
                     <p className="text-xs text-muted">
                       {m.share} in NIM · {m.when}
                     </p>
@@ -577,7 +577,7 @@ export default function ProposalPage() {
           NimBill doesn&apos;t hold anyone&apos;s money, and this grant pays for no exchange, swap, custody or money-transfer work. These
           existing features stay outside it, and I won&apos;t promote them in work the grant pays for:
         </p>
-        <ul className="mt-4 divide-y divide-line border border-line">
+        <ul className="mt-4 divide-y divide-line overflow-hidden rounded-2xl border border-line">
           {NOT_FUNDED.map((n) => (
             <li key={n.title} className="flex flex-col gap-1 p-4 sm:flex-row sm:gap-4">
               <p className="shrink-0 font-semibold sm:w-48">{n.title}</p>
@@ -637,7 +637,7 @@ export default function ProposalPage() {
       </Band>
 
       <Band id="links" label="Read more" title="Links">
-        <ul className="divide-y divide-line border border-line text-sm">
+        <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line text-sm">
           {[
             { href: "/", label: "The live app", external: false },
             { href: GITHUB, label: "Code and README, with a 96-second demo video", external: true },

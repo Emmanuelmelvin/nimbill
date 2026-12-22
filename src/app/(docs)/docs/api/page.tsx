@@ -52,7 +52,7 @@ RateLimit-Reset: 412         seconds until the window frees up
 Retry-After: 412             only on 429 Too Many Requests`}</Code>
 
       <H2 id="endpoints">Endpoints</H2>
-      <ul className="divide-y divide-line border border-ink">
+      <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-ink">
         {ENDPOINTS.map((e) => (
           <li key={e.id}>
             <Link href={endpointHref(e.id)} className="flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-subtle">

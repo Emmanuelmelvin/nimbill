@@ -36,7 +36,7 @@ export function DocsShell({ children }: { children: ReactNode }) {
       <header className="sticky top-0 z-30 border-b border-ink bg-paper">
         <div className="mx-auto flex h-14 max-w-[90rem] items-center gap-3 px-4 sm:px-6">
           <Logo />
-          <span className="border border-ink px-1.5 py-px font-mono text-[10px] font-semibold tracking-wider uppercase">Docs</span>
+          <span className="rounded-full border border-ink px-1.5 py-px font-mono text-eyebrow font-semibold uppercase">Docs</span>
           <SearchButton onClick={() => setSearchOpen(true)} className="ml-auto hidden w-64 md:flex lg:ml-8" />
           <nav aria-label="Docs links" className="ml-auto hidden items-center gap-4 text-sm lg:flex">
             {[
@@ -55,7 +55,7 @@ export function DocsShell({ children }: { children: ReactNode }) {
             type="button"
             onClick={() => setSearchOpen(true)}
             aria-label="Search the docs"
-            className="ml-auto flex h-10 w-10 items-center justify-center border border-ink md:hidden"
+            className="ml-auto flex h-10 w-10 items-center justify-center rounded-xl border border-ink md:hidden"
           >
             <SearchIcon />
           </button>
@@ -112,7 +112,7 @@ export function DocsShell({ children }: { children: ReactNode }) {
           <main className="min-w-0 px-4 pt-8 pb-16 sm:px-8 lg:px-12 lg:pt-10">
             <div className="mx-auto max-w-3xl">
               <Toc path={path} variant="inline" />
-              {here && <p className="mb-2 font-mono text-[11px] font-medium tracking-wider text-muted uppercase">{here.group.title}</p>}
+              {here && <p className="mb-2 font-mono text-eyebrow font-medium text-muted uppercase">{here.group.title}</p>}
               <div id="docs-content">{children}</div>
               <Pager path={path} />
             </div>
@@ -139,7 +139,7 @@ function SideNav({ tab, path, onNavigate }: { tab: DocTab; path: string; onNavig
     <div className="space-y-7">
       {tab.groups.map((g) => (
         <div key={g.title}>
-          <p className="mb-2 font-mono text-[11px] font-semibold tracking-wider uppercase">{g.title}</p>
+          <p className="mb-2 font-mono text-eyebrow font-semibold uppercase">{g.title}</p>
           <ul className="border-l border-line">
             {g.pages.map((p) => (
               <li key={p.href}>
@@ -167,13 +167,11 @@ function NavItem({ page, on, onNavigate }: { page: DocPage; on: boolean; onNavig
       {page.method && <MethodBadge method={page.method} small />}
       <span className="min-w-0 flex-1">{page.title}</span>
       {page.soon && (
-        <span className="shrink-0 border border-line px-1 font-mono text-[9px] font-semibold tracking-wider text-muted uppercase">
+        <span className="shrink-0 rounded-md border border-line px-1 font-mono text-eyebrow font-semibold text-muted uppercase">
           Coming soon
         </span>
       )}
-      {page.isNew && (
-        <span className="shrink-0 bg-ink px-1 font-mono text-[9px] font-semibold tracking-wider text-paper uppercase">New</span>
-      )}
+      {page.isNew && <span className="shrink-0 bg-ink px-1 font-mono text-eyebrow font-semibold text-paper uppercase">New</span>}
     </Link>
   );
 }
@@ -210,7 +208,7 @@ function Drawer({ tab, path, onClose }: { tab: DocTab; path: string; onClose: ()
             type="button"
             onClick={onClose}
             aria-label="Close the menu"
-            className="flex h-10 w-10 items-center justify-center border border-ink"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-ink"
           >
             <svg
               width="16"
@@ -248,7 +246,7 @@ function Drawer({ tab, path, onClose }: { tab: DocTab; path: string; onClose: ()
           <SideNav tab={shownTab} path={path} onNavigate={onClose} />
           <div className="mt-8 flex flex-wrap gap-3 border-t border-line pt-6 font-mono text-xs">
             {["/llms.txt", "/openapi.json", "/skill.md"].map((href) => (
-              <a key={href} href={href} className="border border-line px-2 py-1 text-muted hover:border-ink hover:text-ink">
+              <a key={href} href={href} className="rounded-full border border-line px-2 py-1 text-muted hover:border-ink hover:text-ink">
                 {href.slice(1)}
               </a>
             ))}
@@ -355,14 +353,14 @@ function Toc({ path, variant }: { path: string; variant: "side" | "inline" }) {
   if (variant === "side") {
     return (
       <nav aria-label="On this page">
-        <p className="mb-3 font-mono text-[11px] font-semibold tracking-wider uppercase">On this page</p>
+        <p className="mb-3 font-mono text-eyebrow font-semibold uppercase">On this page</p>
         {list}
       </nav>
     );
   }
   return (
-    <details key={path} className="group mb-8 border border-line xl:hidden">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-4 font-mono text-[11px] font-semibold tracking-wider uppercase">
+    <details key={path} className="group mb-8 rounded-2xl border border-line xl:hidden">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-4 font-mono text-eyebrow font-semibold uppercase">
         On this page
         <span aria-hidden className="font-mono text-base transition-transform group-open:rotate-45">
           +
@@ -393,11 +391,11 @@ function PagerLink({ page, dir }: { page: DocPage; dir: "prev" | "next" }) {
     <Link
       href={page.href}
       className={cx(
-        "group block border border-ink p-4 transition-colors hover:bg-ink hover:text-paper",
+        "group block rounded-2xl border border-ink p-4 transition-colors hover:bg-ink hover:text-paper",
         dir === "next" && "sm:col-start-2 sm:text-right",
       )}
     >
-      <span className="block font-mono text-[11px] tracking-wider text-muted uppercase group-hover:text-paper/70">
+      <span className="block font-mono text-eyebrow text-muted uppercase group-hover:text-paper/70">
         {dir === "prev" ? "← Previous" : "Next →"}
       </span>
       <span className="mt-1 block font-semibold">{page.title}</span>
@@ -413,13 +411,13 @@ function SearchButton({ onClick, className }: { onClick: () => void; className?:
       type="button"
       onClick={onClick}
       className={cx(
-        "h-9 items-center gap-2 border border-edge px-3 text-sm text-muted transition-colors hover:border-ink hover:text-ink",
+        "h-9 items-center gap-2 rounded-full border border-edge px-3 text-sm text-muted transition-colors hover:border-ink hover:text-ink",
         className,
       )}
     >
       <SearchIcon />
       <span className="flex-1 text-left">Search the docs…</span>
-      <kbd className="border border-line px-1 font-mono text-[10px]">Ctrl K</kbd>
+      <kbd className="rounded-md border border-line px-1 font-mono text-eyebrow">Ctrl K</kbd>
     </button>
   );
 }
@@ -471,7 +469,7 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
   return (
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Search the docs">
       <button type="button" aria-label="Close search" onClick={onClose} className="absolute inset-0 bg-ink/40" />
-      <div className="relative mx-auto mt-[10vh] flex max-h-[75vh] w-[calc(100%-2rem)] max-w-xl flex-col border border-ink bg-paper">
+      <div className="relative mx-auto mt-[10vh] flex max-h-[75vh] w-[calc(100%-2rem)] max-w-xl flex-col overflow-hidden rounded-2xl border border-ink bg-paper">
         <div className="flex items-center gap-3 border-b border-ink px-4">
           <SearchIcon />
           <input
@@ -502,7 +500,7 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
             aria-expanded
             className="h-12 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted"
           />
-          <kbd className="hidden border border-line px-1 font-mono text-[10px] text-muted sm:block">Esc</kbd>
+          <kbd className="hidden rounded-md border border-line px-1 font-mono text-eyebrow text-muted sm:block">Esc</kbd>
         </div>
         <ul ref={list} id={listId} role="listbox" className="overflow-y-auto py-2">
           {results.length === 0 && <li className="px-4 py-6 text-center text-sm text-muted">Nothing matches “{query}”.</li>}
@@ -523,7 +521,7 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
             </li>
           ))}
         </ul>
-        <p className="border-t border-line px-4 py-2 font-mono text-[10px] tracking-wider text-muted uppercase">
+        <p className="border-t border-line px-4 py-2 font-mono text-eyebrow text-muted uppercase">
           ↑ ↓ to move · Enter to open · Esc to close
         </p>
       </div>

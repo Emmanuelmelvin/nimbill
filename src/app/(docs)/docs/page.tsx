@@ -34,7 +34,7 @@ export default async function Introduction() {
           MCP Agent Wallet →
         </LinkButton>
       </div>
-      <ul className="flex flex-wrap gap-2 font-mono text-[11px]">
+      <ul className="flex flex-wrap gap-2 font-mono text-eyebrow">
         {[
           ["/mcp", "/mcp"],
           ["/llms.txt", "llms.txt"],
@@ -44,7 +44,7 @@ export default async function Introduction() {
           <li key={href}>
             <a
               href={href}
-              className="inline-block border border-line px-2 py-1 text-muted transition-colors hover:border-ink hover:text-ink"
+              className="inline-block rounded-full border border-line px-2 py-1 text-muted transition-colors hover:border-ink hover:text-ink"
             >
               {label}
             </a>
@@ -55,9 +55,7 @@ export default async function Introduction() {
       <CtaBox
         title={
           <>
-            <span className="mr-2 inline-block bg-paper px-1.5 align-middle font-mono text-[10px] tracking-wider text-ink uppercase">
-              New
-            </span>
+            <span className="mr-2 inline-block bg-paper px-1.5 align-middle font-mono text-eyebrow text-ink uppercase">New</span>
             Pay with NimBill
           </>
         }
@@ -101,7 +99,7 @@ export default async function Introduction() {
       </div>
 
       <H2 id="no-setup">What you don&apos;t need</H2>
-      <ul className="grid border border-ink text-sm sm:grid-cols-2">
+      <ul className="grid overflow-hidden rounded-2xl border border-ink text-sm sm:grid-cols-2">
         {[
           ["No API key or account", "Every endpoint here is public. The payer never signs up."],
           ["No custody", "Money goes from the payer's wallet to the merchant's. NimBill only reads the blockchain."],

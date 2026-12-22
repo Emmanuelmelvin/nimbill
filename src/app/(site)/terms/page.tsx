@@ -16,7 +16,7 @@ export default function TermsPage() {
   return (
     <>
       <PageHero eyebrow="Legal" title="Terms of use" lead="The short version, in plain words.">
-        <p className="mt-4 font-mono text-[11px] tracking-wider text-muted uppercase">Last updated {UPDATED}</p>
+        <p className="mt-4 font-mono text-eyebrow text-muted uppercase">Last updated {UPDATED}</p>
         <Notice title="Draft">
           <p>
             These terms are a draft. They describe how NimBill works today and have not been reviewed by a lawyer. The owner still has to

@@ -72,7 +72,7 @@ export default async function AiOverview() {
           <Step key={s.title} n={i + 1} title={s.title}>
             {s.method && s.path && (
               <p className="font-mono text-xs break-all text-ink">
-                <span className="font-bold">{s.method}</span> {agentUrl(base, s.path)}
+                <span className="font-semibold">{s.method}</span> {agentUrl(base, s.path)}
               </p>
             )}
             {s.body && <Code label="Body">{JSON.stringify(s.body)}</Code>}
