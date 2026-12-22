@@ -17,8 +17,15 @@ export type Post = {
   date: string;
   author: { name: string; url: string };
   tags: string[];
+  /** The picture on the index card and at the top of the post: an SVG in public/blog/covers, COVER_SIZE. */
+  cover: { src: string; alt: string };
   Body: ComponentType;
 };
+
+/** Every cover is drawn at 16:9. */
+export const COVER_SIZE = { width: 1600, height: 900 };
+
+const cover = (slug: string, alt: string) => ({ src: `/blog/covers/${slug}.svg`, alt });
 
 const MERCICHIDI = { name: "mercichidi", url: "https://x.com/mercichidi" };
 
@@ -31,6 +38,7 @@ export const POSTS: Post[] = [
     date: "2026-12-02",
     author: MERCICHIDI,
     tags: ["Product"],
+    cover: cover("gift-cards", "A black NimBill gift card in front of a prepaid balance card that never expires"),
     Body: GiftCards,
   },
   {
@@ -41,6 +49,10 @@ export const POSTS: Post[] = [
     date: "2026-11-26",
     author: MERCICHIDI,
     tags: ["Product", "Global Payments"],
+    cover: cover(
+      "pay-from-any-chain",
+      "Six coins, USDT, USDC, BTC, ETH, SOL and more, with arrows leading to one box: exact USDT on Polygon",
+    ),
     Body: PayFromAnyChain,
   },
   {
@@ -51,6 +63,7 @@ export const POSTS: Post[] = [
     date: "2026-11-17",
     author: MERCICHIDI,
     tags: ["Product", "Global Payments"],
+    cover: cover("money-in-to-money-out", "Three steps in a row: money in, kept in your wallet, and withdrawn as USDC or USDT"),
     Body: MoneyInToMoneyOut,
   },
   {
@@ -61,6 +74,7 @@ export const POSTS: Post[] = [
     date: "2026-11-17",
     author: MERCICHIDI,
     tags: ["Product", "Behind the Scenes"],
+    cover: cover("how-we-built-cheques", "A NimBill cheque made out to @tunde for 25,000.00, marked funded, with two keys below it"),
     Body: HowWeBuiltCheques,
   },
   {
@@ -71,6 +85,7 @@ export const POSTS: Post[] = [
     date: "2026-11-14",
     author: MERCICHIDI,
     tags: ["Product", "Developers"],
+    cover: cover("pay-with-nimbill", "A store checkout with a Pay with NimBill button, sending a signed invoice.paid webhook to the store"),
     Body: PayWithNimBill,
   },
 ];
