@@ -271,9 +271,9 @@ export default function NewInvoice() {
         </Card>
 
         <Card className="space-y-3">
-          <h2 className="font-bold">Items</h2>
+          <h2 className="font-semibold">Items</h2>
           {rows.map((r, i) => (
-            <div key={i} className="space-y-2 border border-line bg-subtle p-3">
+            <div key={i} className="space-y-2 rounded-2xl bg-subtle p-4">
               <div className="flex gap-2">
                 <Input
                   value={r.description}
@@ -330,7 +330,7 @@ export default function NewInvoice() {
           <div className="flex items-end justify-between border-t border-ink pt-3">
             <span className="font-medium">Total</span>
             <span className="text-right">
-              <span className="block text-2xl font-bold tabular-nums">{formatFiat(total, currency)}</span>
+              <span className="block text-title-lg tabular-nums">{formatFiat(total, currency)}</span>
               {rates && total > 0 && (
                 <span className="block font-mono text-xs text-muted">
                   <CoinText>

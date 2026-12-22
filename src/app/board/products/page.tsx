@@ -46,7 +46,7 @@ function ProductList() {
   const live = products.filter((p) => p.active).length;
   return (
     <div className="space-y-4">
-      <p className="font-mono text-[11px] tracking-wider text-muted uppercase">
+      <p className="font-mono text-eyebrow text-muted uppercase">
         {live} on your board{products.length > live && ` · ${products.length - live} hidden`}
       </p>
       <Card as="div" padding="none">

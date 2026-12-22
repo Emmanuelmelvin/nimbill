@@ -582,13 +582,13 @@ function WriteChequeForm({ defaultCurrency, myTag }: { defaultCurrency: string; 
             {recipient.checking && <p className="text-xs text-muted">Looking up {formatTag(recipient.tag)}…</p>}
             {recipient.message && <p className="text-xs font-medium">✕ {recipient.message}</p>}
             {recipient.owner && (
-              <div className="border border-ink p-3">
+              <div className="rounded-xl border border-ink p-3">
                 <div className="flex items-center gap-3">
                   <Avatar src={recipient.owner.avatarUrl} name={recipient.owner.name} className="w-11 text-2xl" />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-3">
                       <p className="min-w-0 truncate font-semibold">{recipient.owner.name}</p>
-                      <span className="shrink-0 font-mono text-[11px] font-semibold">✓ LOCKED TO TAG</span>
+                      <span className="shrink-0 font-mono text-eyebrow font-semibold">✓ LOCKED TO TAG</span>
                     </div>
                     <p className="mt-0.5 font-mono text-xs text-muted">{shortAddress(recipient.owner.address)}</p>
                   </div>
@@ -609,7 +609,7 @@ function WriteChequeForm({ defaultCurrency, myTag }: { defaultCurrency: string; 
               value={amount}
               onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))}
               placeholder="0.00"
-              className="text-lg font-bold tabular-nums"
+              className="text-title tabular-nums"
             />
           </Field>
           <div className="w-36">
@@ -814,7 +814,7 @@ function ChequeList({ onSwitchToCash }: { onSwitchToCash: () => void }) {
         labels="name"
       />
       {backup && filter !== "received" && (
-        <div className="flex items-center justify-between gap-3 border border-line p-3">
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-line p-3">
           <p className="text-xs text-muted">Cheque keys are only saved in this browser. Copy them somewhere safe.</p>
           <CopyButton text={backup} label="Back up keys" variant="secondary" size="sm" className="shrink-0" />
         </div>
@@ -844,7 +844,7 @@ function ChequeList({ onSwitchToCash }: { onSwitchToCash: () => void }) {
                         <span className="font-mono">{received ? "RECEIVED" : "WRITTEN"}</span> · {c.number}
                         {c.note ? ` · ${c.note}` : ""}
                       </p>
-                      <p className="text-[11px] text-muted">
+                      <p className="text-caption text-muted">
                         {new Date(c.settledAt ?? c.createdAt).toLocaleDateString("en-GB", {
                           day: "numeric",
                           month: "short",
@@ -853,7 +853,7 @@ function ChequeList({ onSwitchToCash }: { onSwitchToCash: () => void }) {
                       </p>
                     </div>
                     <div className="shrink-0 text-right">
-                      <p className="font-mono text-sm font-bold tabular-nums">
+                      <p className="font-mono text-sm font-semibold tabular-nums">
                         <CoinText>
                           {received ? "+" : ""}
                           {amountText(c)}

@@ -49,7 +49,7 @@ export function GoalProgress({
     <div className="space-y-3">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="truncate text-lg leading-tight font-bold">{goal.title}</h3>
+          <h3 className="truncate text-title">{goal.title}</h3>
           <p className="mt-0.5 font-mono text-xs text-muted">
             {shortDate(goal.startDate)} – {shortDate(goal.endDate, true)}
           </p>
@@ -63,14 +63,14 @@ export function GoalProgress({
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(p.fraction * 100)}
-        className="h-4 border border-ink"
+        className="h-4 overflow-hidden rounded-full border border-ink"
       >
         <div className="h-full bg-ink" style={{ width: `${p.fraction * 100}%` }} />
       </div>
 
       <div className="flex items-baseline justify-between gap-3">
         <p className="min-w-0 break-words tabular-nums">
-          <span className="text-xl font-bold">{p.earned === null ? "—" : coinText(amount(p.earned))}</span>
+          <span className="text-title">{p.earned === null ? "—" : coinText(amount(p.earned))}</span>
           <span className="text-sm text-muted">
             <CoinText> of {amount(p.target)}</CoinText>
           </span>

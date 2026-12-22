@@ -23,19 +23,19 @@ export function ChequeCard({ cheque }: { cheque: PublicCheque }) {
 
   return (
     <figure aria-label={`NimBill cheque ${cheque.number}`} className="relative">
-      <div aria-hidden className="absolute inset-0 translate-x-1.5 translate-y-1.5 border border-ink bg-subtle" />
-      <div className="relative border border-ink bg-paper p-4 sm:p-5">
+      <div aria-hidden className="absolute inset-0 translate-x-1.5 translate-y-1.5 rounded-xl border border-ink bg-subtle" />
+      <div className="relative rounded-xl border border-ink bg-paper p-4 sm:p-5">
         <div className="flex items-center justify-between gap-3 border-b border-dashed border-edge pb-3">
           <span className="flex items-center gap-2">
             <LogoMark size={20} />
-            <span className="font-bold tracking-tighter">NimBill cheque</span>
+            <span className="font-semibold tracking-tighter">NimBill cheque</span>
           </span>
-          <span className="font-mono text-[10px] tracking-wider text-muted">NO. {cheque.number}</span>
+          <span className="font-mono text-eyebrow text-muted">NO. {cheque.number}</span>
         </div>
 
         <div className="mt-4 grid grid-cols-[1fr_auto] items-end gap-4">
           <div className="min-w-0">
-            <p className="font-mono text-[10px] tracking-wider text-muted uppercase">Pay to the order of</p>
+            <p className="font-mono text-eyebrow text-muted uppercase">Pay to the order of</p>
             {cheque.recipient.kind === "tag" ? (
               <div className="mt-1 flex items-center gap-2 border-b border-ink pb-1">
                 <Avatar src={cheque.recipient.avatarUrl} name={cheque.recipient.name} className="w-5 text-xs" />
@@ -49,9 +49,9 @@ export function ChequeCard({ cheque }: { cheque: PublicCheque }) {
               </p>
             )}
           </div>
-          <div className="border-2 border-ink px-3 py-1.5 text-right">
-            <p className="font-mono text-[10px] tracking-wider text-muted uppercase">Amount</p>
-            <p className="font-mono text-lg font-bold tabular-nums">
+          <div className="rounded-md border-2 border-ink px-3 py-1.5 text-right">
+            <p className="font-mono text-eyebrow text-muted uppercase">Amount</p>
+            <p className="font-mono text-title tabular-nums">
               <CoinText>{mainAmount}</CoinText>
             </p>
           </div>
@@ -65,18 +65,16 @@ export function ChequeCard({ cheque }: { cheque: PublicCheque }) {
 
         <div className="mt-4 grid grid-cols-2 items-end gap-4">
           <div className="min-w-0">
-            <p className="font-mono text-[10px] tracking-wider text-muted uppercase">For</p>
+            <p className="font-mono text-eyebrow text-muted uppercase">For</p>
             <p className="truncate text-sm">{cheque.note || "—"}</p>
           </div>
           <div className="min-w-0 text-right">
             <p className="truncate border-b border-ink pb-0.5 font-serif text-base italic">{cheque.writer.name}</p>
-            <p className="mt-1 truncate font-mono text-[10px] tracking-wider text-muted uppercase">
-              {cheque.writer.handle ?? "Signed in Nimiq Pay"}
-            </p>
+            <p className="mt-1 truncate font-mono text-eyebrow text-muted uppercase">{cheque.writer.handle ?? "Signed in Nimiq Pay"}</p>
           </div>
         </div>
 
-        <div className="mt-4 flex items-center justify-between gap-2 pt-1 font-mono text-[10px] tracking-wider text-muted">
+        <div className="mt-4 flex items-center justify-between gap-2 pt-1 font-mono text-eyebrow text-muted">
           <span className="truncate">
             ⑆ {shortAddress(cheque.htlc?.contractAddress ?? cheque.chequeAddress)} ⑈
             {cheque.htlc?.timeoutAt && cheque.status === "funded" && (

@@ -102,7 +102,7 @@ function LinkCard({ merchant, liveProducts }: { merchant: MerchantInfo & { tag: 
             <p className="mt-0.5 truncate font-semibold">{formatTag(merchant.tag)}</p>
           </div>
         </div>
-        <span className="inline-flex shrink-0 items-center gap-1.5 border border-ink px-2 py-0.5 font-mono text-[11px] font-semibold">
+        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-ink px-2.5 py-0.5 font-mono text-eyebrow font-semibold">
           <span aria-hidden className="blink h-1.5 w-1.5 bg-ink" />
           LIVE
         </span>
@@ -126,7 +126,7 @@ function LinkCard({ merchant, liveProducts }: { merchant: MerchantInfo & { tag: 
           </LinkButton>
         </div>
         {qr && (
-          <div className="flex justify-center border border-line bg-paper p-4">
+          <div className="flex justify-center rounded-2xl border border-line bg-paper p-4">
             <QRCodeSVG value={url} size={180} level="M" />
           </div>
         )}
@@ -134,7 +134,7 @@ function LinkCard({ merchant, liveProducts }: { merchant: MerchantInfo & { tag: 
 
       <ul className="flex flex-wrap gap-2 border-t border-line p-4">
         {chips.map((c) => (
-          <li key={c} className="border border-line px-2 py-0.5 font-mono text-[11px] text-muted">
+          <li key={c} className="rounded-full border border-line px-2.5 py-0.5 font-mono text-eyebrow text-muted">
             <CoinText>{c}</CoinText>
           </li>
         ))}

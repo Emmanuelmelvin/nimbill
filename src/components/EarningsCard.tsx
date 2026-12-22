@@ -89,7 +89,7 @@ export function EarningsCard({
 
       <div aria-live="polite">
         <Eyebrow>{bucket ? `${range === "90d" ? "Week of " : ""}${bucket.label}` : `Earned · ${RANGE_NAMES[range]}`}</Eyebrow>
-        <p className="mt-1 text-3xl leading-tight font-bold break-words tabular-nums">
+        <p className="mt-1 text-headline break-words tabular-nums">
           <CoinText>{money(bucket ? bucket.usd : series.usd)}</CoinText>
         </p>
         <p className="mt-0.5 text-xs text-muted">
@@ -117,7 +117,7 @@ export function EarningsCard({
               className="pointer-events-none absolute inset-x-0 z-10 border-t border-dashed border-ink"
               style={{ bottom: `${(paceUsd / max) * 100}%` }}
             >
-              <span className="absolute -top-px right-0 -translate-y-full bg-paper pl-1 font-mono text-[10px] font-semibold">
+              <span className="absolute -top-px right-0 -translate-y-full bg-paper pl-1 font-mono text-eyebrow font-semibold">
                 <CoinText>GOAL PACE {money(paceUsd, true)}</CoinText>
               </span>
             </div>
@@ -145,7 +145,7 @@ export function EarningsCard({
             </p>
           )}
         </div>
-        <div className="mt-1.5 flex justify-between font-mono text-[10px] text-muted">
+        <div className="mt-1.5 flex justify-between font-mono text-eyebrow text-muted">
           {labels.map((b, i) => (
             <span key={i}>{b.label}</span>
           ))}
@@ -156,7 +156,7 @@ export function EarningsCard({
         <div className={cx("grid gap-4 border-t border-line pt-4", !single && "min-[420px]:grid-cols-2")}>
           <div>
             <Eyebrow>Paid in</Eyebrow>
-            <div className="mt-2 flex h-2 border border-ink" aria-hidden>
+            <div className="mt-2 flex h-2 overflow-hidden rounded-full border border-ink" aria-hidden>
               <span className="bg-ink" style={{ width: `${series.usd > 0 ? (split.NIM.usd / series.usd) * 100 : 0}%` }} />
               <span className="flex-1 bg-line" />
             </div>
@@ -165,7 +165,7 @@ export function EarningsCard({
                 <li key={a} className="flex items-baseline justify-between gap-2">
                   <span className="flex items-center gap-2">
                     {/* The square is the bar's legend; the logo says which coin it is. */}
-                    <span aria-hidden className={cx("h-2.5 w-2.5 border border-ink", a === "NIM" ? "bg-ink" : "bg-line")} />
+                    <span aria-hidden className={cx("h-2.5 w-2.5 rounded-full border border-ink", a === "NIM" ? "bg-ink" : "bg-line")} />
                     <CurrencyLabel code={a} />
                   </span>
                   <span className="font-mono text-xs tabular-nums">

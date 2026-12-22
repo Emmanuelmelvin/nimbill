@@ -46,7 +46,7 @@ export function TransferList() {
                     <span
                       aria-hidden
                       className={cx(
-                        "flex h-9 w-9 shrink-0 items-center justify-center border border-ink font-mono",
+                        "flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-ink font-mono",
                         !sent && "bg-ink text-paper",
                       )}
                     >
@@ -63,7 +63,7 @@ export function TransferList() {
                       </p>
                     </div>
                     <div className="shrink-0 text-right">
-                      <p className="font-bold tabular-nums">
+                      <p className="font-semibold tabular-nums">
                         {/* Thin space: "−₦" otherwise reads as a struck-through N. */}
                         {sent ? "− " : "+ "}
                         {fiat ?? coin}

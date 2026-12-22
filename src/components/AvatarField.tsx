@@ -52,7 +52,7 @@ export function AvatarField({ merchant }: { merchant: MerchantInfo }) {
             Photo <span className="font-normal text-muted">(optional)</span>
           </p>
           <div className="flex flex-wrap gap-2">
-            <label className="inline-flex min-h-10 cursor-pointer items-center border border-ink bg-ink px-3 text-sm font-semibold text-paper transition-colors hover:bg-ink-soft has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink">
+            <label className="inline-flex min-h-10 cursor-pointer items-center rounded-full border border-ink bg-ink px-4 text-sm font-medium text-paper transition-colors hover:bg-ink-soft has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink">
               {busy === "upload" ? "Uploading…" : src ? "Change photo" : "Add a photo"}
               <input
                 type="file"

@@ -95,7 +95,7 @@ export default function GiftCardBalance() {
           <>
             <div className="text-center">
               <Eyebrow>{card.kind === "prepaid" ? "Prepaid balance" : "Gift card"}</Eyebrow>
-              <h1 className="mt-1 text-2xl font-bold tracking-tight">
+              <h1 className="mt-1 text-title-lg">
                 {card.status === "pending"
                   ? "Not paid for yet"
                   : Number(card.balance) > 0

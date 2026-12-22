@@ -229,7 +229,7 @@ export function StakeCard({ suggestedLuna, title = "Put your NIM to work" }: { s
 
   const rows: DescriptionRow[] = staker
     ? [
-        { term: "Staked", detail: <span className="font-bold tabular-nums">{coinText(nimText(staker.balance))}</span> },
+        { term: "Staked", detail: <span className="font-semibold tabular-nums">{coinText(nimText(staker.balance))}</span> },
         {
           term: "Pool",
           detail: pool ? (

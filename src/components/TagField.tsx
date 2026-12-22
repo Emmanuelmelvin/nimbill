@@ -56,7 +56,7 @@ export function TagField({
       <Label htmlFor="tag-input">Your NimBill tag</Label>
       <div
         className={cx(
-          "flex min-h-12 items-center border bg-paper transition-colors focus-within:border-ink focus-within:shadow-[inset_0_0_0_1px_var(--color-ink)] hover:border-ink",
+          "flex min-h-12 items-center overflow-hidden rounded-lg border bg-paper transition-[border-color,box-shadow] focus-within:border-ink focus-within:shadow-[inset_0_0_0_1px_var(--color-ink)] hover:border-ink",
           status === "bad" ? "border-ink" : "border-edge",
         )}
       >
