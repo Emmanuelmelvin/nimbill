@@ -51,8 +51,8 @@ export function ProductPreview({
       // Tapping the dimmed area around the sheet closes it.
       onClick={(e) => e.target === dialog.current && dialog.current?.close()}
       className={cx(
-        "fixed m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto overscroll-contain border-t border-ink bg-paper p-0 text-ink",
-        "sheet-up backdrop:bg-ink/60 sm:m-auto sm:max-w-md sm:border",
+        "fixed m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-3xl border-t border-line bg-paper p-0 text-ink",
+        "sheet-up backdrop:bg-ink/60 sm:m-auto sm:max-w-md sm:rounded-3xl sm:border",
       )}
     >
       {product && (
@@ -91,7 +91,7 @@ export function ProductPreview({
                   className={cx("h-full w-full", fit === "contain" ? "object-contain" : "object-cover")}
                 />
               </button>
-              <figcaption className="flex items-center justify-between gap-3 border-t border-line bg-paper px-4 py-2 font-mono text-[11px] text-muted">
+              <figcaption className="flex items-center justify-between gap-3 border-t border-line bg-paper px-4 py-2 font-mono text-eyebrow text-muted">
                 <span>{fit === "contain" ? "Tap the picture to zoom" : "Tap again to see all of it"}</span>
                 <a href={product.imageUrl} target="_blank" rel="noreferrer" className="underline underline-offset-4 hover:text-ink">
                   Full size ↗
@@ -118,7 +118,7 @@ export function ProductPreview({
 
           <div className="space-y-4 p-5">
             <div>
-              <h2 id="preview-title" className="text-2xl leading-tight font-bold tracking-tight">
+              <h2 id="preview-title" className="text-title-lg">
                 {product.name}
               </h2>
               <p className="mt-1 font-mono text-lg font-semibold tabular-nums">{formatFiat(product.price, product.currency)}</p>
@@ -133,10 +133,10 @@ export function ProductPreview({
 
           <div className="sticky bottom-0 space-y-3 border-t border-dashed border-edge bg-subtle p-5">
             <div className="flex items-baseline justify-between gap-3">
-              <span className="font-mono text-[11px] tracking-wider text-muted uppercase">
+              <span className="font-mono text-eyebrow text-muted uppercase">
                 {quantity > 1 ? `${quantity} × ${product.name}` : "Total"}
               </span>
-              <span className="text-xl font-bold tabular-nums">{formatFiat(total, product.currency)}</span>
+              <span className="text-title tabular-nums">{formatFiat(total, product.currency)}</span>
             </div>
             <Button size="lg" block onClick={() => onChoose(quantity)}>
               {chosen ? "Keep this one" : "Choose this"}

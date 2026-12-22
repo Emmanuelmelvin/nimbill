@@ -124,7 +124,7 @@ export function ProductForm({ product }: { product?: ProductView }) {
           <div className="flex items-center gap-4">
             <ProductImage src={shown} alt={name ? `Picture of ${name}` : "Product picture"} className="w-28" />
             <div className="min-w-0 flex-1 space-y-2">
-              <label className="flex min-h-11 cursor-pointer items-center justify-center border border-ink px-3 text-sm font-semibold transition-colors hover:bg-subtle has-focus-visible:outline-2 has-focus-visible:outline-ink">
+              <label className="flex min-h-11 cursor-pointer items-center justify-center rounded-full border border-edge px-4 text-sm font-medium transition-[background-color,border-color] hover:border-ink hover:bg-subtle has-focus-visible:outline-2 has-focus-visible:outline-ink">
                 {busy === "picture" ? "Preparing…" : shown ? "Change picture" : "Add a picture"}
                 <input
                   type="file"
@@ -166,7 +166,7 @@ export function ProductForm({ product }: { product?: ProductView }) {
               value={price}
               onChange={(e) => setPrice(e.target.value.replace(/[^0-9.]/g, ""))}
               placeholder="0.00"
-              className="font-bold tabular-nums"
+              className="font-semibold tabular-nums"
               required
             />
           </Field>

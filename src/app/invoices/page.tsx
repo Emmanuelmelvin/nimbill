@@ -222,7 +222,7 @@ function InvoiceList({
                     {inv.status === "unpaid" && <ViewedStatus viewedAt={inv.viewedAt} className="mt-1" />}
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-1 text-right">
-                    <p className="font-bold tabular-nums">{formatFiat(inv.total, inv.currency)}</p>
+                    <p className="font-semibold tabular-nums">{formatFiat(inv.total, inv.currency)}</p>
                     {inv.payment ? (
                       <p className="font-mono text-xs">
                         <CoinAmount units={inv.payment.amount} asset={inv.payment.asset as "NIM" | "USDT"} />
@@ -315,7 +315,7 @@ function RecurringList({ recurring, onChanged }: { recurring: PublicRecurringInv
                     </p>
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-1 text-right">
-                    <p className="font-bold tabular-nums">
+                    <p className="font-semibold tabular-nums">
                       {formatFiat(rec.total, rec.currency)}
                       <span className="font-mono text-xs font-normal text-muted">/{meta.per}</span>
                     </p>
@@ -418,7 +418,7 @@ function ChangeDate({
   const max = rec.interval === "once" && rec.dueDate && rec.dueDate < last ? rec.dueDate : last;
   return (
     <form
-      className="space-y-2 border border-line bg-subtle p-3"
+      className="space-y-2 rounded-2xl bg-subtle p-4"
       onSubmit={async (e) => {
         e.preventDefault();
         setBusy(true);
@@ -508,7 +508,7 @@ function ScheduledList({ scheduled, onChanged }: { scheduled: PublicRecurringInv
                   {rec.clientEmail && <p className="mt-1 truncate font-mono text-xs text-muted">{rec.clientEmail}</p>}
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1 text-right">
-                  <p className="font-bold tabular-nums">{formatFiat(rec.total, rec.currency)}</p>
+                  <p className="font-semibold tabular-nums">{formatFiat(rec.total, rec.currency)}</p>
                   <Badge variant="muted">scheduled</Badge>
                 </div>
               </div>
@@ -668,7 +668,7 @@ function ClientList({ invoices, fx, currency }: Listing) {
                 </p>
               </div>
               <div className="shrink-0 text-right">
-                <p className="font-bold tabular-nums">{money(c.paidUsd)}</p>
+                <p className="font-semibold tabular-nums">{money(c.paidUsd)}</p>
                 <p className="font-mono text-xs text-muted">paid</p>
                 {c.openUsd > 0 && (
                   <p className="mt-1 font-mono text-xs">
@@ -720,7 +720,7 @@ function ClientDetail({
   return (
     <section className="space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="min-w-0 truncate text-lg font-bold">{client.name}</h2>
+        <h2 className="min-w-0 truncate text-title">{client.name}</h2>
         <TextButton className="shrink-0" onClick={onBack}>
           ← All clients
         </TextButton>

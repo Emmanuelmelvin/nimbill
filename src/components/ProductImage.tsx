@@ -3,7 +3,12 @@ import { cx } from "./ui";
 /** A product's square picture, or an empty frame with a picture icon when there is none. */
 export function ProductImage({ src, alt, className }: { src: string | null; alt: string; className?: string }) {
   return (
-    <span className={cx("flex aspect-square shrink-0 items-center justify-center overflow-hidden border border-line bg-subtle", className)}>
+    <span
+      className={cx(
+        "flex aspect-square shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-subtle",
+        className,
+      )}
+    >
       {src ? (
         // Plain <img>: pictures are already shrunk on upload and served from our own API.
         // eslint-disable-next-line @next/next/no-img-element

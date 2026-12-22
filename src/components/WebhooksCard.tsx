@@ -109,7 +109,7 @@ function EventRow({ event: e }: { event: EventView }) {
               <p className="text-muted">The invoice no longer exists, so there is no body to show.</p>
             ) : (
               <>
-                <pre className="max-h-80 overflow-auto border border-line bg-subtle p-3 font-mono text-xs leading-relaxed">{body}</pre>
+                <pre className="max-h-80 overflow-auto rounded-xl bg-subtle p-4 font-mono text-xs leading-relaxed">{body}</pre>
                 <p className="text-xs text-muted">
                   {e.type === "webhook.test"
                     ? "What your server was sent."
@@ -181,7 +181,7 @@ export function WebhooksCard() {
       <summary className="flex min-h-11 cursor-pointer list-none items-start justify-between gap-3 p-5 [&::-webkit-details-marker]:hidden">
         <span className="min-w-0">
           <span className="flex flex-wrap items-center gap-2">
-            <span className="text-lg leading-tight font-bold">Webhooks</span>
+            <span className="text-title">Webhooks</span>
             <Badge variant="muted">For developers</Badge>
             {state === "removed" && <Badge variant="solid">Removed</Badge>}
             {(state === "warned" || state === "failing") && <Badge variant="strong">Failing</Badge>}

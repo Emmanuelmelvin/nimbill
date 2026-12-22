@@ -33,8 +33,8 @@ export function GiftCardShare({
   return (
     <div className="space-y-3">
       <div>
-        <p className="font-mono text-[10px] tracking-wider text-muted uppercase">Code</p>
-        <CodeBlock className="mt-1 text-center text-lg font-bold tracking-wider break-normal">{code}</CodeBlock>
+        <p className="font-mono text-eyebrow text-muted uppercase">Code</p>
+        <CodeBlock className="mt-1 text-center text-title tracking-wider break-normal">{code}</CodeBlock>
       </div>
       <div className="grid grid-cols-2 gap-2">
         {canShare ? (
@@ -51,7 +51,7 @@ export function GiftCardShare({
         {showQr ? "Hide QR code" : "Show QR code"}
       </Button>
       {showQr && url && (
-        <div className="flex flex-col items-center gap-2 border border-line py-4">
+        <div className="flex flex-col items-center gap-2 rounded-2xl border border-line py-4">
           <QRCodeSVG value={url} size={200} level="M" />
           <p className="text-xs text-muted">Scan to check the balance and spend it</p>
         </div>

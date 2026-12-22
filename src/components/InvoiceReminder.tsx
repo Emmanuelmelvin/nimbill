@@ -152,8 +152,8 @@ export function RemindMenu({ inv, clientEmail, className }: { inv: PublicInvoice
 /** "Sent → Viewed → Paid" for the merchant: whether the client has opened the invoice yet. */
 export function ViewedStatus({ viewedAt, className }: { viewedAt: string | null; className?: string }) {
   return (
-    <span className={cx("inline-flex items-center gap-1.5 font-mono text-[11px] text-muted", className)}>
-      <span aria-hidden className={cx("h-1.5 w-1.5", viewedAt ? "bg-ink" : "border border-muted")} />
+    <span className={cx("inline-flex items-center gap-1.5 font-mono text-eyebrow text-muted", className)}>
+      <span aria-hidden className={cx("h-1.5 w-1.5 rounded-full", viewedAt ? "bg-ink" : "border border-muted")} />
       {viewedAt ? `Viewed ${timeAgo(viewedAt)}` : "Not opened yet"}
     </span>
   );

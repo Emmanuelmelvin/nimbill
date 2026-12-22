@@ -171,11 +171,11 @@ function CardDetails({ card }: { card: MerchantGiftCard }) {
         <dl className="grid grid-cols-2 gap-3 text-sm">
           <div>
             <dt className="text-muted">Left</dt>
-            <dd className="text-lg font-bold tabular-nums">{formatFiat(card.balance, card.currency)}</dd>
+            <dd className="text-title tabular-nums">{formatFiat(card.balance, card.currency)}</dd>
           </div>
           <div>
             <dt className="text-muted">Spent</dt>
-            <dd className="text-lg font-bold tabular-nums">{formatFiat(spent, card.currency)}</dd>
+            <dd className="text-title tabular-nums">{formatFiat(spent, card.currency)}</dd>
           </div>
         </dl>
       )}
@@ -282,7 +282,7 @@ function IssueGiftCard({ onIssued, onCancel }: { onIssued: (card: GiftCardView) 
               value={amount}
               onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))}
               placeholder="0.00"
-              className="font-bold tabular-nums"
+              className="font-semibold tabular-nums"
               required
             />
           </Field>
@@ -395,7 +395,7 @@ function NewPrepaid({ onCancel }: { onCancel: () => void }) {
               value={amount}
               onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))}
               placeholder="0.00"
-              className="font-bold tabular-nums"
+              className="font-semibold tabular-nums"
               required
             />
           </Field>
@@ -435,7 +435,7 @@ function PrepaidSummary({ prepaid }: { prepaid: Prepaid[] }) {
           <li key={`${p.clientName}-${p.currency}`} className="flex items-baseline justify-between gap-3 p-3">
             <span className="min-w-0 truncate font-semibold">{p.clientName}</span>
             <span className="shrink-0 text-sm text-muted">
-              <span className="font-bold text-ink tabular-nums">{formatFiat(p.balance, p.currency)}</span> left
+              <span className="font-semibold text-ink tabular-nums">{formatFiat(p.balance, p.currency)}</span> left
             </span>
           </li>
         ))}

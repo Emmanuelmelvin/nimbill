@@ -60,8 +60,8 @@ export function ActionStrip() {
               {a.icon}
             </svg>
           </span>
-          <span className="text-[11px] leading-tight font-semibold">{a.label}</span>
-          {a.soon && <span className="font-mono text-[9px] font-medium tracking-wider uppercase">Soon</span>}
+          <span className="text-caption leading-tight font-semibold">{a.label}</span>
+          {a.soon && <span className="font-mono text-eyebrow font-medium uppercase">Soon</span>}
         </Link>
       ))}
     </nav>

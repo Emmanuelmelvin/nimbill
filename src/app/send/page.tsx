@@ -296,8 +296,8 @@ function SendFlow({ initialTo, defaultCurrency, myTag }: { initialTo: string; de
     return (
       <div className="space-y-4">
         <Card tone="inverse" className="text-center">
-          <p className="font-mono text-[11px] tracking-wider text-paper/70 uppercase">Sent</p>
-          <p className="mt-2 text-3xl font-bold tabular-nums">
+          <p className="font-mono text-eyebrow text-paper/70 uppercase">Sent</p>
+          <p className="mt-2 text-headline tabular-nums">
             <CoinText>{amountText(t)}</CoinText>
           </p>
           {!isCoin(t.currency) && (
@@ -380,13 +380,13 @@ function SendFlow({ initialTo, defaultCurrency, myTag }: { initialTo: string; de
           {recipient.checking && <p className="text-xs text-muted">Looking up {formatTag(recipient.tag)}…</p>}
           {recipient.message && <p className="text-xs font-medium">✕ {recipient.message}</p>}
           {recipient.owner && (
-            <div className="border border-ink p-3">
+            <div className="rounded-xl border border-ink p-3">
               <div className="flex items-center gap-3">
                 <Avatar src={recipient.owner.avatarUrl} name={recipient.owner.name} className="w-11 text-2xl" />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-3">
                     <p className="min-w-0 truncate font-semibold">{recipient.owner.name}</p>
-                    <span className="shrink-0 font-mono text-[11px] font-semibold">
+                    <span className="shrink-0 font-mono text-eyebrow font-semibold">
                       {recipient.confirmed ? "✓ CONFIRMED" : "✓ TAG FOUND"}
                     </span>
                   </div>
@@ -429,7 +429,7 @@ function SendFlow({ initialTo, defaultCurrency, myTag }: { initialTo: string; de
                 value={amount}
                 onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))}
                 placeholder="0.00"
-                className="text-lg font-bold tabular-nums"
+                className="text-title tabular-nums"
                 autoFocus={!!initialTo}
               />
             </Field>

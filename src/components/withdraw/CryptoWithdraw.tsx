@@ -315,7 +315,7 @@ export function CryptoWithdraw() {
       {step === "send" && (
         <>
           <Card>
-            <h2 className="text-lg font-bold">Pay with</h2>
+            <h2 className="text-title">Pay with</h2>
             <p className="mt-1 text-sm text-muted">Move your money to the wallet you already use, as USDC or USDT on the chain you pick.</p>
             <div role="radiogroup" aria-label="Pay with" className="mt-4 space-y-2">
               <Choice selected={payWith === "NIM"} onClick={() => pickPayWith("NIM")}>
@@ -340,11 +340,11 @@ export function CryptoWithdraw() {
 
       {step === "chain" && (
         <Card>
-          <h2 className="text-lg font-bold">Where should it arrive?</h2>
+          <h2 className="text-title">Where should it arrive?</h2>
           <p className="mt-1 text-sm text-muted">Pick a chain, then a token.</p>
           {chain && !choosingChain ? (
             // Picked: the list folds away so the token and Continue sit right below, no scrolling.
-            <div className="mt-4 flex items-center gap-3 border border-ink p-3 shadow-[inset_0_0_0_1px_var(--color-ink)]">
+            <div className="mt-4 flex items-center gap-3 rounded-xl border border-ink p-3 shadow-[inset_0_0_0_1px_var(--color-ink)]">
               <ChainLogo chain={chain.id} />
               <span className="flex-1 font-medium">{chain.name}</span>
               <TextButton muted={false} onClick={() => setChoosingChain(true)}>
@@ -398,7 +398,7 @@ export function CryptoWithdraw() {
 
       {step === "destination" && chain && (
         <Card>
-          <h2 className="text-lg font-bold">Send to</h2>
+          <h2 className="text-title">Send to</h2>
           <p className="mt-1 flex items-center gap-1.5 text-sm text-muted">
             <TokenLogo asset={asset} className="h-4 w-4" /> {asset} on <ChainLogo chain={chain.id} className="h-4 w-4" /> {chain.name}
           </p>
@@ -445,7 +445,7 @@ export function CryptoWithdraw() {
 
       {step === "amount" && chain && (
         <Card>
-          <h2 className="text-lg font-bold">How much?</h2>
+          <h2 className="text-title">How much?</h2>
           <p className="mt-1 text-sm text-muted">
             Between {RECEIVE_LIMITS.min} and {RECEIVE_LIMITS.max} {asset} per withdrawal.
           </p>
@@ -500,7 +500,7 @@ export function CryptoWithdraw() {
             <p aria-hidden className="text-3xl">
               ✓
             </p>
-            <h2 className="mt-1 text-lg font-bold">Done</h2>
+            <h2 className="mt-1 text-title">Done</h2>
             <p className="mt-1 flex items-center justify-center gap-1.5">
               <TokenLogo asset={quote.asset} className="h-5 w-5" />
               {stable(withdrawal?.receiveAmount ?? quote.receiveAmount)} {quote.asset} arrived on{" "}
@@ -558,7 +558,7 @@ function Choice({
       disabled={disabled}
       onClick={onClick}
       className={cx(
-        "flex min-h-12 w-full items-center gap-3 border p-3 text-left transition-colors",
+        "flex min-h-12 w-full items-center gap-3 rounded-xl border p-3 text-left transition-[border-color,box-shadow]",
         disabled
           ? "cursor-not-allowed border-line bg-subtle text-muted"
           : selected
@@ -611,15 +611,15 @@ function Review({
 
   return (
     <Card>
-      <h2 className="text-lg font-bold">Review</h2>
+      <h2 className="text-title">Review</h2>
       {quote.sample && (
         <Alert kind="warn" className="mt-3">
           Sample quote. Withdrawals aren&apos;t connected to a provider yet, so no money will move. Prices are live; fees are examples.
         </Alert>
       )}
-      <div className="mt-4 border border-ink p-4">
+      <div className="mt-4 rounded-2xl border border-ink p-4">
         <p className="text-sm text-muted">They receive exactly</p>
-        <p className="mt-1 flex items-center gap-2 text-2xl font-bold tabular-nums">
+        <p className="mt-1 flex items-center gap-2 text-title-lg tabular-nums">
           <TokenLogo asset={quote.asset} />
           {stable(quote.receiveAmount)} {quote.asset}
         </p>
@@ -733,7 +733,7 @@ function Tracking({
   if (outcome && withdrawal) {
     return (
       <Card>
-        <h2 className="text-lg font-bold">{outcome}</h2>
+        <h2 className="text-title">{outcome}</h2>
         {withdrawal.note && <p className="mt-2 text-sm">{withdrawal.note}</p>}
         <DescriptionList className="mt-4 text-sm" rows={[{ term: "Reference", detail: withdrawal.id, mono: true }]} />
         <Button block variant="secondary" className="mt-5" onClick={onReset}>
@@ -745,7 +745,7 @@ function Tracking({
 
   return (
     <Card>
-      <h2 className="text-lg font-bold">
+      <h2 className="text-title">
         Withdrawing {stable(quote.receiveAmount)} {quote.asset}
       </h2>
       <p className="mt-1 text-sm text-muted">
@@ -758,7 +758,7 @@ function Tracking({
             <li
               key={s.label}
               className={cx(
-                "flex min-h-12 items-center gap-3 border p-3",
+                "flex min-h-12 items-center gap-3 rounded-xl border p-3",
                 state === "doing" ? "border-ink" : "border-line",
                 state === "todo" && "text-muted",
               )}
@@ -827,7 +827,7 @@ function RecentWithdrawals({ list, onSelect }: { list: WithdrawalView[]; onSelec
                 </div>
                 <div className="shrink-0 text-right">
                   <Badge variant={badge.variant}>{badge.label}</Badge>
-                  <p className="mt-1 text-[11px] text-muted">
+                  <p className="mt-1 text-caption text-muted">
                     {new Date(w.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
                   </p>
                 </div>

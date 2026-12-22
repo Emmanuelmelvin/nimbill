@@ -57,17 +57,17 @@ function OrderList() {
     <div className="space-y-4">
       <SegmentedControl label="Show" options={VIEWS} value={view} onChange={setView} block size="md" />
       {view === "paid" && (
-        <p className="font-mono text-[11px] tracking-wider text-muted uppercase">
+        <p className="font-mono text-eyebrow text-muted uppercase">
           {formatMoney(paidTotal, data.currency, data.fx, { whole: true })} from {shown.length} {shown.length === 1 ? "order" : "orders"}
         </p>
       )}
       {shown.length === 0 ? (
         <p className="py-6 text-center text-sm text-muted">{view === "paid" ? "Nothing paid yet." : "No unpaid orders."}</p>
       ) : (
-        <div className="overflow-hidden border border-ink">
+        <div className="overflow-hidden rounded-2xl border border-line">
           <table className="w-full table-fixed text-sm">
             <thead>
-              <tr className="border-b border-ink bg-subtle text-left font-mono text-[10px] tracking-wider text-muted uppercase">
+              <tr className="border-b border-line bg-subtle text-left font-mono text-eyebrow text-muted uppercase">
                 <th className="w-[30%] px-3 py-2 font-normal">No.</th>
                 <th className="px-3 py-2 font-normal">For · from</th>
                 <th className="w-[30%] px-3 py-2 text-right font-normal">Amount</th>
@@ -84,7 +84,7 @@ function OrderList() {
                     <a href={`/i/${o.id}`} className="underline-offset-4 hover:underline" onClick={(e) => e.stopPropagation()}>
                       {o.status === "paid" ? o.number : "Unpaid"}
                     </a>
-                    <span className="mt-0.5 block text-[10px] text-muted">{new Date(o.createdAt).toLocaleDateString()}</span>
+                    <span className="mt-0.5 block text-caption text-muted">{new Date(o.createdAt).toLocaleDateString()}</span>
                   </td>
                   <td className="px-3 py-3 align-top">
                     <span className="block truncate font-medium">
@@ -96,7 +96,7 @@ function OrderList() {
                   <td className="px-3 py-3 text-right align-top">
                     <span className="block font-mono text-xs font-semibold tabular-nums">{formatFiat(o.total, o.currency)}</span>
                     {o.payment && (
-                      <span className="block font-mono text-[10px] text-muted">
+                      <span className="block font-mono text-eyebrow text-muted">
                         <CoinAmount units={o.payment.amount} asset={o.payment.asset as "NIM" | "USDT"} />
                       </span>
                     )}
