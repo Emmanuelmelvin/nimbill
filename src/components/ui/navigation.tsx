@@ -218,15 +218,31 @@ export function TabBar({ tabs = TABS }: { tabs?: Tab[] }) {
                 <Link
                   href={t.href}
                   aria-current={on ? "page" : undefined}
+                  // Phones: the highlight is a pill behind the icon only, so the label never sits
+                  // flush against its edges. The side rail (lg) highlights the whole row.
                   className={cx(
-                    "flex h-[3.25rem] flex-col items-center justify-center gap-0.5 rounded-2xl transition-[background-color,color] duration-150 lg:h-11 lg:flex-row lg:justify-start lg:gap-3 lg:rounded-xl lg:px-3",
-                    on ? "bg-ink text-paper" : "text-ink hover:bg-subtle",
+                    "group flex h-[3.25rem] flex-col items-center justify-center gap-1 text-ink transition-[background-color,color] duration-150 lg:h-11 lg:flex-row lg:justify-start lg:gap-3 lg:rounded-xl lg:px-3",
+                    on ? "lg:bg-ink lg:text-paper" : "lg:hover:bg-subtle",
                   )}
                 >
-                  <svg aria-hidden {...TAB_ICON}>
-                    {t.icon}
-                  </svg>
-                  <span className="font-mono text-eyebrow uppercase lg:text-label lg:tracking-normal lg:normal-case">{t.label}</span>
+                  <span
+                    className={cx(
+                      "flex h-7 w-14 items-center justify-center rounded-full transition-[background-color,color] duration-150 lg:h-auto lg:w-auto lg:bg-transparent lg:text-inherit",
+                      on ? "bg-ink text-paper" : "group-hover:bg-subtle",
+                    )}
+                  >
+                    <svg aria-hidden {...TAB_ICON}>
+                      {t.icon}
+                    </svg>
+                  </span>
+                  <span
+                    className={cx(
+                      "font-mono text-eyebrow uppercase lg:text-label lg:tracking-normal lg:normal-case",
+                      on && "font-semibold",
+                    )}
+                  >
+                    {t.label}
+                  </span>
                 </Link>
               </li>
             );
