@@ -54,15 +54,15 @@ export function HeroPhone() {
         </Screen>
       </Phone>
 
-      {/* Progress dots under the phone. */}
+      {/* Progress dots under the phone, drawn for the dark hero it sits in. */}
       <div aria-hidden className="mt-5 flex justify-center gap-1.5">
         {HERO_MS.map((ms, i) => (
           <span
             key={i}
             data-active={i === step || undefined}
-            className={cx("relative h-1 overflow-hidden bg-ink/15", i === step ? "w-8" : "w-3")}
+            className={cx("relative h-1 overflow-hidden bg-paper/20", i === step ? "w-8" : "w-3")}
           >
-            <span className="lp-grow-x lp-linear absolute inset-0 bg-ink" style={at(0, ms)} />
+            <span className="lp-grow-x lp-linear absolute inset-0 bg-paper" style={at(0, ms)} />
           </span>
         ))}
       </div>
@@ -86,7 +86,7 @@ export function HeroPhone() {
         className="lp-float pointer-events-none absolute -right-3 bottom-6 w-[118px] sm:-right-16 sm:bottom-24 sm:w-[170px]"
         style={at(800)}
       >
-        <p className="mb-1.5 inline-block rounded-full border border-ink bg-paper px-1.5 py-0.5 font-mono text-eyebrow font-semibold uppercase">
+        <p className="mb-1.5 inline-block rounded-full border border-ink bg-paper px-1.5 py-0.5 font-mono text-eyebrow font-semibold text-ink uppercase">
           New · Gift cards
         </p>
         <div className="rotate-6">

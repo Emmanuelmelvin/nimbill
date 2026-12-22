@@ -1,14 +1,14 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { PayByNumber } from "@/components/PayByNumber";
 import {
   Alert,
-  Badge,
   Button,
   CoinText,
   Eyebrow,
+  LinkButton,
   Loader,
   LogoMark,
   OpenInNimiqPay,
@@ -27,27 +27,28 @@ import { SiteFooter } from "@/components/site/SiteFooter";
 import { AgentSection } from "./AgentSection";
 import { AnyChainVisualizer, SupportedCoinsMarquee } from "./AnyChainShowcase";
 import { FeatureGrid } from "./FeatureGrid";
+import { FlowLanes } from "./FlowLanes";
 import { GiftCardSection } from "./GiftCardShowcase";
 import { HeroPhone } from "./HeroPhone";
-
-/** Inline style that sets the animation / transition delay used by the classes in globals.css. */
-const delay = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
+import { Reveal, StepHeading, Tile, delay, useLiveNumbers, type TileFace } from "./parts";
 
 /**
- * The signed-out home page. It shows the product rather than describing it: a phone that plays the
- * whole invoice-to-paid flow, the gift cards, and a moving screen for each other feature.
+ * The signed-out home page. The layout takes after poster-style product pages: a dark top with a
+ * large headline beside the app, then a few sections that are mostly one big two-line heading and
+ * one picture, so the page reads at a glance. It still shows the product rather than describing it.
  */
 export function Landing() {
   return (
     <div className="bleed">
       <Nav />
       <Hero />
-      <CurrencyTicker />
+      <CurrencySection />
+      <HowSection />
       <GiftCardSection />
       <FeaturesSection />
       <AnyChainSection />
       <AgentSection />
-      <LiveStats />
+      <PromiseSection />
       <PaySection />
       <FinalCall />
       <SiteFooter />
@@ -66,6 +67,7 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
   {
     title: "Product",
     items: [
+      { href: "#how", label: "How it works", text: "From one link to paid, checked on the blockchain." },
       { href: "#gift-cards", label: "Gift cards", text: "Sell gift cards and take money in advance from regular clients." },
       { href: "#features", label: "Features", text: "Pay links, cheques, schedules, goals, withdrawals and receipts." },
       { href: "#any-chain", label: "Pay from any chain", text: "Clients pay with USDT, USDC, BTC, ETH, SOL and more." },
@@ -87,10 +89,9 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
 
 /** Shown inline in the bar from md up; the menu always has everything. */
 const BAR_LINKS = [
+  { href: "#how", label: "How it works" },
   { href: "#gift-cards", label: "Gift cards" },
-  { href: "#features", label: "Features" },
-  { href: "#ai", label: "AI" },
-  { href: "/stats", label: "Payments" },
+  { href: "/pay", label: "Pay an invoice" },
   { href: "/docs", label: "Docs" },
 ];
 
@@ -103,6 +104,20 @@ function NavLink({ href, className, children, onClick }: { href: string; classNa
   ) : (
     <Link href={href} className={className} onClick={onClick}>
       {children}
+    </Link>
+  );
+}
+
+/** The live count in the bar, linking to every payment. Hidden until it loads. */
+function PaidCount() {
+  const numbers = useLiveNumbers();
+  if (!numbers?.paid) return null;
+  return (
+    <Link href="/stats" className="hidden items-center gap-2 px-3 py-2 text-sm whitespace-nowrap text-paper/70 hover:text-paper lg:flex">
+      <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-paper" />
+      <span>
+        <strong className="font-medium text-paper tabular-nums">{numbers.paid.toLocaleString("en-US")}</strong> payments verified
+      </span>
     </Link>
   );
 }
@@ -129,19 +144,27 @@ function Nav() {
   }, [open]);
 
   return (
-    <header ref={root} className="no-print sticky top-0 z-30 border-b border-line bg-paper/85 backdrop-blur-md">
+    <header ref={root} className="on-ink no-print sticky top-0 z-30 border-b border-paper/10 bg-ink/90 text-paper backdrop-blur-md">
       <Container className="flex h-16 items-center justify-between gap-2">
-        <Link href="/" className="flex shrink-0 items-center gap-2 text-ink" aria-label="NimBill home" onClick={close}>
-          <LogoMark />
+        <Link href="/" className="flex shrink-0 items-center gap-2" aria-label="NimBill home" onClick={close}>
+          {/* The mark's "N" is drawn in paper colour, so it sits on a white tile here. */}
+          <span className="inline-flex rounded-md bg-paper p-0.5 text-ink">
+            <LogoMark size={24} />
+          </span>
           <span className="text-title">NimBill</span>
         </Link>
         <nav aria-label="Page" className="flex min-w-0 items-center gap-1 sm:gap-2">
           {BAR_LINKS.map((l) => (
-            <NavLink key={l.href} href={l.href} className="hidden px-3 py-2 text-sm whitespace-nowrap text-muted hover:text-ink md:block">
+            <NavLink
+              key={l.href}
+              href={l.href}
+              className="hidden px-3 py-2 text-sm whitespace-nowrap text-paper/70 transition-colors hover:text-paper md:block"
+            >
               {l.label}
             </NavLink>
           ))}
-          <a href="#start" onClick={close} className={buttonStyles({ size: "sm", className: "whitespace-nowrap" })}>
+          <PaidCount />
+          <a href="#start" onClick={close} className={buttonStyles({ variant: "inverse", size: "sm", className: "whitespace-nowrap" })}>
             Get started
           </a>
           <button
@@ -151,8 +174,8 @@ function Nav() {
             aria-label={open ? "Close menu" : "Open menu"}
             onClick={() => setOpen((o) => !o)}
             className={cx(
-              "flex h-9 shrink-0 items-center gap-2 rounded-full border px-2.5 font-mono text-eyebrow font-semibold uppercase transition-colors",
-              open ? "border-ink bg-ink text-paper" : "border-ink text-ink hover:bg-subtle",
+              "flex h-9 shrink-0 items-center gap-2 rounded-full border px-2.5 font-mono text-eyebrow uppercase transition-colors",
+              open ? "border-paper bg-paper text-ink" : "border-paper/30 text-paper hover:border-paper hover:bg-paper/10",
             )}
           >
             <svg
@@ -175,28 +198,28 @@ function Nav() {
       {open && (
         <>
           {/* Dims the page under the menu; tapping it closes the menu (via the pointerdown listener). */}
-          <div aria-hidden className="fixed inset-x-0 top-16 bottom-0 -z-10 bg-ink/30" />
+          <div aria-hidden className="fixed inset-x-0 top-16 bottom-0 -z-10 bg-ink/50" />
           <div
             id={menuId}
-            className="menu-in absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-ink bg-paper"
+            className="menu-in absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-paper/15 bg-ink"
           >
             <Container className="grid gap-8 py-6 sm:grid-cols-2 sm:py-8">
               {NAV_GROUPS.map((g) => (
                 <div key={g.title}>
-                  <Eyebrow>{g.title}</Eyebrow>
-                  <ul className="mt-3 border-t border-line">
+                  <p className="font-mono text-eyebrow text-paper/60 uppercase">{g.title}</p>
+                  <ul className="mt-3 border-t border-paper/10">
                     {g.items.map((item) => (
-                      <li key={item.href} className="border-b border-line">
+                      <li key={item.href} className="border-b border-paper/10">
                         <NavLink href={item.href} onClick={close} className="group flex items-center justify-between gap-4 py-3">
                           <span className="min-w-0">
-                            <span className="block font-semibold">{item.label}</span>
-                            <span className="mt-0.5 block text-sm text-muted">
+                            <span className="block text-title-sm">{item.label}</span>
+                            <span className="mt-0.5 block text-sm text-paper/60">
                               <CoinText>{item.text}</CoinText>
                             </span>
                           </span>
                           <span
                             aria-hidden
-                            className="shrink-0 text-muted transition-transform group-hover:translate-x-1 group-hover:text-ink"
+                            className="shrink-0 text-paper/60 transition-transform group-hover:translate-x-1 group-hover:text-paper"
                           >
                             →
                           </span>
@@ -219,12 +242,15 @@ function Words({ text, start = 0 }: { text: string; start?: number }) {
   return (
     <>
       {text.split(" ").map((word, i) => (
-        <span key={i} className="inline-block overflow-hidden pb-[0.08em] align-bottom">
-          <span className="word-in inline-block" style={delay(start + i * 70)}>
-            {coinText(word)}
-            {" "}
+        // The space sits between the clipping boxes: inside one, the browser would drop it.
+        <Fragment key={i}>
+          {i > 0 && " "}
+          <span className="inline-block overflow-hidden pb-[0.08em] align-bottom">
+            <span className="word-in inline-block" style={delay(start + i * 70)}>
+              {coinText(word)}
+            </span>
           </span>
-        </span>
+        </Fragment>
       ))}
     </>
   );
@@ -234,9 +260,12 @@ function Words({ text, start = 0 }: { text: string; start?: number }) {
 // "currency." at every width instead of splitting the headline; "+N" counts the rest.
 const STACK_CODES = ["NGN", "USD", "EUR", "GHS"] as const;
 // Fill styles taking turns, so overlapping neighbours stay easy to tell apart in black and white.
-const STACK_TONES = ["bg-ink text-paper", "bg-paper text-ink", "bg-subtle text-ink"];
+const STACK_TONES = ["bg-paper text-ink", "bg-ink text-paper", "bg-ink-soft text-paper"];
 /** One glyph per badge: GH₵ → ₵, so it fits a circle. */
 const glyph = (symbol: string) => (symbol.length > 1 ? symbol.replace(/^[A-Z]+/, "") || symbol : symbol);
+/** What a currency tile shows: the sign alone where there is one (GH₵ → ₵), else the whole symbol (KSh, R). */
+const tileGlyph = (symbol: string) => (/[^A-Za-z]/.test(symbol) ? symbol.replace(/[A-Za-z]+/g, "") || symbol : symbol);
+const currency = (code: string) => CURRENCIES.find((c) => c.code === code)!;
 
 /**
  * The currencies you can invoice in, as overlapping round badges, like the avatars of the people
@@ -244,7 +273,7 @@ const glyph = (symbol: string) => (symbol.length > 1 ? symbol.replace(/^[A-Z]+/,
  * heading already says it in words, so screen readers skip it.
  */
 function CurrencyStack({ start = 0 }: { start?: number }) {
-  const shown = STACK_CODES.map((code) => CURRENCIES.find((c) => c.code === code)!);
+  const shown = STACK_CODES.map(currency);
   return (
     <span aria-hidden className="ml-[0.06em] inline-flex items-center align-[0.06em]">
       {shown.map((c, i) => (
@@ -252,77 +281,83 @@ function CurrencyStack({ start = 0 }: { start?: number }) {
           key={c.code}
           title={c.name}
           className={cx(
-            "stack-in relative flex h-[0.66em] w-[0.66em] shrink-0 items-center justify-center rounded-full border-[0.04em] border-ink",
-            "shadow-[0_0_0_0.05em_var(--color-paper)] transition-transform duration-200 hover:z-20 hover:-translate-y-[0.08em]",
+            "stack-in relative flex h-[0.66em] w-[0.66em] shrink-0 items-center justify-center rounded-full border-[0.04em] border-paper",
+            "shadow-[0_0_0_0.05em_var(--color-ink)] transition-transform duration-200 hover:z-20 hover:-translate-y-[0.08em]",
             i > 0 && "-ml-[0.18em]",
             STACK_TONES[i % STACK_TONES.length],
           )}
           style={{ ...delay(start + i * 80), zIndex: shown.length - i }}
         >
-          <span className="text-[0.38em] leading-none font-semibold tracking-normal">{glyph(c.symbol)}</span>
+          <span className="text-[0.38em] leading-none font-medium tracking-normal">{glyph(c.symbol)}</span>
         </span>
       ))}
       {/* "+N" for the rest, like a collaborator count. */}
       <span
-        className="stack-in relative -ml-[0.18em] flex h-[0.66em] min-w-[0.66em] shrink-0 items-center justify-center rounded-full border-[0.04em] border-ink bg-paper px-[0.12em] shadow-[0_0_0_0.05em_var(--color-paper)]"
+        className="stack-in relative -ml-[0.18em] flex h-[0.66em] min-w-[0.66em] shrink-0 items-center justify-center rounded-full border-[0.04em] border-paper bg-ink px-[0.12em] shadow-[0_0_0_0.05em_var(--color-ink)]"
         style={delay(start + shown.length * 80)}
       >
-        <span className="font-mono text-[0.28em] leading-none font-semibold tracking-normal">+{CURRENCIES.length - shown.length}</span>
+        <span className="font-mono text-[0.28em] leading-none font-medium tracking-normal">+{CURRENCIES.length - shown.length}</span>
       </span>
     </span>
   );
 }
 
+/** The tiles that float around the hero's phone: where they sit, how they turn and what they show. */
+const HERO_TILES: { face: TileFace; size: "sm" | "md" | "lg"; turn: number; at: number; place: string }[] = [
+  { face: { coin: "NIM" }, size: "lg", turn: 8, at: 0, place: "-top-8 right-[2%]" },
+  { face: { coin: "USDT" }, size: "md", turn: -7, at: -2000, place: "top-[46%] -left-4 xl:-left-10" },
+  { face: { glyph: "₦" }, size: "md", turn: 9, at: -3500, place: "bottom-[8%] left-[6%]" },
+  { face: { glyph: "€" }, size: "sm", turn: -10, at: -1200, place: "-top-6 left-[16%]" },
+];
+
 function Hero() {
+  const numbers = useLiveNumbers();
   return (
-    <section className="relative overflow-hidden border-b border-line bg-linear-to-b from-subtle to-paper">
-      <div aria-hidden className="pointer-events-none absolute inset-0">
-        <div className="grid-bg absolute inset-0 opacity-60" />
-        {/* Soft colour behind the phone. */}
-        <div className="lp-glow absolute top-16 right-[4%] h-[26rem] w-[26rem] rounded-full bg-[#21bca5]/20 blur-3xl" />
-        <div className="lp-glow absolute right-[22%] bottom-0 h-72 w-72 rounded-full bg-[#e9b213]/20 blur-3xl" style={delay(-7000)} />
-      </div>
-      <Container className="relative grid items-center gap-14 pt-10 pb-16 sm:pt-14 lg:grid-cols-[1.05fr_1fr] lg:gap-8 lg:pt-20 lg:pb-24">
+    <section className="on-ink relative overflow-hidden bg-ink text-paper">
+      <Container className="relative grid items-center gap-14 pt-10 pb-20 sm:pt-16 lg:grid-cols-[1.1fr_1fr] lg:gap-6 lg:pt-20 lg:pb-28">
         <div>
-          <a
-            href="#gift-cards"
-            className="fade-up group inline-flex items-center gap-2 rounded-full border border-line bg-paper py-1 pr-3 pl-1 text-sm shadow-sm transition-colors hover:border-ink"
-            style={delay(0)}
-          >
-            <Badge variant="solid">New</Badge>
-            Gift cards and prepaid balances
-            <span aria-hidden className="text-muted transition-transform group-hover:translate-x-0.5">
-              →
-            </span>
-          </a>
-          <h1 className="mt-6 text-[2.7rem] leading-[0.98] font-medium tracking-[-0.05em] sm:text-6xl lg:text-[4.4rem]">
-            <Words text="Invoice in your" start={100} />
+          <h1 className="text-display-xl">
+            <Words text="Invoice in your" start={100} />{" "}
             {/* "currency." and its stack wrap together, so the stack never ends up on a line of its own. */}
             <span className="whitespace-nowrap">
               <Words text="currency." start={310} />
               <CurrencyStack start={420} />
             </span>
-            <br />
-            <span className="text-muted">
+            {/* The second half steps down a size, so the coin logos fit on one line beside it. */}
+            <span className="mt-4 block text-display-md text-paper/55">
               <Words text="Get paid in NIM or USDT." start={420} />
             </span>
           </h1>
-          <p className="fade-up mt-6 max-w-md text-base text-muted sm:text-lg" style={delay(800)}>
-            For freelancers and small businesses. Send one link. Your client pays from their wallet, straight into yours, and we check it on
-            the blockchain.
+          <p className="fade-up mt-7 max-w-lg text-body-lg text-paper/70" style={delay(800)}>
+            For freelancers and small businesses. Send <strong className="font-medium text-paper">one link</strong>. Your client pays from
+            their wallet, straight into yours, and we check it on the blockchain.
           </p>
           <div id="start" className="fade-up mt-8 max-w-md scroll-mt-24" style={delay(950)}>
             <CallToAction />
           </div>
-          <ul className="fade-up mt-6 flex flex-wrap gap-2" style={delay(1100)}>
-            {["No account for clients", "Wallet to wallet", `${CURRENCIES.length} currencies`, "Pay from 10+ chains"].map((t) => (
-              <li key={t} className="rounded-full border border-line bg-paper px-2 py-1 font-mono text-eyebrow text-muted">
-                {t}
-              </li>
-            ))}
-          </ul>
+          {/* The live count, where a product page would put its award. Space is kept so nothing jumps when it loads. */}
+          <div className="fade-up mt-10 min-h-16 max-w-md" style={delay(1100)}>
+            {!!numbers?.paid && (
+              <Link href="/stats" className="group flex items-center gap-4">
+                <span className="text-display-md tabular-nums">{numbers.paid.toLocaleString("en-US")}</span>
+                <span className="text-body-sm text-paper/60">
+                  payments verified on-chain,
+                  <br />
+                  each linked to its transaction{" "}
+                  <span aria-hidden className="inline-block transition-transform group-hover:translate-x-1">
+                    →
+                  </span>
+                </span>
+              </Link>
+            )}
+          </div>
         </div>
-        <div className="fade-up px-6 sm:px-12 lg:px-0" style={delay(400)}>
+        <div className="fade-up relative px-6 sm:px-12 lg:px-4" style={delay(400)}>
+          <div className="pointer-events-none absolute inset-0 hidden sm:block">
+            {HERO_TILES.map((t, i) => (
+              <Tile key={i} face={t.face} size={t.size} turn={t.turn} floatDelay={t.at} className={cx("absolute", t.place)} />
+            ))}
+          </div>
           <HeroPhone />
         </div>
       </Container>
@@ -337,8 +372,7 @@ function TryDemo() {
   return (
     <>
       <Button
-        variant="secondary"
-        block
+        variant="inverseOutline"
         loading={busy}
         onClick={async () => {
           setBusy(true);
@@ -352,9 +386,13 @@ function TryDemo() {
           }
         }}
       >
-        Try it: pay a sample invoice (≈ $0.05)
+        Pay a sample invoice (≈ $0.05)
       </Button>
-      {error && <Alert kind="error">{error}</Alert>}
+      {error && (
+        <div className="basis-full">
+          <Alert kind="error">{error}</Alert>
+        </div>
+      )}
     </>
   );
 }
@@ -368,53 +406,81 @@ function CallToAction() {
         <Loader compact />
       ) : state === "ready" ? (
         <>
-          <Button size="lg" block loading={busy} onClick={signIn} className="group">
-            Start invoicing — sign in with Nimiq Pay
+          <Button variant="inverse" size="lg" block loading={busy} onClick={signIn} className="group">
+            Start invoicing: sign in with Nimiq Pay
             <span aria-hidden className="transition-transform group-hover:translate-x-1">
               →
             </span>
           </Button>
-          <p className="text-center text-xs text-muted">Signing a message proves the wallet is yours. It costs nothing.</p>
+          <p className="text-center text-caption text-paper/60">Signing a message proves the wallet is yours. It costs nothing.</p>
           {error && <Alert kind="error">{error}</Alert>}
         </>
       ) : (
         <OpenInNimiqPay text="NimBill is a Nimiq Pay Mini App. Open it in Nimiq Pay to create invoices and pay them." />
       )}
-      <TryDemo />
+      {/* The smaller ways in, side by side like a row of download buttons. */}
+      <div className="flex flex-wrap gap-2">
+        <TryDemo />
+        <LinkButton href="/pay" variant="inverseOutline">
+          Pay an invoice
+        </LinkButton>
+      </div>
     </div>
   );
 }
 
-/** A black band of the currencies you can bill in, scrolling sideways. */
-function CurrencyTicker() {
-  const items = CURRENCIES.map((c) => `${c.symbol} ${c.code}`);
-  const row = (hidden?: boolean) => (
-    <ul aria-hidden={hidden || undefined} className="flex shrink-0">
-      {items.map((t) => (
-        <li key={t} className="flex items-center gap-6 pr-6 font-mono text-sm tracking-wider whitespace-nowrap">
-          {t}
-          <span aria-hidden className="h-1.5 w-1.5 bg-paper/40" />
-        </li>
-      ))}
-    </ul>
-  );
+/** The currencies shown as tiles. The rest are counted under them. */
+const TILE_CODES = ["NGN", "GHS", "KES", "ZAR", "USD", "EUR"] as const;
+
+function CurrencySection() {
+  const shown = TILE_CODES.map(currency);
+  const rest = CURRENCIES.filter((c) => !(TILE_CODES as readonly string[]).includes(c.code));
   return (
-    <section aria-label={`Bill in ${CURRENCIES.length} currencies`} className="overflow-hidden border-b border-ink bg-ink py-4 text-paper">
-      <div className="marquee flex w-max">
-        {row()}
-        {row(true)}
-      </div>
+    <section aria-labelledby="currencies-title" className="on-ink border-t border-paper/10 bg-ink text-paper">
+      <Container className="py-20 sm:py-28">
+        <div id="currencies-title">
+          <StepHeading first="Bill in your" second="own currency." />
+        </div>
+        <Reveal delayMs={120}>
+          <p className="mt-8 max-w-xl text-body-lg text-paper/70">
+            Price the job in naira, cedis, shillings or any of {CURRENCIES.length} currencies. Your client pays the live rate in{" "}
+            <CoinText>NIM or USDT</CoinText>, locked for 5 minutes.
+          </p>
+        </Reveal>
+        <ul className="mt-14 grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 lg:grid-cols-6">
+          {shown.map((c, i) => (
+            // Every other tile sits lower, so the row reads as loose cards rather than a table.
+            <li key={c.code} className={cx(i % 2 === 1 && "lg:mt-10")}>
+              <Reveal delayMs={i * 80}>
+                <Tile face={{ glyph: tileGlyph(c.symbol) }} size="md" turn={(i % 3) * 5 - 5} />
+                <p className="mt-4 text-title-sm">{c.name}</p>
+                <p className="mt-1 font-mono text-caption text-paper/60">
+                  {c.code} · {c.symbol}
+                </p>
+              </Reveal>
+            </li>
+          ))}
+        </ul>
+        <Reveal delayMs={200}>
+          <p className="mt-12 font-mono text-caption text-paper/60">+ {rest.map((c) => c.code).join(" · ")}</p>
+        </Reveal>
+      </Container>
     </section>
   );
 }
 
-/** Fades and lifts its content in when it scrolls into view. */
-function Reveal({ children, delayMs = 0, className }: { children: ReactNode; delayMs?: number; className?: string }) {
-  const [ref, inView] = useInView<HTMLDivElement>(0.15);
+function HowSection() {
   return (
-    <div ref={ref} data-in={inView || undefined} style={delay(delayMs)} className={cx("reveal", className)}>
-      {children}
-    </div>
+    <section id="how" aria-labelledby="how-title" className="on-ink scroll-mt-16 border-t border-paper/10 bg-ink text-paper">
+      <Container className="py-20 sm:py-28">
+        <div id="how-title">
+          <StepHeading size="xl" first="One link from you," second="paid from their wallet." />
+        </div>
+        <div className="mt-12 sm:mt-16">
+          <FlowLanes />
+        </div>
+      </Container>
+    </section>
   );
 }
 
@@ -422,23 +488,25 @@ function SectionHead({ label, title, text, center }: { label: string; title: Rea
   return (
     <Reveal className={cx("max-w-2xl", center && "mx-auto text-center")}>
       <Eyebrow>{label}</Eyebrow>
-      <h2 className="mt-3 text-4xl leading-[1.02] font-medium tracking-[-0.045em] sm:text-5xl">{withCoins(title)}</h2>
-      {text && <p className={cx("mt-4 text-muted sm:text-lg", center && "mx-auto max-w-xl")}>{withCoins(text)}</p>}
+      <h2 className="mt-3 text-display-lg">{withCoins(title)}</h2>
+      {text && <p className={cx("mt-4 text-body-lg text-muted", center && "mx-auto max-w-xl")}>{withCoins(text)}</p>}
     </Reveal>
   );
 }
 
 function FeaturesSection() {
   return (
-    <section id="features" className="scroll-mt-16 border-b border-line">
-      <Container className="py-16 sm:py-24">
-        <SectionHead
-          center
-          label="Everything in one app"
-          title="Everything after you hit send."
-          text="NimBill runs inside Nimiq Pay. Here is what it does once you're in, each one as it looks on your screen."
-        />
-        <div className="mt-12 sm:mt-16">
+    <section id="features" aria-labelledby="features-title" className="scroll-mt-16 border-b border-line">
+      <Container className="py-20 sm:py-28">
+        <div id="features-title">
+          <StepHeading first="Everything after" second="you hit send." />
+        </div>
+        <Reveal delayMs={120}>
+          <p className="mt-8 max-w-xl text-body-lg text-muted">
+            NimBill runs inside Nimiq Pay. Here is what it does once you&apos;re in, each one as it looks on your screen.
+          </p>
+        </Reveal>
+        <div className="mt-14 sm:mt-20">
           <FeatureGrid />
         </div>
       </Container>
@@ -449,7 +517,7 @@ function FeaturesSection() {
 function AnyChainSection() {
   return (
     <section id="any-chain" className="scroll-mt-16 border-b border-line bg-subtle">
-      <Container className="pt-16 pb-6 sm:pt-24 sm:pb-10">
+      <Container className="pt-20 pb-6 sm:pt-28 sm:pb-10">
         <div className="grid items-center gap-10 lg:grid-cols-[0.95fr_1.05fr]">
           <div>
             <SectionHead
@@ -458,7 +526,7 @@ function AnyChainSection() {
               text="Clients can pay with USDT, USDC, BTC, ETH, SOL and 6 more coins across 10+ networks from any wallet or exchange. You still receive exact USDT on Polygon straight in Nimiq Pay."
             />
             <Reveal delayMs={180} className="mt-6 flex flex-wrap items-center gap-3">
-              <span className="rounded-full border border-ink bg-ink px-2.5 py-1 font-mono text-eyebrow font-semibold text-paper">
+              <span className="rounded-full border border-ink bg-ink px-2.5 py-1 font-mono text-eyebrow text-paper">
                 22 ROUTES · 11 COINS
               </span>
               <span className="rounded-full border border-line bg-paper px-2.5 py-1 font-mono text-eyebrow text-muted">
@@ -502,36 +570,42 @@ function CountUp({ value }: { value: number }) {
   );
 }
 
-type StatsResponse = { invoicesCreated: number; groups: { count: number }[] };
+/** A phrase in the promise that stands out from the grey around it. */
+function Strong({ children }: { children: ReactNode }) {
+  return <span className="text-ink">{children}</span>;
+}
 
-function LiveStats() {
-  const [stats, setStats] = useState<{ paid: number; created: number } | null>(null);
-  useEffect(() => {
-    let alive = true;
-    api<StatsResponse>("/api/stats")
-      .then((s) => alive && setStats({ paid: s.groups.reduce((n, g) => n + g.count, 0), created: s.invoicesCreated }))
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, []);
-
+/**
+ * What NimBill promises, as one large paragraph with the key words in black, then the live numbers
+ * that back it up.
+ */
+function PromiseSection() {
+  const numbers = useLiveNumbers();
   const cells: { label: string; value: ReactNode }[] = [
-    { label: "Payments verified on-chain", value: stats ? <CountUp value={stats.paid} /> : "—" },
-    { label: "Invoices created", value: stats ? <CountUp value={stats.created} /> : "—" },
+    { label: "Payments verified on-chain", value: numbers ? <CountUp value={numbers.paid} /> : "—" },
+    { label: "Invoices created", value: numbers ? <CountUp value={numbers.created} /> : "—" },
     { label: "Currencies", value: <CountUp value={CURRENCIES.length} /> },
     { label: "Price lock", value: "5 min" },
   ];
-
   return (
     <section className="border-b border-line">
-      <Container className="py-14 sm:py-20">
+      <Container className="py-20 sm:py-28">
         <Reveal>
+          <p className="max-w-5xl text-display-md text-muted">
+            Your client pays <Strong>from their wallet, straight into yours</Strong>. They need <Strong>no account</Strong>, and can pay in{" "}
+            <Strong>
+              <CoinText>NIM or USDT</CoinText>
+            </Strong>{" "}
+            or from <Strong>10+ chains</Strong>. Every payment is <Strong>checked on the blockchain</Strong>. NimBill is{" "}
+            <Strong>free to use</Strong>, and your money <Strong>never passes through us</Strong>.
+          </p>
+        </Reveal>
+        <Reveal delayMs={150} className="mt-14 sm:mt-20">
           <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line lg:grid-cols-4">
             {cells.map((c) => (
               <div key={c.label} className="bg-paper p-5 sm:p-7">
-                <p className="text-4xl font-semibold tracking-[-0.04em] sm:text-5xl">{c.value}</p>
-                <p className="mt-2 text-sm text-muted">{c.label}</p>
+                <p className="text-display-md">{c.value}</p>
+                <p className="mt-2 text-body-sm text-muted">{c.label}</p>
               </div>
             ))}
           </div>
@@ -546,15 +620,34 @@ function LiveStats() {
   );
 }
 
+/** The paying side in three short lines, each led by its point in bold. */
+const PAY_POINTS = [
+  { lead: "No account needed.", text: "Paste the number you were sent to see the invoice." },
+  { lead: "Any wallet.", text: "Pay from Nimiq Pay or any other wallet." },
+  { lead: "Checked on-chain.", text: "The invoice turns paid once the transaction is found." },
+];
+
 function PaySection() {
   return (
     <section className="border-b border-line bg-subtle">
-      <Container className="grid items-center gap-10 py-16 sm:py-20 lg:grid-cols-2">
-        <SectionHead
-          label="Paying someone?"
-          title="Got a Nimbill number?"
-          text="No account needed. Paste the number you were sent to see the invoice and pay it from Nimiq Pay or any other wallet."
-        />
+      <Container className="grid items-center gap-12 py-20 sm:py-28 lg:grid-cols-2">
+        <div>
+          <StepHeading size="xl" first="Got a Nimbill" second="number?" />
+          <Reveal delayMs={120}>
+            <ul className="mt-8 max-w-md space-y-3 text-body-lg text-muted">
+              {PAY_POINTS.map((p) => (
+                <li key={p.lead}>
+                  <span className="font-medium text-ink">{p.lead}</span> {p.text}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-6 text-sm">
+              <TextLink href="/g" muted>
+                Check a gift card instead →
+              </TextLink>
+            </p>
+          </Reveal>
+        </div>
         <Reveal delayMs={150}>
           <PayByNumber />
         </Reveal>
@@ -563,27 +656,33 @@ function PaySection() {
   );
 }
 
+/** The tiles in the closing row: the two coins you're paid in and a few of the currencies you bill in. */
+const CLOSING_TILES: TileFace[] = [{ coin: "NIM" }, { glyph: "₦" }, { coin: "USDT" }, { glyph: "$" }, { glyph: "₵" }, { glyph: "€" }];
+
 function FinalCall() {
   return (
-    <section className="relative overflow-hidden border-b border-ink bg-ink text-paper">
-      <div aria-hidden className="grid-bg-dark pointer-events-none absolute inset-0" />
-      <div
-        aria-hidden
-        className="lp-glow pointer-events-none absolute -bottom-24 left-1/2 h-80 w-[36rem] -translate-x-1/2 rounded-full bg-[#e9b213]/15 blur-3xl"
-      />
-      <Container className="relative py-20 text-center sm:py-28">
-        <Reveal>
-          {/* The mark's "N" is drawn in paper colour, so it sits on a white tile here. */}
-          <span className="inline-flex bg-paper p-2 text-ink">
-            <LogoMark size={40} />
-          </span>
-          <h2 className="mx-auto mt-6 max-w-2xl text-4xl leading-[1.02] font-medium tracking-[-0.045em] sm:text-6xl">
-            Your next invoice could be paid in a minute.
-          </h2>
-          <p className="mx-auto mt-4 max-w-md text-paper/70">Free to use. Your money never passes through us.</p>
-          <a href="#start" className={buttonStyles({ variant: "secondary", size: "lg", className: "mt-8 border-paper" })}>
-            Start invoicing ↑
-          </a>
+    <section className="on-ink relative overflow-hidden border-b border-ink bg-ink text-paper">
+      <Container className="relative py-24 sm:py-32">
+        <StepHeading first="Your next invoice," second="paid in a minute." />
+        <Reveal delayMs={120}>
+          <p className="mt-8 max-w-md text-body-lg text-paper/70">Free to use. Your money never passes through us.</p>
+          <div className="mt-8 flex flex-wrap gap-2">
+            <a href="#start" className={buttonStyles({ variant: "inverse", size: "lg" })}>
+              Start invoicing ↑
+            </a>
+            <LinkButton href="/docs" variant="inverseOutline" size="lg">
+              Read the docs
+            </LinkButton>
+          </div>
+        </Reveal>
+        <Reveal delayMs={220}>
+          <ul aria-hidden className="mt-16 flex flex-wrap gap-3 sm:gap-4">
+            {CLOSING_TILES.map((face, i) => (
+              <li key={i}>
+                <Tile face={face} size="sm" turn={i % 2 ? 6 : -6} />
+              </li>
+            ))}
+          </ul>
         </Reveal>
       </Container>
     </section>

@@ -4,7 +4,7 @@ import { withCoins } from "./coins";
 import { cx } from "./cx";
 import { Spinner } from "./feedback";
 
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
+export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "inverse" | "inverseOutline";
 export type ButtonSize = "sm" | "md" | "lg" | "icon";
 type StyleProps = { variant?: ButtonVariant; size?: ButtonSize; block?: boolean };
 
@@ -17,6 +17,9 @@ const VARIANTS: Record<ButtonVariant, string> = {
   ghost: "border-transparent bg-transparent text-ink hover:bg-subtle",
   // No red in a black & white UI: destructive actions are outlined and invert on hover.
   danger: "border-ink bg-paper text-ink hover:bg-ink hover:text-paper",
+  // For dark (ink) sections, like the landing page's hero: a white filled button and an outlined one.
+  inverse: "border-paper bg-paper text-ink hover:border-subtle hover:bg-subtle",
+  inverseOutline: "border-paper/30 bg-transparent text-paper hover:border-paper hover:bg-paper/10",
 };
 
 const SIZES: Record<ButtonSize, string> = {

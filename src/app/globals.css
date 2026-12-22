@@ -38,6 +38,15 @@
   /* Type: 71UI's core scale as text-* tokens. Each sets size, line-height, tracking and weight,
      so don't stack leading-* or tracking-* on top. Titles never go above weight 500.
      Tailwind's own text-sm, text-lg… still work while screens move over. */
+  /* Landing-page headlines only: the hero and the two-line section heads. */
+  --text-display-2xl: clamp(3rem, 0.5rem + 9vw, 8.75rem);
+  --text-display-2xl--line-height: 0.92;
+  --text-display-2xl--letter-spacing: -0.05em;
+  --text-display-2xl--font-weight: 500;
+  --text-display-xl: clamp(2.75rem, 1.25rem + 5vw, 5.5rem);
+  --text-display-xl--line-height: 0.98;
+  --text-display-xl--letter-spacing: -0.045em;
+  --text-display-xl--font-weight: 500;
   --text-display-lg: clamp(2.25rem, 1.5rem + 3vw, 3.5rem);
   --text-display-lg--line-height: 1.04;
   --text-display-lg--letter-spacing: -0.035em;
@@ -138,6 +147,11 @@
    Delays come from the --d custom property set inline. */
 .bleed {
   width: 100%;
+}
+
+/* Dark (ink) landing sections: the focus ring turns white so it still shows. */
+.on-ink :focus-visible {
+  outline-color: var(--color-paper);
 }
 
 .grid-bg,
