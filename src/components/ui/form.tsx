@@ -4,13 +4,13 @@ import { cx } from "./cx";
 
 /** Shared look for text inputs, selects and textareas. */
 export const CONTROL =
-  "block min-h-12 w-full border border-edge bg-paper px-4 text-base text-ink outline-none transition-colors placeholder:text-muted/70 hover:border-ink focus:border-ink focus:shadow-[inset_0_0_0_1px_var(--color-ink)] disabled:cursor-not-allowed disabled:bg-subtle disabled:text-muted";
+  "block min-h-12 w-full rounded-lg border border-edge bg-paper px-4 text-base text-ink outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-muted/70 hover:border-ink focus:border-ink focus:shadow-[inset_0_0_0_1px_var(--color-ink)] disabled:cursor-not-allowed disabled:bg-subtle disabled:text-muted";
 
 /** A compact control, as wide as its content: for menus that sit next to a chip or in a list row. */
 export const CONTROL_SM = CONTROL.replace("min-h-12 w-full", "min-h-9 w-auto").replace("px-4 text-base", "px-3 text-sm");
 
 export function labelStyles(size: "md" | "sm" = "md") {
-  return size === "sm" ? "mb-1 block text-xs font-medium text-muted" : "mb-1.5 block text-sm font-medium text-ink";
+  return size === "sm" ? "mb-1 block text-caption font-medium text-muted" : "mb-2 block text-label text-ink";
 }
 
 export function Label({
@@ -52,7 +52,7 @@ export function Field({
         {label}
       </Label>
       {children}
-      {hint && <p className="mt-1.5 text-xs text-muted">{withCoins(hint)}</p>}
+      {hint && <p className="mt-2 text-caption text-muted">{withCoins(hint)}</p>}
     </div>
   );
 }
@@ -78,7 +78,7 @@ export function Select({ className, children, ...rest }: ComponentProps<"select"
   );
 }
 
-/** A square checkbox with a label and optional description. */
+/** A checkbox with a label and optional description. */
 export function Checkbox({
   label,
   description,
@@ -94,7 +94,7 @@ export function Checkbox({
       <span className="relative inline-flex h-6 w-6 shrink-0">
         <input
           type="checkbox"
-          className="peer h-6 w-6 cursor-pointer appearance-none border border-ink bg-paper checked:bg-ink"
+          className="peer h-6 w-6 cursor-pointer appearance-none rounded-md border border-edge bg-paper transition-[background-color,border-color] duration-150 checked:border-ink checked:bg-ink hover:border-ink"
           {...rest}
         />
         <svg
@@ -102,7 +102,7 @@ export function Checkbox({
           viewBox="0 0 16 16"
           className="pointer-events-none absolute inset-0 m-auto hidden h-4 w-4 text-paper peer-checked:block"
         >
-          <path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square" />
+          <path d="M3.5 8.5l3 3 6-6.5" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </span>
     </label>
@@ -114,15 +114,15 @@ export function RadioCard({ className, children, ...rest }: Omit<ComponentProps<
   return (
     <label
       className={cx(
-        "group flex min-h-12 cursor-pointer items-center gap-3 border border-line bg-paper p-3 transition-colors hover:border-ink",
+        "group flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-line bg-paper p-3 transition-[border-color,box-shadow] duration-150 hover:border-ink",
         "has-checked:border-ink has-checked:shadow-[inset_0_0_0_1px_var(--color-ink)]",
         "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink",
         className,
       )}
     >
       <input type="radio" className="sr-only" {...rest} />
-      <span aria-hidden className="flex h-5 w-5 shrink-0 items-center justify-center border border-ink">
-        <span className="hidden h-2.5 w-2.5 bg-ink group-has-checked:block" />
+      <span aria-hidden className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-ink">
+        <span className="hidden h-2.5 w-2.5 rounded-full bg-ink group-has-checked:block" />
       </span>
       {children}
     </label>
@@ -152,9 +152,9 @@ export function SegmentedControl<T extends string>({
     <div
       role={tabs ? "tablist" : "radiogroup"}
       aria-label={label}
-      className={cx("border border-ink", block ? "flex w-full" : "inline-flex")}
+      className={cx("gap-1 rounded-full bg-subtle p-1", block ? "flex w-full" : "inline-flex")}
     >
-      {options.map((o, i) => {
+      {options.map((o) => {
         const on = o.value === value;
         return (
           <button
@@ -165,13 +165,12 @@ export function SegmentedControl<T extends string>({
             aria-checked={tabs ? undefined : on}
             onClick={() => onChange(o.value)}
             className={cx(
-              "px-3 font-medium transition-colors",
+              "rounded-full px-4 font-medium transition-[background-color,color] duration-150",
               size === "sm" ? "min-h-9 text-sm" : "min-h-11 text-base",
               // min-w-0 + truncate: with large phone text sizes the segments shrink and cut their
               // label instead of pushing the row past the screen edge.
               block && "min-w-0 flex-1 truncate",
-              i > 0 && "border-l border-ink",
-              on ? "bg-ink text-paper" : "bg-paper text-ink hover:bg-subtle",
+              on ? "bg-ink text-paper" : "text-ink hover:bg-paper",
             )}
           >
             {withCoins(o.label)}

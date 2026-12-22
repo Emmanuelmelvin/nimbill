@@ -2,36 +2,104 @@
    .next/ and .data/, whose writes on every page load trigger an endless reload loop. */
 @import "tailwindcss" source("../");
 
-/* Black & white, sharp edges. Components live in src/components/ui — use them instead of
-   styling raw elements, so every screen stays consistent. */
+/*
+  NimBill design tokens, built on the 71UI system that Squadout uses (designs/design.md in the
+  Squadout repo): its type scale, spacing, radius and states, with NimBill's own colours.
+  NimBill stays black and white: no accent colour and no red. Errors are inverted (white on black).
+  Components live in src/components/ui: use them instead of styling raw elements.
+  Contrast ratios are measured on paper (#fff) unless noted.
+*/
 @theme inline {
-  --color-ink: #000000;
-  --color-ink-soft: #262626;
+  --color-ink: #000000; /* text, filled buttons, focus ring: 21:1 */
+  --color-ink-soft: #262626; /* filled button hover */
   --color-paper: #ffffff;
-  --color-subtle: #f5f5f5;
-  --color-muted: #666666;
-  --color-line: #e5e5e5;
-  --color-edge: #8a8a8a; /* form control borders: 3.4:1 against white */
+  --color-subtle: #f5f5f5; /* tonal step: wells, hover fills */
+  --color-muted: #666666; /* secondary text: 5.74:1 on paper, 5.26:1 on subtle */
+  --color-line: #e5e5e5; /* hairlines and card edges */
+  --color-edge: #8a8a8a; /* form control borders: 3.45:1 against white */
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-/* No rounded corners anywhere. */
 @theme {
+  /* Radius: 71UI's "Friendly" personality. Buttons, badges and tabs are pills, inputs 12px,
+     cards 24px, large blocks 32px. Nested radii are concentric (outer − padding). */
   --radius-*: initial;
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-control: 10px;
+  --radius-lg: 12px; /* inputs, list rows */
+  --radius-xl: 16px; /* inner wells, media and menus inside a 24px card */
+  --radius-2xl: 24px; /* cards */
+  --radius-3xl: 32px; /* section blocks */
+  --radius-full: 9999px; /* buttons, badges, avatars */
+
+  /* Type: 71UI's core scale as text-* tokens. Each sets size, line-height, tracking and weight,
+     so don't stack leading-* or tracking-* on top. Titles never go above weight 500.
+     Tailwind's own text-sm, text-lg… still work while screens move over. */
+  --text-display-lg: clamp(2.25rem, 1.5rem + 3vw, 3.5rem);
+  --text-display-lg--line-height: 1.04;
+  --text-display-lg--letter-spacing: -0.035em;
+  --text-display-lg--font-weight: 500;
+  --text-display-md: clamp(2rem, 1.4rem + 2vw, 2.75rem);
+  --text-display-md--line-height: 1.05;
+  --text-display-md--letter-spacing: -0.03em;
+  --text-display-md--font-weight: 500;
+  --text-headline: 2rem;
+  --text-headline--line-height: 2.25rem;
+  --text-headline--letter-spacing: -0.025em;
+  --text-headline--font-weight: 500;
+  --text-title-lg: 1.5rem;
+  --text-title-lg--line-height: 1.875rem;
+  --text-title-lg--letter-spacing: -0.02em;
+  --text-title-lg--font-weight: 500;
+  --text-title: 1.25rem;
+  --text-title--line-height: 1.625rem;
+  --text-title--letter-spacing: -0.015em;
+  --text-title--font-weight: 500;
+  --text-title-sm: 1rem;
+  --text-title-sm--line-height: 1.25rem;
+  --text-title-sm--letter-spacing: -0.01em;
+  --text-title-sm--font-weight: 500;
+  --text-body-lg: 1.125rem;
+  --text-body-lg--line-height: 1.75rem;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5rem;
+  --text-body-sm: 0.875rem;
+  --text-body-sm--line-height: 1.25rem;
+  --text-label: 0.8125rem;
+  --text-label--line-height: 1rem;
+  --text-label--font-weight: 500;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
+  --text-eyebrow: 0.6875rem;
+  --text-eyebrow--line-height: 0.875rem;
+  --text-eyebrow--letter-spacing: 0.08em;
+  --text-eyebrow--font-weight: 500;
+
+  /* Elevation: hairlines and tonal steps first. shadow-md is for menus and popovers only. */
+  --shadow-ring: 0 0 0 1px rgb(0 0 0 / 0.06), 0 1px 2px -1px rgb(0 0 0 / 0.06), 0 2px 4px 0 rgb(0 0 0 / 0.04);
+  --shadow-md:
+    0 0 0 1px rgb(0 0 0 / 0.06), 0 1px 1px -0.5px rgb(0 0 0 / 0.06), 0 3px 3px -1.5px rgb(0 0 0 / 0.06), 0 6px 6px -3px rgb(0 0 0 / 0.06),
+    0 12px 12px -6px rgb(0 0 0 / 0.06), 0 24px 24px -12px rgb(0 0 0 / 0.06);
+
+  /* Motion: ease-out for UI, ease-standard for colour and state. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 @layer base {
-  *,
-  ::before,
-  ::after {
-    border-radius: 0;
-  }
   html,
   body {
     background: var(--color-paper);
     color: var(--color-ink);
     -webkit-tap-highlight-color: transparent;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
   }
   ::selection {
     background: var(--color-ink);
@@ -374,13 +442,13 @@
   }
 }
 
-/* The feedback board (PleaseNoBugs, see components/FeedbackButton.tsx) in NimBill's look: sharp edges, our font.
+/* The feedback board (PleaseNoBugs, see components/FeedbackButton.tsx) in NimBill's look: the kit's radii, our font.
    Nimiq Pay draws its own bar over the page, which env() cannot see; Pay puts its real insets on <html>. */
 please-no-bugs {
-  --pnb-radius: 0;
-  --pnb-radius-panel: 0;
-  --pnb-radius-sheet: 0;
-  --pnb-radius-pill: 0;
+  --pnb-radius: 12px;
+  --pnb-radius-panel: 24px;
+  --pnb-radius-sheet: 24px;
+  --pnb-radius-pill: 9999px;
   --pnb-font: var(--font-geist-sans);
   --pnb-inset-top: max(var(--safe-area-inset-top, 0px), env(safe-area-inset-top, 0px));
   --pnb-inset-bottom: max(var(--safe-area-inset-bottom, 0px), env(safe-area-inset-bottom, 0px));
