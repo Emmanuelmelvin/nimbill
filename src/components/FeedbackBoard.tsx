@@ -75,7 +75,7 @@ export function FeedbackPayBar({ className }: { className?: string }) {
   if (!link) return null;
   return (
     <div className={className}>
-      <div className="flex items-center justify-between gap-3 border border-ink px-3 py-2">
+      <div className="flex items-center justify-between gap-3 rounded-xl border border-line px-4 py-2">
         <p className="text-sm">Post and vote in Nimiq Pay.</p>
         <AnchorButton href={link} size="sm" className="shrink-0">
           Open in Nimiq Pay
@@ -91,8 +91,8 @@ export function FeedbackPayQr({ className }: { className?: string }) {
   if (!link) return null;
   return (
     <div className={className}>
-      <div className="flex gap-4 border border-ink p-4">
-        <div className="shrink-0 border border-line bg-paper p-1.5">
+      <div className="flex gap-4 rounded-2xl border border-line p-4">
+        <div className="shrink-0 rounded-xl border border-line bg-paper p-1.5">
           <QRCodeSVG value={link} size={96} level="M" />
         </div>
         <div className="min-w-0">

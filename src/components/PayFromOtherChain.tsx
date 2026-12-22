@@ -345,8 +345,8 @@ function Deposit({ payin, merchantName, onStartOver }: { payin: PublicPayin; mer
       {waiting && (
         <>
           <Card as="div" tone="inverse" padding="sm">
-            <p className="font-mono text-[11px] tracking-wider text-paper/70 uppercase">Send exactly</p>
-            <p className="mt-1 flex items-center gap-3 text-3xl font-bold tabular-nums">
+            <p className="font-mono text-eyebrow text-paper/70 uppercase">Send exactly</p>
+            <p className="mt-1 flex items-center gap-3 text-headline tabular-nums">
               {source && <PayinCoinIcon source={source} size="lg" />}
               {coin}
             </p>
@@ -371,7 +371,7 @@ function Deposit({ payin, merchantName, onStartOver }: { payin: PublicPayin; mer
             </Alert>
           ) : (
             <>
-              <div className="flex justify-center border border-line bg-paper p-4">
+              <div className="flex justify-center rounded-2xl border border-line bg-paper p-4">
                 <QRCodeSVG value={payin.depositAddress} size={200} level="M" />
               </div>
               <Card as="div" tone="subtle" padding="sm" className="space-y-3 text-sm">

@@ -50,7 +50,7 @@ export default function Receipt() {
         <div className="flex items-start justify-between gap-3">
           <div>
             <Eyebrow>Payment receipt</Eyebrow>
-            <h1 className="mt-1 text-2xl font-bold tabular-nums">{formatFiat(paidFiat, inv.currency)}</h1>
+            <h1 className="mt-1 text-title-lg tabular-nums">{formatFiat(paidFiat, inv.currency)}</h1>
             <p className="text-muted">
               Invoice {inv.number}
               {tip > 0 && ` · includes a ${formatFiat(tip, inv.currency)} tip`}
@@ -83,7 +83,7 @@ export default function Receipt() {
             ))}
             <tr>
               <td className="pt-2 font-semibold">Total</td>
-              <td className="pt-2 text-right font-bold tabular-nums">{formatFiat(inv.total, inv.currency)}</td>
+              <td className="pt-2 text-right font-semibold tabular-nums">{formatFiat(inv.total, inv.currency)}</td>
             </tr>
             {tip > 0 && (
               <tr>
@@ -106,7 +106,7 @@ export default function Receipt() {
             {(tip > 0 || credit > 0) && (
               <tr>
                 <td className="pt-2 font-semibold">Total paid</td>
-                <td className="pt-2 text-right font-bold tabular-nums">{formatFiat(paidFiat, inv.currency)}</td>
+                <td className="pt-2 text-right font-semibold tabular-nums">{formatFiat(paidFiat, inv.currency)}</td>
               </tr>
             )}
           </tbody>

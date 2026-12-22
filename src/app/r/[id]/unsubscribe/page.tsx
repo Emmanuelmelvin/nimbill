@@ -92,7 +92,7 @@ function UnsubscribeScreen() {
           <div className="flex items-start justify-between gap-3">
             <div>
               <Eyebrow>Recurring schedule</Eyebrow>
-              <p className="mt-1 text-2xl font-bold tabular-nums">
+              <p className="mt-1 text-title-lg tabular-nums">
                 {amount} <span className="font-mono text-sm font-normal text-muted">/ {cadence}</span>
               </p>
             </div>
