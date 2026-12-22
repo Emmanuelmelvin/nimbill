@@ -152,7 +152,12 @@ export function SegmentedControl<T extends string>({
     <div
       role={tabs ? "tablist" : "radiogroup"}
       aria-label={label}
-      className={cx("gap-1 rounded-full bg-subtle p-1", block ? "flex w-full" : "inline-flex")}
+      // Not block: never wider than its row. On a narrow phone it scrolls inside itself instead of
+      // pushing the page past the screen edge (which makes the whole page slide sideways).
+      className={cx(
+        "gap-0.5 rounded-full bg-subtle p-1",
+        block ? "flex w-full" : "inline-flex max-w-full [scrollbar-width:none] overflow-x-auto [&::-webkit-scrollbar]:hidden",
+      )}
     >
       {options.map((o) => {
         const on = o.value === value;
@@ -165,7 +170,8 @@ export function SegmentedControl<T extends string>({
             aria-checked={tabs ? undefined : on}
             onClick={() => onChange(o.value)}
             className={cx(
-              "rounded-full px-4 font-medium transition-[background-color,color] duration-150",
+              "rounded-full px-3 font-medium whitespace-nowrap transition-[background-color,color] duration-150",
+              !block && "shrink-0",
               size === "sm" ? "min-h-9 text-sm" : "min-h-11 text-base",
               // min-w-0 + truncate: with large phone text sizes the segments shrink and cut their
               // label instead of pushing the row past the screen edge.
