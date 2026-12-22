@@ -20,7 +20,7 @@ export function InvoiceDoc({ inv }: { inv: PublicInvoice }) {
             {/* An unpaid board invoice has no number of its own yet: its number is the Nimbill number. */}
             Invoice {inv.number === inv.nimbillNumber ? inv.number : `${inv.number} · ${inv.nimbillNumber}`}
           </Eyebrow>
-          <p className="mt-1 text-3xl font-bold tracking-tight tabular-nums">{formatFiat(inv.total, inv.currency)}</p>
+          <p className="mt-1 text-headline tabular-nums">{formatFiat(inv.total, inv.currency)}</p>
           {credit > 0 && inv.status === "unpaid" && (
             <p className="mt-1 text-sm font-semibold">{formatFiat(inv.amountDue, inv.currency)} left to pay</p>
           )}
@@ -47,8 +47,8 @@ export function InvoiceDoc({ inv }: { inv: PublicInvoice }) {
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-ink text-left">
-            <th className="pb-2 font-mono text-[11px] font-medium tracking-wider text-muted uppercase">Item</th>
-            <th className="pb-2 text-right font-mono text-[11px] font-medium tracking-wider text-muted uppercase">Amount</th>
+            <th className="pb-2 font-mono text-eyebrow font-medium text-muted uppercase">Item</th>
+            <th className="pb-2 text-right font-mono text-eyebrow font-medium text-muted uppercase">Amount</th>
           </tr>
         </thead>
         <tbody>
@@ -69,7 +69,7 @@ export function InvoiceDoc({ inv }: { inv: PublicInvoice }) {
         <tfoot>
           <tr>
             <td className="pt-3 font-semibold">Total</td>
-            <td className="pt-3 text-right font-bold tabular-nums">{formatFiat(inv.total, inv.currency)}</td>
+            <td className="pt-3 text-right font-semibold tabular-nums">{formatFiat(inv.total, inv.currency)}</td>
           </tr>
           {credit > 0 && (
             <tr>
@@ -88,7 +88,7 @@ export function InvoiceDoc({ inv }: { inv: PublicInvoice }) {
               <td className="pt-2 font-semibold">
                 {!inv.payment ? "Left to pay" : credit > 0 ? `Paid in ${inv.payment.asset}` : "Total paid"}
               </td>
-              <td className="pt-2 text-right font-bold tabular-nums">{formatFiat(rest, inv.currency)}</td>
+              <td className="pt-2 text-right font-semibold tabular-nums">{formatFiat(rest, inv.currency)}</td>
             </tr>
           )}
         </tfoot>

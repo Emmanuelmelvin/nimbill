@@ -47,12 +47,12 @@ export default function PayBoard() {
     <div className="pt-6">
       <Link href="/" className="mx-auto flex w-max items-center gap-2 text-ink" aria-label="NimBill home">
         <LogoMark size={24} />
-        <span className="font-bold tracking-tighter">NimBill</span>
+        <span className="font-semibold tracking-tighter">NimBill</span>
       </Link>
       <div className="mt-6">
         {error ? (
-          <div className="border border-ink p-6 text-center">
-            <p className="text-lg font-bold">{error.notFound ? "No board here" : "Couldn't load this board"}</p>
+          <div className="rounded-2xl border border-line p-6 text-center">
+            <p className="text-title">{error.notFound ? "No board here" : "Couldn't load this board"}</p>
             <p className="mt-1 text-sm text-muted">
               {error.notFound ? "No one has that tag. Check the link you were sent." : error.message}
             </p>
@@ -82,11 +82,11 @@ function Board({ board }: { board: PublicBoard }) {
     <div className="space-y-4">
       {own && <Alert kind="info">This is how visitors see your board. You can&apos;t pay yourself here.</Alert>}
 
-      <section className="border border-ink bg-paper">
+      <section className="overflow-hidden rounded-2xl border border-line bg-paper">
         <div className="p-5">
           <div className="flex items-center justify-between gap-3">
-            <span className="font-mono text-[11px] tracking-wider text-muted uppercase">Pay link</span>
-            <span className="inline-flex items-center gap-1.5 border border-ink px-2 py-0.5 font-mono text-[11px] font-semibold">
+            <span className="font-mono text-eyebrow text-muted uppercase">Pay link</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-ink px-2.5 py-0.5 font-mono text-eyebrow font-semibold">
               <span aria-hidden className="h-1.5 w-1.5 bg-ink" />
               <CoinText>{merchant.acceptsUsdt ? "NIM · USDT" : "NIM"}</CoinText>
             </span>
@@ -95,7 +95,7 @@ function Board({ board }: { board: PublicBoard }) {
             <Avatar src={merchant.avatarUrl} name={merchant.name} className="w-16 text-4xl" />
             <div className="min-w-0 flex-1">
               <p className="text-xs text-muted">To</p>
-              <h1 className="text-2xl leading-tight font-bold tracking-tight break-words">{merchant.handle}</h1>
+              <h1 className="text-title-lg break-words">{merchant.handle}</h1>
               <p className="mt-0.5 text-sm text-muted">
                 {merchant.name}
                 {merchant.bio && ` · ${merchant.bio}`}
@@ -168,11 +168,11 @@ function QuantityStepper({ value, onChange }: { value: number; onChange: (n: num
       <span id="qty-label" className="text-sm font-medium">
         Quantity
       </span>
-      <div role="group" aria-labelledby="qty-label" className="flex items-center border border-ink">
+      <div role="group" aria-labelledby="qty-label" className="flex items-center overflow-hidden rounded-full border border-edge">
         <button type="button" className={step} aria-label="One fewer" disabled={value <= 1} onClick={() => onChange(value - 1)}>
           −
         </button>
-        <output aria-live="polite" className="w-10 border-x border-ink text-center font-mono leading-[2.75rem] font-semibold tabular-nums">
+        <output aria-live="polite" className="w-10 border-x border-line text-center font-mono leading-[2.75rem] font-semibold tabular-nums">
           {value}
         </output>
         <button type="button" className={step} aria-label="One more" disabled={value >= 100} onClick={() => onChange(value + 1)}>
@@ -223,7 +223,7 @@ function OpenAmount({ board, own }: { board: PublicBoard; own: boolean }) {
               value={amount}
               onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))}
               placeholder="0.00"
-              className="text-lg font-bold tabular-nums"
+              className="text-title tabular-nums"
             />
           </Field>
           <div className="w-36">
@@ -275,8 +275,8 @@ function OpenAmount({ board, own }: { board: PublicBoard; own: boolean }) {
       <Stub>
         {value > 0 && (
           <div className="flex items-baseline justify-between">
-            <span className="font-mono text-[11px] tracking-wider text-muted uppercase">You pay</span>
-            <span className="text-xl font-bold tabular-nums">{formatFiat(value, currency)}</span>
+            <span className="font-mono text-eyebrow text-muted uppercase">You pay</span>
+            <span className="text-title tabular-nums">{formatFiat(value, currency)}</span>
           </div>
         )}
         {error && <Alert kind="error">{error}</Alert>}
@@ -380,7 +380,10 @@ function ProductPicker({ board, own }: { board: PublicBoard; own: boolean }) {
                   </span>
                   <span
                     aria-hidden
-                    className={cx("mt-1 flex h-5 w-5 shrink-0 items-center justify-center border border-ink", on && "bg-ink text-paper")}
+                    className={cx(
+                      "mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-ink",
+                      on && "bg-ink text-paper",
+                    )}
                   >
                     {on && "✓"}
                   </span>
@@ -474,10 +477,10 @@ function ProductPicker({ board, own }: { board: PublicBoard; own: boolean }) {
       <Stub>
         {product && (
           <div className="flex items-baseline justify-between gap-3">
-            <span className="min-w-0 truncate font-mono text-[11px] tracking-wider text-muted uppercase">
+            <span className="min-w-0 truncate font-mono text-eyebrow text-muted uppercase">
               {quantity > 1 ? `${quantity} × ${product.name}` : product.name}
             </span>
-            <span className="shrink-0 text-xl font-bold tabular-nums">{formatFiat(total, product.currency)}</span>
+            <span className="shrink-0 text-title tabular-nums">{formatFiat(total, product.currency)}</span>
           </div>
         )}
         {error && <Alert kind="error">{error}</Alert>}

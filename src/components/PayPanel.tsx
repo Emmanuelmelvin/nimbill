@@ -514,7 +514,7 @@ function GiftCardField({ inv, canAdd, onChanged }: { inv: PublicInvoice; canAdd:
             )}
             <p className="flex items-baseline justify-between">
               <span className="text-muted">Left to pay</span>
-              <span className="text-lg font-bold tabular-nums">{formatFiat(inv.amountDue, inv.currency)}</span>
+              <span className="text-title tabular-nums">{formatFiat(inv.amountDue, inv.currency)}</span>
             </p>
           </div>
           {!open && error && <p className="text-sm font-medium">{error}</p>}
@@ -641,7 +641,7 @@ function PreviewBox({
         </div>
         <div className="flex items-baseline justify-between gap-3 border-t border-line pt-1.5">
           <dt className="font-semibold">Left to pay</dt>
-          <dd className="text-lg font-bold tabular-nums">{formatFiat(preview.leftToPay, preview.currency)}</dd>
+          <dd className="text-title tabular-nums">{formatFiat(preview.leftToPay, preview.currency)}</dd>
         </div>
       </dl>
       <p className="text-xs text-muted">
@@ -765,7 +765,7 @@ function TipPicker({
             <span className="text-muted">
               {formatFiat(inv.amountDue, inv.currency)} + {formatFiat(tip, inv.currency)} tip
             </span>
-            <span className="font-bold tabular-nums">{formatFiat(cents(Number(inv.amountDue) + tip), inv.currency)}</span>
+            <span className="font-semibold tabular-nums">{formatFiat(cents(Number(inv.amountDue) + tip), inv.currency)}</span>
           </p>
         )
       )}
@@ -791,8 +791,8 @@ function QuoteBox({
   return (
     <div className="space-y-3">
       <Card as="div" tone="inverse" padding="sm">
-        <p className="font-mono text-[11px] tracking-wider text-paper/70 uppercase">You pay</p>
-        <p className="mt-1 text-3xl font-bold tabular-nums">
+        <p className="font-mono text-eyebrow text-paper/70 uppercase">You pay</p>
+        <p className="mt-1 text-headline tabular-nums">
           <CoinAmount units={quote.amount} asset={quote.asset} />
         </p>
         <p className="mt-1 text-sm text-paper/70">
@@ -823,7 +823,7 @@ function ExternalWallet({ quote, onSent }: { quote: Quote; onSent: () => void })
   const uri = nimiqPaymentUri(quote.recipient, quote.amount, quote.memo);
   return (
     <div className="space-y-3">
-      <div className="flex justify-center border border-line bg-paper p-4">
+      <div className="flex justify-center rounded-2xl border border-line bg-paper p-4">
         <QRCodeSVG value={uri} size={200} level="M" />
       </div>
       <AnchorButton href={uri} variant="secondary" block>

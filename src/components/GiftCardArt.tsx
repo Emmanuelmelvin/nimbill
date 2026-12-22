@@ -63,7 +63,7 @@ const LEDGER: CSSProperties = {
 
 function Stamp({ children }: { children: ReactNode }) {
   return (
-    <span className="absolute top-1/2 left-1/2 z-20 -translate-x-1/2 -translate-y-1/2 -rotate-12 rounded-[6px] border-2 border-ink bg-paper px-3 py-1 font-mono text-xs font-bold tracking-[0.2em] whitespace-nowrap text-ink uppercase shadow-sm">
+    <span className="absolute top-1/2 left-1/2 z-20 -translate-x-1/2 -translate-y-1/2 -rotate-12 rounded-[6px] border-2 border-ink bg-paper px-3 py-1 font-mono text-xs font-semibold tracking-[0.2em] whitespace-nowrap text-ink uppercase shadow-sm">
       {children}
     </span>
   );
@@ -152,8 +152,8 @@ export function GiftCardArt({
           <span
             aria-hidden
             className={cx(
-              "absolute top-3 right-3 rotate-6 rounded-[6px] border-2 border-ink bg-paper font-mono font-bold tracking-[0.2em] uppercase",
-              sm ? "px-1.5 py-0.5 text-[9px]" : "px-2 py-1 text-[11px]",
+              "absolute top-3 right-3 rotate-6 rounded-[6px] border-2 border-ink bg-paper font-mono font-semibold tracking-[0.2em] uppercase",
+              sm ? "px-1.5 py-0.5 text-caption" : "px-2 py-1 text-caption",
             )}
           >
             Prepaid
@@ -162,9 +162,9 @@ export function GiftCardArt({
 
         <div className="relative z-10 flex h-full flex-col justify-between">
           <div className={cx("min-w-0", gift ? "max-w-[62%]" : "max-w-[70%]")}>
-            <span className={cx("block truncate font-bold tracking-tight", sm ? "text-sm" : "text-lg")}>{merchantName}</span>
+            <span className={cx("block truncate font-semibold tracking-tight", sm ? "text-sm" : "text-lg")}>{merchantName}</span>
             <span
-              className={cx("block font-mono tracking-[0.18em] uppercase", sm ? "text-[8px]" : "text-[10px]", !gift && "text-muted")}
+              className={cx("block font-mono tracking-[0.18em] uppercase", sm ? "text-[8px]" : "text-eyebrow", !gift && "text-muted")}
               style={soft}
             >
               {label}
@@ -172,13 +172,10 @@ export function GiftCardArt({
           </div>
 
           <div className={cx("min-w-0", gift && "max-w-[70%]")}>
-            <span
-              className={cx("block font-mono tracking-wider uppercase", sm ? "text-[8px]" : "text-[10px]", !gift && "text-muted")}
-              style={soft}
-            >
+            <span className={cx("block font-mono uppercase", sm ? "text-[8px]" : "text-eyebrow", !gift && "text-muted")} style={soft}>
               {status === "pending" ? "Worth" : partly ? "Left to spend" : "Balance"}
             </span>
-            <span className={cx("block font-bold tracking-tight tabular-nums", sm ? "text-xl" : "text-3xl sm:text-4xl")}>
+            <span className={cx("block font-semibold tracking-tight tabular-nums", sm ? "text-xl" : "text-3xl sm:text-4xl")}>
               {formatFiat(status === "pending" ? amount : left, currency)}
             </span>
             {partly && !sm && (
@@ -189,9 +186,7 @@ export function GiftCardArt({
           </div>
 
           <div className="flex items-end justify-between gap-3">
-            <span className={cx("block min-w-0 truncate font-mono tracking-wider", sm ? "text-[9px]" : "text-xs sm:text-sm")}>
-              {shownCode}
-            </span>
+            <span className={cx("block min-w-0 truncate font-mono", sm ? "text-eyebrow" : "text-xs sm:text-sm")}>{shownCode}</span>
             {holder && !sm && (
               <span className={cx("block max-w-[40%] truncate text-right text-xs", !gift && "text-muted")} style={soft}>
                 {gift ? "For " : ""}
@@ -318,12 +313,12 @@ export function GiftTag({ to, message, from }: { to?: string | null; message?: s
       >
         <span aria-hidden className="absolute top-1/2 left-4 h-2.5 w-2.5 -translate-y-1/2 rounded-full border border-ink" />
         {to && (
-          <span className="block font-mono text-[10px] tracking-wider text-muted uppercase">
+          <span className="block font-mono text-eyebrow text-muted uppercase">
             To <span className="font-sans text-sm font-semibold tracking-normal text-ink normal-case">{to}</span>
           </span>
         )}
         {message && <span className="mt-1 block font-serif text-base break-words italic">&ldquo;{message}&rdquo;</span>}
-        {from && <span className="mt-1 block text-right font-mono text-[10px] tracking-wider text-muted uppercase">From {from}</span>}
+        {from && <span className="mt-1 block text-right font-mono text-eyebrow text-muted uppercase">From {from}</span>}
       </div>
     </div>
   );

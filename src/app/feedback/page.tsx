@@ -43,8 +43,8 @@ export default function FeedbackPage() {
         <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
           <a href={app} className="flex items-center gap-2 text-ink" aria-label="NimBill">
             <LogoMark />
-            <span className="text-lg font-bold tracking-tighter">NimBill</span>
-            <span className="ml-1 hidden font-mono text-[11px] font-medium tracking-wider text-muted uppercase sm:inline">Feedback</span>
+            <span className="text-title">NimBill</span>
+            <span className="ml-1 hidden font-mono text-eyebrow font-medium text-muted uppercase sm:inline">Feedback</span>
           </a>
           <a href={app} className={buttonStyles({ size: "sm", variant: "secondary" })}>
             Open NimBill
@@ -55,7 +55,7 @@ export default function FeedbackPage() {
       <main className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col gap-3 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] sm:px-6 lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-10 lg:py-8">
         <aside className="hidden min-h-0 overflow-y-auto lg:block">
           <Eyebrow>Feedback</Eyebrow>
-          <h1 className="mt-2 text-3xl leading-tight font-bold tracking-tight">Help shape NimBill</h1>
+          <h1 className="mt-2 text-headline">Help shape NimBill</h1>
           <p className="mt-3 text-muted">
             Everything people have told us, in the open. Vote for what you want most, and see what we&apos;re working on and what&apos;s
             fixed.
@@ -77,7 +77,7 @@ export default function FeedbackPage() {
         {/* Phones: the heading is for screen readers; the board's own bar says "Feedback". */}
         <h1 className="sr-only lg:hidden">NimBill feedback</h1>
         <FeedbackPayBar className="shrink-0 lg:hidden" />
-        <FeedbackBoard className="min-h-0 flex-1 border border-line lg:h-full" />
+        <FeedbackBoard className="min-h-0 flex-1 overflow-hidden rounded-2xl border border-line lg:h-full" />
       </main>
     </div>
   );

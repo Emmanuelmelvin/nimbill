@@ -258,7 +258,7 @@ function PaidBanner({
       <div aria-hidden className="mx-auto flex h-14 w-14 items-center justify-center bg-ink text-3xl text-paper">
         ✓
       </div>
-      <h2 className="mt-3 text-xl font-bold">{fresh ? "Payment confirmed!" : isOwner ? "You've been paid" : "Paid"}</h2>
+      <h2 className="mt-3 text-title">{fresh ? "Payment confirmed!" : isOwner ? "You've been paid" : "Paid"}</h2>
       {p ? (
         <>
           <p className="mt-1 text-muted">
@@ -267,7 +267,7 @@ function PaidBanner({
             {credit > 0 && ` (after the ${names.name})`}
             {Number(p.tip) > 0 && ` + ${formatFiat(p.tip!, inv.currency)} tip`} · {new Date(p.paidAt).toLocaleString()}
           </p>
-          <p className="mt-1 font-mono text-[11px] tracking-wider text-muted uppercase">
+          <p className="mt-1 font-mono text-eyebrow text-muted uppercase">
             Verified on the {p.asset === "NIM" ? "Nimiq" : "Polygon"} blockchain
           </p>
         </>
@@ -484,19 +484,19 @@ function SharePanel({
         {showQr ? "Hide QR code" : "Show QR code (in person)"}
       </Button>
       {showQr && url && (
-        <div className="flex flex-col items-center gap-2 border border-line py-4">
+        <div className="flex flex-col items-center gap-2 rounded-2xl border border-line py-4">
           <QRCodeSVG value={url} size={220} level="M" />
           <p className="text-xs text-muted">Client scans with their phone camera</p>
         </div>
       )}
       <div className="space-y-2 border-t border-line pt-3">
         <div>
-          <h3 className="font-bold">Or send just the Nimbill number</h3>
+          <h3 className="font-semibold">Or send just the Nimbill number</h3>
           <p className="mt-1 text-sm text-muted">
             No link needed. {inv.clientName} opens NimBill in Nimiq Pay, pastes this number under &ldquo;Pay an invoice&rdquo; and pays.
           </p>
         </div>
-        <CodeBlock className="text-center text-lg font-bold tracking-wider break-normal">{inv.nimbillNumber}</CodeBlock>
+        <CodeBlock className="text-center text-title tracking-wider break-normal">{inv.nimbillNumber}</CodeBlock>
         <CopyButton text={inv.nimbillNumber} label="Copy Nimbill number" block />
       </div>
       <Disclosure summary="More options">

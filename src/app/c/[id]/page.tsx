@@ -94,12 +94,12 @@ export default function ClaimChequePage() {
     <div className="pt-6">
       <Link href="/" className="mx-auto flex w-max items-center gap-2 text-ink" aria-label="NimBill home">
         <LogoMark size={24} />
-        <span className="font-bold tracking-tighter">NimBill</span>
+        <span className="font-semibold tracking-tighter">NimBill</span>
       </Link>
       <div className="mt-6">
         {error ? (
-          <div className="border border-ink p-6 text-center">
-            <p className="text-lg font-bold">{error.notFound ? "Cheque not found" : "Couldn't load this cheque"}</p>
+          <div className="rounded-2xl border border-line p-6 text-center">
+            <p className="text-title">{error.notFound ? "Cheque not found" : "Couldn't load this cheque"}</p>
             <p className="mt-1 text-sm text-muted">{error.notFound ? "Check the link or cheque code you were given." : error.message}</p>
             <LinkButton href="/cheques#cash" variant="secondary" size="sm" className="mt-4">
               Try another cheque code
@@ -286,8 +286,8 @@ function ChequeScreen({
 
       {cheque.status === "cashed" && (
         <Card tone="inverse" className="space-y-2 text-center">
-          <p className="font-mono text-[11px] tracking-wider text-paper/70 uppercase">Cashed</p>
-          <p className="text-2xl font-bold tabular-nums">
+          <p className="font-mono text-eyebrow text-paper/70 uppercase">Cashed</p>
+          <p className="text-title-lg tabular-nums">
             <CoinText>{displayAmount}</CoinText>
           </p>
           {cheque.claimedBy && (
@@ -397,7 +397,7 @@ function ChequeScreen({
                 <CoinText>Where should the NIM go?</CoinText>
               </p>
               {defaultMyAddress && !rawDest && (
-                <div className="flex items-center justify-between gap-3 border border-ink bg-subtle p-3">
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-ink bg-subtle p-3">
                   <div className="min-w-0">
                     <p className="text-xs text-muted">Your connected wallet</p>
                     <p className="truncate font-semibold">
@@ -405,7 +405,7 @@ function ChequeScreen({
                     </p>
                     <p className="font-mono text-xs text-muted">{shortAddress(defaultMyAddress)}</p>
                   </div>
-                  <span className="shrink-0 font-mono text-[11px] font-semibold">✓ READY</span>
+                  <span className="shrink-0 font-mono text-eyebrow font-semibold">✓ READY</span>
                 </div>
               )}
               <Field
@@ -425,13 +425,13 @@ function ChequeScreen({
                 />
               </Field>
               {maybeTag && !tagInvalid && tagLookup?.tag === maybeTag && tagLookup.owner && (
-                <div className="flex items-center gap-3 border border-ink p-3">
+                <div className="flex items-center gap-3 rounded-xl border border-ink p-3">
                   <Avatar src={tagLookup.owner.avatarUrl} name={tagLookup.owner.name} className="w-10 text-xl" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{tagLookup.owner.name}</p>
                     <p className="font-mono text-xs text-muted">{shortAddress(tagLookup.owner.address)}</p>
                   </div>
-                  <span className="shrink-0 font-mono text-[11px] font-semibold">✓ TAG</span>
+                  <span className="shrink-0 font-mono text-eyebrow font-semibold">✓ TAG</span>
                 </div>
               )}
               {maybeTag && (tagInvalid || (tagLookup?.tag === maybeTag && tagLookup.error)) && (
@@ -491,7 +491,7 @@ function ChequeScreen({
               </CoinText>
             </p>
             {cheque.htlc && refundSecret && (
-              <div className="flex items-center justify-between gap-3 border border-line p-2">
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-line p-2">
                 <p className="text-xs text-muted">Your refund key: only you have it. Keep a copy somewhere safe and never share it.</p>
                 <CopyButton text={refundSecret} label="Copy refund key" variant="secondary" size="sm" className="shrink-0" />
               </div>
@@ -572,9 +572,9 @@ export function WriterShareCard({ cheque, secret }: { cheque: PublicCheque; secr
         <CopyButton text={code} label="Copy code" variant="secondary" size="sm" className="min-h-11" />
       </div>
       {showQr && (
-        <div className="flex flex-col items-center gap-2 border border-line bg-paper p-4">
+        <div className="flex flex-col items-center gap-2 rounded-2xl border border-line bg-paper p-4">
           <QRCodeSVG value={url} size={180} level="M" />
-          <p className="font-mono text-[11px] text-muted">{cheque.number}</p>
+          <p className="font-mono text-eyebrow text-muted">{cheque.number}</p>
         </div>
       )}
     </Card>
