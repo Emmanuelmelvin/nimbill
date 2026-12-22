@@ -174,7 +174,7 @@ export function Dropdown<T extends string>({
           // Keep focus on the button while clicking or scrolling the list.
           onMouseDown={(e) => e.preventDefault()}
           className={cx(
-            "absolute top-full z-30 mt-1 max-h-72 max-w-[calc(100vw-2rem)] min-w-full origin-top animate-[pop_0.12s_ease-out] overflow-y-auto overscroll-contain border border-ink bg-paper py-1",
+            "absolute top-full z-30 mt-2 max-h-72 max-w-[calc(100vw-2rem)] min-w-full origin-top overflow-y-auto overscroll-contain rounded-xl bg-paper p-1 shadow-md motion-safe:animate-[pop_0.12s_ease-out]",
             size === "sm" ? "w-56" : "w-72",
             alignRight ? "right-0" : "left-0",
           )}
@@ -190,13 +190,13 @@ export function Dropdown<T extends string>({
                 onMouseMove={() => setActive(i)}
                 onClick={() => pick(i)}
                 className={cx(
-                  "flex cursor-pointer items-center gap-3",
+                  "flex cursor-pointer items-center gap-3 rounded-lg",
                   size === "sm" ? "min-h-10 px-3 text-sm" : "min-h-11 px-4",
                   i === active && "bg-subtle",
                 )}
               >
                 {o.icon}
-                <span className={cx(labels === "code" ? "w-10 shrink-0" : "min-w-0 flex-1 truncate", on ? "font-bold" : "font-medium")}>
+                <span className={cx(labels === "code" ? "w-10 shrink-0" : "min-w-0 flex-1 truncate", on ? "font-semibold" : "font-medium")}>
                   {o.label}
                 </span>
                 {o.detail && (
@@ -206,7 +206,14 @@ export function Dropdown<T extends string>({
                 )}
                 {on && (
                   <svg aria-hidden viewBox="0 0 16 16" className="ml-auto h-4 w-4 shrink-0">
-                    <path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square" />
+                    <path
+                      d="M3.5 8.5l3 3 6-6.5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
                   </svg>
                 )}
               </li>

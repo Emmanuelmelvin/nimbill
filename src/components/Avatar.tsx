@@ -14,7 +14,7 @@ export function Avatar({ src, name, className }: { src: string | null | undefine
   return (
     <span
       className={cx(
-        "flex aspect-square shrink-0 items-center justify-center overflow-hidden rounded-full border border-ink bg-ink font-mono font-bold text-paper",
+        "flex aspect-square shrink-0 items-center justify-center overflow-hidden rounded-full border border-ink bg-ink font-mono font-semibold text-paper",
         className,
       )}
     >

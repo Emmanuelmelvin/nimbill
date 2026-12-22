@@ -9,20 +9,20 @@ export type ButtonSize = "sm" | "md" | "lg" | "icon";
 type StyleProps = { variant?: ButtonVariant; size?: ButtonSize; block?: boolean };
 
 const BASE =
-  "inline-flex items-center justify-center gap-2 border text-center leading-snug font-semibold select-none transition-colors disabled:cursor-not-allowed disabled:opacity-40";
+  "inline-flex items-center justify-center gap-2 rounded-full border text-center leading-snug font-medium select-none transition-[background-color,border-color,color,scale] duration-150 ease-standard motion-safe:active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100";
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary: "border-ink bg-ink text-paper hover:bg-ink-soft",
-  secondary: "border-ink bg-paper text-ink hover:bg-subtle",
+  secondary: "border-edge bg-paper text-ink hover:border-ink hover:bg-subtle",
   ghost: "border-transparent bg-transparent text-ink hover:bg-subtle",
   // No red in a black & white UI: destructive actions are outlined and invert on hover.
   danger: "border-ink bg-paper text-ink hover:bg-ink hover:text-paper",
 };
 
 const SIZES: Record<ButtonSize, string> = {
-  sm: "min-h-9 px-3 py-1.5 text-sm",
-  md: "min-h-12 px-5 py-2 text-base",
-  lg: "min-h-14 px-6 py-2 text-lg",
+  sm: "min-h-9 px-4 py-1.5 text-sm",
+  md: "min-h-12 px-6 py-2 text-base",
+  lg: "min-h-14 px-7 py-2 text-body-lg",
   icon: "h-11 w-11 shrink-0 p-0",
 };
 

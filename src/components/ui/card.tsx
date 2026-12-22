@@ -6,13 +6,13 @@ export type CardTone = "default" | "strong" | "subtle" | "inverse";
 export type CardPadding = "none" | "sm" | "md";
 
 const TONES: Record<CardTone, string> = {
-  default: "border border-line bg-paper text-ink",
-  strong: "border border-ink bg-paper text-ink",
-  subtle: "border border-line bg-subtle text-ink",
-  inverse: "border border-ink bg-ink text-paper",
+  default: "rounded-2xl border border-line bg-paper text-ink",
+  strong: "rounded-2xl border border-ink bg-paper text-ink",
+  subtle: "rounded-2xl border border-transparent bg-subtle text-ink",
+  inverse: "rounded-2xl border border-ink bg-ink text-paper",
 };
 
-const PADDING: Record<CardPadding, string> = { none: "", sm: "p-4", md: "p-5" };
+const PADDING: Record<CardPadding, string> = { none: "", sm: "p-4", md: "p-6" };
 
 /** Class names for anything that should look like a card (e.g. a link row). */
 export function cardStyles({
@@ -21,7 +21,12 @@ export function cardStyles({
   interactive,
   className,
 }: { tone?: CardTone; padding?: CardPadding; interactive?: boolean; className?: string } = {}) {
-  return cx(TONES[tone], PADDING[padding], interactive && "transition-colors hover:border-ink", className);
+  return cx(
+    TONES[tone],
+    PADDING[padding],
+    interactive && "transition-[border-color,background-color] duration-150 hover:border-ink",
+    className,
+  );
 }
 
 type CardProps = HTMLAttributes<HTMLElement> & {
@@ -51,12 +56,15 @@ export function CardHeader({
   return (
     <div className={cx("flex items-start gap-3", className)}>
       {icon && (
-        <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center border border-current font-mono text-lg font-bold">
+        <span
+          aria-hidden
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-subtle font-mono text-lg font-medium text-ink"
+        >
           {icon}
         </span>
       )}
       <div className="min-w-0 flex-1">
-        <h2 className="text-lg leading-tight font-bold">{withCoins(title)}</h2>
+        <h2 className="text-title">{withCoins(title)}</h2>
         {description && <p className="mt-1 text-sm text-muted">{withCoins(description)}</p>}
       </div>
       {action}

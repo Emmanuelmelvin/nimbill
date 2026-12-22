@@ -21,7 +21,7 @@ export function Logo() {
   return (
     <Link href="/" className="flex items-center gap-2 text-ink" aria-label="NimBill home">
       <LogoMark />
-      <span className="text-lg font-bold tracking-tighter">NimBill</span>
+      <span className="text-lg font-semibold tracking-tighter">NimBill</span>
     </Link>
   );
 }
@@ -50,7 +50,7 @@ export function Header({ back }: { back?: string }) {
       {merchant && (
         <div className="flex items-center gap-2">
           {!back && (
-            <nav aria-label="Mode" className="grid grid-cols-2 border border-ink bg-paper p-0.5">
+            <nav aria-label="Mode" className="grid grid-cols-2 gap-0.5 rounded-full bg-subtle p-1">
               {MODES.map((m) => {
                 const on = (m.href === "/board") === board;
                 return (
@@ -59,8 +59,8 @@ export function Header({ back }: { back?: string }) {
                     href={m.href}
                     aria-current={on ? "page" : undefined}
                     className={cx(
-                      "flex h-8 items-center justify-center px-2.5 font-mono text-[11px] font-semibold tracking-wider uppercase transition-colors",
-                      on ? "bg-ink text-paper" : "text-ink hover:bg-subtle",
+                      "flex h-8 items-center justify-center rounded-full px-3 font-mono text-eyebrow uppercase transition-[background-color,color] duration-150",
+                      on ? "bg-ink text-paper" : "text-ink hover:bg-paper",
                     )}
                   >
                     {m.label}
@@ -92,8 +92,8 @@ export function Header({ back }: { back?: string }) {
 export function PageTitle({ title, description, className }: { title: ReactNode; description?: ReactNode; className?: string }) {
   return (
     <div className={cx("mb-5", className)}>
-      <h1 className="text-2xl leading-tight font-bold tracking-tight">{withCoins(title)}</h1>
-      {description && <p className="mt-1 text-sm text-muted">{withCoins(description)}</p>}
+      <h1 className="text-headline">{withCoins(title)}</h1>
+      {description && <p className="mt-2 text-sm text-muted">{withCoins(description)}</p>}
     </div>
   );
 }
@@ -132,7 +132,7 @@ export function Disclosure({ summary, children, className }: { summary: ReactNod
     <details className={cx("group border-t border-line", className)}>
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-sm font-medium">
         {withCoins(summary)}
-        <span aria-hidden className="font-mono text-base transition-transform group-open:rotate-45">
+        <span aria-hidden className="font-mono text-base transition-transform duration-200 ease-out group-open:rotate-45">
           +
         </span>
       </summary>
@@ -205,28 +205,28 @@ export function TabBar({ tabs = TABS }: { tabs?: Tab[] }) {
       <nav
         aria-label="Main"
         className={cx(
-          "no-print fixed inset-x-0 bottom-0 z-20 border-t border-ink bg-paper pb-[max(var(--safe-area-inset-bottom,0px),env(safe-area-inset-bottom,0px))]",
-          "lg:inset-x-auto lg:top-24 lg:bottom-auto lg:left-[calc(50%+19.5rem)] lg:w-40 lg:border lg:pb-0",
+          "no-print fixed inset-x-0 bottom-0 z-20 border-t border-line bg-paper/95 pb-[max(var(--safe-area-inset-bottom,0px),env(safe-area-inset-bottom,0px))] backdrop-blur-md",
+          "lg:inset-x-auto lg:top-24 lg:bottom-auto lg:left-[calc(50%+19.5rem)] lg:w-44 lg:rounded-2xl lg:border lg:bg-paper lg:p-1.5 lg:pb-1.5 lg:backdrop-blur-none",
         )}
       >
-        <ul className={cx("mx-auto grid max-w-xl lg:grid-cols-1", COLS[tabs.length])}>
-          {tabs.map((t, i) => {
+        <ul className={cx("mx-auto grid max-w-xl gap-1 px-2 py-1.5 lg:grid-cols-1 lg:p-0", COLS[tabs.length])}>
+          {tabs.map((t) => {
             // A tab whose path starts another tab's ("/board" and "/board/products") only matches exactly.
             const on = tabs.some((o) => o.href !== t.href && o.href.startsWith(t.href)) ? path === t.href : path.startsWith(t.href);
             return (
-              <li key={t.href} className={cx(i > 0 && "border-l border-line lg:border-t lg:border-l-0")}>
+              <li key={t.href}>
                 <Link
                   href={t.href}
                   aria-current={on ? "page" : undefined}
                   className={cx(
-                    "flex h-14 flex-col items-center justify-center gap-0.5 transition-colors lg:h-12 lg:flex-row lg:justify-start lg:gap-3 lg:px-4",
+                    "flex h-[3.25rem] flex-col items-center justify-center gap-0.5 rounded-2xl transition-[background-color,color] duration-150 lg:h-11 lg:flex-row lg:justify-start lg:gap-3 lg:rounded-xl lg:px-3",
                     on ? "bg-ink text-paper" : "text-ink hover:bg-subtle",
                   )}
                 >
                   <svg aria-hidden {...TAB_ICON}>
                     {t.icon}
                   </svg>
-                  <span className="font-mono text-[11px] font-semibold tracking-wider uppercase lg:text-xs">{t.label}</span>
+                  <span className="font-mono text-eyebrow uppercase lg:text-label lg:tracking-normal lg:normal-case">{t.label}</span>
                 </Link>
               </li>
             );

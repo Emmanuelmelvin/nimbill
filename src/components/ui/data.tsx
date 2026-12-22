@@ -5,7 +5,7 @@ import { cx } from "./cx";
 
 /** Small uppercase label above a value. */
 export function Eyebrow({ children, className }: { children: ReactNode; className?: string }) {
-  return <p className={cx("font-mono text-[11px] font-medium tracking-wider text-muted uppercase", className)}>{withCoins(children)}</p>;
+  return <p className={cx("font-mono text-eyebrow text-muted uppercase", className)}>{withCoins(children)}</p>;
 }
 
 /** A number with a label, for summaries and dashboards. */
@@ -13,8 +13,8 @@ export function Stat({ label, value, sub, className }: { label: ReactNode; value
   return (
     <div className={cardStyles({ padding: "sm", className })}>
       <Eyebrow>{label}</Eyebrow>
-      <p className="mt-1.5 text-xl leading-tight font-bold break-words tabular-nums">{withCoins(value)}</p>
-      {sub && <p className="mt-0.5 text-xs text-muted">{withCoins(sub)}</p>}
+      <p className="mt-2 text-title-lg break-words tabular-nums">{withCoins(value)}</p>
+      {sub && <p className="mt-1 text-caption text-muted">{withCoins(sub)}</p>}
     </div>
   );
 }
@@ -38,7 +38,7 @@ export function DescriptionList({ rows, className }: { rows: DescriptionRow[]; c
 
 /** Monospace box for links, addresses and hashes. */
 export function CodeBlock({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cx("border border-line bg-subtle p-3 font-mono text-xs break-all", className)}>{children}</div>;
+  return <div className={cx("rounded-xl bg-subtle p-4 font-mono text-xs break-all", className)}>{children}</div>;
 }
 
 export function Divider({ className }: { className?: string }) {

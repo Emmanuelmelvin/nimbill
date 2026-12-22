@@ -4,12 +4,16 @@ import { cx } from "./cx";
 
 const SPINNER_SIZES = { sm: "h-4 w-4 border-2", md: "h-5 w-5 border-2", lg: "h-8 w-8 border-[3px]" };
 
-/** A square spinner in the current text color. */
+/** A round spinner in the current text color. It turns only when motion is allowed. */
 export function Spinner({ size = "md", className }: { size?: keyof typeof SPINNER_SIZES; className?: string }) {
   return (
     <span
       aria-hidden
-      className={cx("inline-block shrink-0 animate-spin border-current border-r-transparent", SPINNER_SIZES[size], className)}
+      className={cx(
+        "inline-block shrink-0 rounded-full border-current border-r-transparent motion-safe:animate-spin",
+        SPINNER_SIZES[size],
+        className,
+      )}
     />
   );
 }
@@ -27,7 +31,7 @@ export function Loader({ label = "Loading", compact, className }: { label?: stri
 export type AlertKind = "info" | "success" | "warn" | "error";
 
 const ALERTS: Record<AlertKind, { box: string; icon: string }> = {
-  info: { box: "border-line bg-subtle text-ink", icon: "i" },
+  info: { box: "border-transparent bg-subtle text-ink", icon: "i" },
   success: { box: "border-ink bg-paper text-ink", icon: "✓" },
   warn: { box: "border-dashed border-ink bg-paper text-ink", icon: "!" },
   error: { box: "border-ink bg-ink text-paper", icon: "✕" },
@@ -49,16 +53,16 @@ export function Alert({
   return (
     <div
       role={kind === "error" ? "alert" : "status"}
-      className={cx("flex gap-3 border px-4 py-3 text-sm leading-relaxed", a.box, className)}
+      className={cx("flex gap-3 rounded-2xl border px-4 py-3 text-sm leading-relaxed", a.box, className)}
     >
       <span
         aria-hidden
-        className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center border border-current font-mono text-xs leading-none font-bold"
+        className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-current font-mono text-xs leading-none font-semibold"
       >
         {a.icon}
       </span>
       <div className="min-w-0 flex-1">
-        {title && <p className="font-semibold">{withCoins(title)}</p>}
+        {title && <p className="font-medium">{withCoins(title)}</p>}
         {withCoins(children)}
       </div>
     </div>
@@ -71,14 +75,14 @@ const BADGES: Record<BadgeVariant, string> = {
   solid: "border-ink bg-ink text-paper",
   outline: "border-ink bg-paper text-ink",
   strong: "border-2 border-ink bg-paper text-ink",
-  muted: "border-line bg-subtle text-muted",
+  muted: "border-transparent bg-subtle text-muted",
 };
 
 export function Badge({ variant = "outline", children, className }: { variant?: BadgeVariant; children: ReactNode; className?: string }) {
   return (
     <span
       className={cx(
-        "inline-flex shrink-0 items-center border px-2 py-0.5 font-mono text-[11px] font-semibold tracking-wider whitespace-nowrap uppercase",
+        "inline-flex min-h-5 shrink-0 items-center rounded-full border px-2.5 py-0.5 font-mono text-eyebrow whitespace-nowrap uppercase",
         BADGES[variant],
         className,
       )}
@@ -90,8 +94,8 @@ export function Badge({ variant = "outline", children, className }: { variant?: 
 
 export function EmptyState({ title, description, action }: { title: ReactNode; description?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="border border-dashed border-edge px-5 py-10 text-center">
-      <p className="font-semibold">{withCoins(title)}</p>
+    <div className="rounded-2xl border border-dashed border-edge px-6 py-12 text-center">
+      <p className="text-title-sm">{withCoins(title)}</p>
       {description && <p className="mt-1 text-sm text-muted">{withCoins(description)}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>

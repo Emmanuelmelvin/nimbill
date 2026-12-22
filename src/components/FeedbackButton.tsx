@@ -60,9 +60,8 @@ export function FeedbackButton() {
       title="Send feedback"
       aria-busy={busy || undefined}
       className={cx(
-        // A black circle: the one round thing in NimBill, on purpose (globals.css squares everything else off,
-        // so the radius is set here as an arbitrary value). The thin white ring keeps it clear of black UI behind it.
-        "feedback-fab no-print fixed right-4 z-40 flex h-12 w-12 items-center justify-center rounded-[50%] border border-paper bg-ink text-paper shadow-[0_6px_20px_rgba(0,0,0,0.25)] transition-transform active:scale-95",
+        // A black circle. The thin white ring keeps it clear of black UI behind it.
+        "feedback-fab no-print fixed right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full border border-paper bg-ink text-paper shadow-[0_6px_20px_rgba(0,0,0,0.25)] transition-transform active:scale-95",
         busy && "opacity-70",
       )}
     >
