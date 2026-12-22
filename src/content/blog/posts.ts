@@ -2,8 +2,11 @@ import type { ComponentType } from "react";
 import GiftCards from "./gift-cards";
 import HowWeBuiltCheques from "./how-we-built-cheques";
 import MoneyInToMoneyOut from "./money-in-to-money-out";
+import NonCustodialForMerchants from "./non-custodial-for-merchants";
 import PayFromAnyChain from "./pay-from-any-chain";
 import PayWithNimBill from "./pay-with-nimbill";
+import StoreToPaidOrder from "./store-to-paid-order";
+import WhyNimiq from "./why-nimiq";
 
 // The blog: one TypeScript file per post in this folder, listed here newest first.
 // To add a post, write `<slug>.tsx` with a default-exported component for the body and add it below.
@@ -30,6 +33,45 @@ const cover = (slug: string, alt: string) => ({ src: `/blog/covers/${slug}.svg`,
 const MERCICHIDI = { name: "mercichidi", url: "https://x.com/mercichidi" };
 
 export const POSTS: Post[] = [
+  {
+    slug: "store-to-paid-order",
+    title: "From an empty store to a paid order: a Pay with NimBill tutorial",
+    description:
+      "A step-by-step guide, with code: claim a tag, turn on webhooks, create a signed invoice at checkout and mark the order paid when the invoice.paid webhook arrives. No SDK and no API key.",
+    date: "2026-12-22",
+    author: MERCICHIDI,
+    tags: ["Developers", "Tutorial"],
+    cover: cover(
+      "store-to-paid-order",
+      "Four numbered steps from an empty store to a paid order: claim a tag, turn on webhooks, create a signed invoice, receive invoice.paid",
+    ),
+    Body: StoreToPaidOrder,
+  },
+  {
+    slug: "why-nimiq",
+    title: "Why we're building NimBill on Nimiq",
+    description:
+      "Every NimBill payment carries its invoice inside the transaction, in a wallet ordinary people can use. Here is why we chose Nimiq, where NimBill stands today, and what the next six months could bring.",
+    date: "2026-12-22",
+    author: MERCICHIDI,
+    tags: ["Behind the Scenes"],
+    cover: cover("why-nimiq", "A NIM payment card carrying its invoice reference, with three milestones marked on a six-month road ahead"),
+    Body: WhyNimiq,
+  },
+  {
+    slug: "non-custodial-for-merchants",
+    title: "Non-custodial, in plain words: what it means for your money",
+    description:
+      "There is no NimBill balance. Your client's payment goes straight to your wallet, so nobody can freeze it or make you wait for a payout. What that means for a shop owner, and what it asks of you.",
+    date: "2026-12-22",
+    author: MERCICHIDI,
+    tags: ["Product"],
+    cover: cover(
+      "non-custodial-for-merchants",
+      "A payment going from a client's wallet straight to the merchant's wallet, with NimBill beside it holding only the receipt",
+    ),
+    Body: NonCustodialForMerchants,
+  },
   {
     slug: "gift-cards",
     title: "Gift cards and prepaid balances for your business",
