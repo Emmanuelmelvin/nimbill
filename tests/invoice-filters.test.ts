@@ -26,10 +26,32 @@ const inv = (o: Partial<FilterableInvoice> & { number: string }): FilterableInvo
 });
 const list = [
   inv({ number: "INV-001", clientName: "Acme Ltd", status: "paid", createdAt: at("2026-12-22"), usd: 300, total: "300.00" }),
-  inv({ number: "INV-002", clientName: "Beta Studio", dueDate: "2026-12-10", createdAt: at("2026-12-01"), items: [{ description: "Logo design" }] }),
-  inv({ number: "INV-003", clientName: "Acme Ltd", dueDate: "2026-12-30", currency: "NGN", total: "150000", usd: 90, createdAt: at("2026-10-15") }),
+  inv({
+    number: "INV-002",
+    clientName: "Beta Studio",
+    dueDate: "2026-12-10",
+    createdAt: at("2026-12-01"),
+    items: [{ description: "Logo design" }],
+  }),
+  inv({
+    number: "INV-003",
+    clientName: "Acme Ltd",
+    dueDate: "2026-12-30",
+    currency: "NGN",
+    total: "150000",
+    usd: 90,
+    createdAt: at("2026-10-15"),
+  }),
   inv({ number: "INV-004", clientName: "Gamma", status: "cancelled", createdAt: at("2025-11-02"), usd: 50 }),
-  inv({ number: "INV-005", clientName: "Delta", dueDate: "2026-12-05", currency: "NGN", total: "500000", usd: null, createdAt: at("2026-11-20") }),
+  inv({
+    number: "INV-005",
+    clientName: "Delta",
+    dueDate: "2026-12-05",
+    currency: "NGN",
+    total: "500000",
+    usd: null,
+    createdAt: at("2026-11-20"),
+  }),
 ];
 const q = (o: Partial<InvoiceQuery>): InvoiceQuery => ({ ...DEFAULT_QUERY, ...o });
 const numbers = (o: Partial<InvoiceQuery>) => filterInvoices(list, q(o), today).map((i) => i.number);

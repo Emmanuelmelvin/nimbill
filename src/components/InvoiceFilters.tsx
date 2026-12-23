@@ -1,14 +1,7 @@
 "use client";
 import { useId, useState, type ReactNode } from "react";
 import { Dropdown, Field, Input, SegmentedControl, TextButton, cx } from "@/components/ui";
-import {
-  activeFilterCount,
-  DATE_RANGES,
-  DEFAULT_QUERY,
-  SORT_ORDERS,
-  type InvoiceQuery,
-  type StatusFilter,
-} from "@/lib/invoice-filters";
+import { activeFilterCount, DATE_RANGES, DEFAULT_QUERY, SORT_ORDERS, type InvoiceQuery, type StatusFilter } from "@/lib/invoice-filters";
 
 const STATUS_LABELS: Record<StatusFilter, string> = {
   all: "All",
@@ -90,10 +83,20 @@ export function InvoiceFilters({
           onClick={() => setOpen((o) => !o)}
           className={cx(
             "inline-flex min-h-12 shrink-0 items-center gap-2 rounded-full border px-4 font-medium transition-[background-color,border-color,color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
-            open || active > 0 ? "border-ink bg-ink text-paper hover:bg-ink-soft" : "border-edge bg-paper text-ink hover:border-ink hover:bg-subtle",
+            open || active > 0
+              ? "border-ink bg-ink text-paper hover:bg-ink-soft"
+              : "border-edge bg-paper text-ink hover:border-ink hover:bg-subtle",
           )}
         >
-          <svg aria-hidden viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round">
+          <svg
+            aria-hidden
+            viewBox="0 0 20 20"
+            className="h-4 w-4"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.75"
+            strokeLinecap="round"
+          >
             <path d="M3 5h14M6 10h8M9 15h2" />
           </svg>
           <span>Filters</span>
@@ -106,30 +109,26 @@ export function InvoiceFilters({
         </button>
       </div>
 
+      <SegmentedControl label="Status" options={chips} value={query.status} onChange={(status) => set({ status })} />
+
       {open && (
         <div id={panelId} className="space-y-4 rounded-2xl bg-subtle p-4">
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <Field label="Created" size="sm">
-              <Dropdown
-                aria-label="Created"
-                labels="name"
-                options={DATE_RANGES}
-                value={query.range}
-                onChange={(range) => set({ range })}
-              />
+              <Dropdown aria-label="Created" labels="name" options={DATE_RANGES} value={query.range} onChange={(range) => set({ range })} />
             </Field>
             {currencies.length > 1 && (
               <Field label="Currency" size="sm">
                 <Dropdown
                   aria-label="Currency"
                   labels="name"
-                  options={[{ value: "all", label: "All currencies" }, ...currencies.map((c) => ({ value: c, label: c }))]}
+                  options={[{ value: "all", label: "All" }, ...currencies.map((c) => ({ value: c, label: c }))]}
                   value={query.currency}
                   onChange={(currency) => set({ currency })}
                 />
               </Field>
             )}
-            <Field label="Order" size="sm">
+            <Field label="Order" size="sm" className={currencies.length > 1 ? "col-span-2 sm:col-span-1" : undefined}>
               <Dropdown aria-label="Order" labels="name" options={SORT_ORDERS} value={query.sort} onChange={(sort) => set({ sort })} />
             </Field>
           </div>
@@ -145,7 +144,13 @@ export function InvoiceFilters({
                 />
               </Field>
               <Field label="To" htmlFor={`${panelId}-to`} size="sm">
-                <Input id={`${panelId}-to`} type="date" value={query.to} min={query.from || undefined} onChange={(e) => set({ to: e.target.value })} />
+                <Input
+                  id={`${panelId}-to`}
+                  type="date"
+                  value={query.to}
+                  min={query.from || undefined}
+                  onChange={(e) => set({ to: e.target.value })}
+                />
               </Field>
             </div>
           )}
@@ -162,8 +167,6 @@ export function InvoiceFilters({
           </div>
         </div>
       )}
-
-      <SegmentedControl label="Status" options={chips} value={query.status} onChange={(status) => set({ status })} />
     </div>
   );
 }

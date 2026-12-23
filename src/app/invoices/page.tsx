@@ -95,7 +95,6 @@ type ScheduleAction = "pause" | "resume" | "cancel" | "issue_now";
 const patchSchedule = (id: string, body: { action: ScheduleAction } | { action: "reschedule"; sendOn: string }) =>
   api<{ recurring: PublicRecurringInvoice; invoice: PublicInvoice | null }>(`/api/recurring/${id}`, { method: "PATCH", body });
 
-
 export default function Invoices() {
   return (
     <TabPage
@@ -242,47 +241,47 @@ function InvoiceList({
         </div>
       ) : (
         <>
-        <div className="flex min-h-9 items-center justify-between gap-3 px-1">
-          <p className="text-caption text-muted tabular-nums">
-            {shown.length} {shown.length === 1 ? "invoice" : "invoices"}
-            {totalUsd !== null && totalUsd > 0 && <> · {formatMoney(totalUsd, currency, fx)}</>}
-          </p>
-          {narrowed && (
-            <TextButton className="text-caption" onClick={clear}>
-              Clear
-            </TextButton>
-          )}
-        </div>
-        <Card as="div" padding="none">
-          <ul className="divide-y divide-line">
-            {shown.map((inv) => (
-              <li key={inv.id}>
-                <Link href={`/i/${inv.id}`} className="flex items-center justify-between gap-3 p-4 transition-colors hover:bg-subtle">
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold">{inv.clientName}</p>
-                    <p className="font-mono text-xs text-muted">
-                      {inv.number} · {new Date(inv.createdAt).toLocaleDateString()}
-                      {inv.sentBy === "recurring" ? " · Recurring" : inv.sentBy === "schedule" ? " · Scheduled" : ""}
-                    </p>
-                    {inv.status === "unpaid" && <ViewedStatus viewedAt={inv.viewedAt} className="mt-1" />}
-                  </div>
-                  <div className="flex shrink-0 flex-col items-end gap-1 text-right">
-                    <p className="font-semibold tabular-nums">{formatFiat(inv.total, inv.currency)}</p>
-                    {inv.payment ? (
-                      <p className="font-mono text-xs">
-                        <CoinAmount units={inv.payment.amount} asset={inv.payment.asset as "NIM" | "USDT"} />
+          <div className="flex min-h-9 items-center justify-between gap-3 px-1">
+            <p className="text-caption text-muted tabular-nums">
+              {shown.length} {shown.length === 1 ? "invoice" : "invoices"}
+              {totalUsd !== null && totalUsd > 0 && <> · {formatMoney(totalUsd, currency, fx)}</>}
+            </p>
+            {narrowed && (
+              <TextButton className="text-caption" onClick={clear}>
+                Clear
+              </TextButton>
+            )}
+          </div>
+          <Card as="div" padding="none">
+            <ul className="divide-y divide-line">
+              {shown.map((inv) => (
+                <li key={inv.id}>
+                  <Link href={`/i/${inv.id}`} className="flex items-center justify-between gap-3 p-4 transition-colors hover:bg-subtle">
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold">{inv.clientName}</p>
+                      <p className="font-mono text-xs text-muted">
+                        {inv.number} · {new Date(inv.createdAt).toLocaleDateString()}
+                        {inv.sentBy === "recurring" ? " · Recurring" : inv.sentBy === "schedule" ? " · Scheduled" : ""}
                       </p>
-                    ) : (
-                      <StatusBadge status={inv.status} dueDate={inv.dueDate} />
-                    )}
-                  </div>
-                </Link>
-                {/* Outside the row's link: buttons can't sit inside an <a>. */}
-                {isOverdue(inv, today) && <RemindMenu inv={inv} clientEmail={inv.clientEmail} className="px-4 pb-4" />}
-              </li>
-            ))}
-          </ul>
-        </Card>
+                      {inv.status === "unpaid" && <ViewedStatus viewedAt={inv.viewedAt} className="mt-1" />}
+                    </div>
+                    <div className="flex shrink-0 flex-col items-end gap-1 text-right">
+                      <p className="font-semibold tabular-nums">{formatFiat(inv.total, inv.currency)}</p>
+                      {inv.payment ? (
+                        <p className="font-mono text-xs">
+                          <CoinAmount units={inv.payment.amount} asset={inv.payment.asset as "NIM" | "USDT"} />
+                        </p>
+                      ) : (
+                        <StatusBadge status={inv.status} dueDate={inv.dueDate} />
+                      )}
+                    </div>
+                  </Link>
+                  {/* Outside the row's link: buttons can't sit inside an <a>. */}
+                  {isOverdue(inv, today) && <RemindMenu inv={inv} clientEmail={inv.clientEmail} className="px-4 pb-4" />}
+                </li>
+              ))}
+            </ul>
+          </Card>
         </>
       )}
     </section>

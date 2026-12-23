@@ -8,7 +8,8 @@ export type FilterableInvoice = {
   clientName: string;
   clientEmail?: string | null;
   items?: readonly { description: string }[];
-  status: "unpaid" | "paid" | "cancelled" | "expired" | (string & {});
+  /** "unpaid", "paid", "cancelled" or "expired". */
+  status: string;
   dueDate: string | null;
   createdAt: string;
   currency: string;
@@ -151,6 +152,8 @@ export function filterInvoices<T extends FilterableInvoice>(list: readonly T[], 
   );
 }
 
+const STATUS_KEYS = new Set(["unpaid", "paid", "cancelled", "expired"]);
+
 /** How many invoices each status chip would show with the other filters as they are. */
 export function countByStatus(list: readonly FilterableInvoice[], q: InvoiceQuery, today: string): Record<StatusFilter, number> {
   const counts: Record<StatusFilter, number> = {
@@ -166,7 +169,7 @@ export function countByStatus(list: readonly FilterableInvoice[], q: InvoiceQuer
   for (const i of list) {
     if (!matchesRefinements(i, q, today)) continue;
     counts.all += 1;
-    if (i.status === "unpaid" || i.status === "paid" || i.status === "cancelled" || i.status === "expired") counts[i.status] += 1;
+    if (STATUS_KEYS.has(i.status)) counts[i.status as StatusFilter] += 1;
     if (isOverdue(i, today)) counts.overdue += 1;
   }
   return counts;
