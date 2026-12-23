@@ -4,7 +4,7 @@ import { withCoins } from "./coins";
 import { cx } from "./cx";
 import { Spinner } from "./feedback";
 
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "inverse" | "inverseOutline";
+export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "inverse" | "inverseOutline" | "onAccent" | "onAccentOutline";
 export type ButtonSize = "sm" | "md" | "lg" | "icon";
 type StyleProps = { variant?: ButtonVariant; size?: ButtonSize; block?: boolean };
 
@@ -20,6 +20,9 @@ const VARIANTS: Record<ButtonVariant, string> = {
   // For dark (ink) sections, like the landing page's hero: a white filled button and an outlined one.
   inverse: "border-paper bg-paper text-ink hover:border-subtle hover:bg-subtle",
   inverseOutline: "border-paper/30 bg-transparent text-paper hover:border-paper hover:bg-paper/10",
+  // For the accent tile (black on light, gold on dark): a filled button and an outlined one.
+  onAccent: "border-on-accent bg-on-accent text-accent hover:bg-on-accent/85",
+  onAccentOutline: "border-on-accent/35 bg-transparent text-on-accent hover:border-on-accent hover:bg-on-accent/10",
 };
 
 const SIZES: Record<ButtonSize, string> = {

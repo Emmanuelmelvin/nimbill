@@ -15,7 +15,11 @@ export default function Withdraw() {
     posthog.capture("withdraw_screen_viewed");
   }, []);
   return (
-    <TabPage title="Withdraw" description="Payments land in your own wallet, so your NIM and USDT are already yours to move.">
+    <TabPage
+      back="/wallet"
+      title="Withdraw"
+      description="Payments land in your own wallet, so your NIM and USDT are already yours to move."
+    >
       <div className="space-y-4">
         <SegmentedControl<Tab>
           label="Withdraw to"

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useSession } from "@/lib/client/session";
 import { LinkButton } from "./button";
 import { withCoins } from "./coins";
@@ -26,15 +26,8 @@ export function Logo() {
   );
 }
 
-const MODES = [
-  { href: "/", label: "Account" },
-  { href: "/board", label: "Board" },
-] as const;
-
 export function Header({ back }: { back?: string }) {
   const { merchant } = useSession();
-  const path = usePathname();
-  const board = path.startsWith("/board");
   return (
     <header className="no-print mb-6 flex h-16 items-center justify-between gap-2 border-b border-line">
       <div className="flex items-center gap-1">
@@ -49,26 +42,6 @@ export function Header({ back }: { back?: string }) {
       </div>
       {merchant && (
         <div className="flex items-center gap-2">
-          {!back && (
-            <nav aria-label="Mode" className="grid grid-cols-2 gap-0.5 rounded-full bg-subtle p-1">
-              {MODES.map((m) => {
-                const on = (m.href === "/board") === board;
-                return (
-                  <Link
-                    key={m.href}
-                    href={m.href}
-                    aria-current={on ? "page" : undefined}
-                    className={cx(
-                      "flex h-8 items-center justify-center rounded-full px-3 font-mono text-eyebrow uppercase transition-[background-color,color] duration-150",
-                      on ? "bg-ink text-paper" : "text-ink hover:bg-paper",
-                    )}
-                  >
-                    {m.label}
-                  </Link>
-                );
-              })}
-            </nav>
-          )}
           <LinkButton
             href="/settings"
             variant="secondary"
@@ -141,7 +114,7 @@ export function Disclosure({ summary, children, className }: { summary: ReactNod
   );
 }
 
-/** Kept as a no-op export: the Account | Board mode switcher now lives directly inside `Header`. */
+/** Kept as a no-op export: there is one set of tabs now, so nothing to switch between. */
 export function ModeSwitch() {
   return null;
 }
@@ -156,99 +129,191 @@ export const TAB_ICON = {
   strokeLinecap: "square",
 } as const;
 
-type Tab = { href: string; label: string; icon: ReactNode };
+type Tab = { href: string; label: string; icon: ReactNode; /** Other pages that belong under this tab. */ also?: string[] };
 
-/** The invoicing side's tabs. */
+/** The app's four places. The + button between them opens everything you can start (see NewMenu). */
 export const TABS: Tab[] = [
   { href: "/", label: "Home", icon: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /> },
   { href: "/invoices", label: "Invoices", icon: <path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6" /> },
-  { href: "/cheques", label: "Cheques", icon: <path d="M3 6h18v12H3zM7 10h6M7 14h4M15 14h2" /> },
-  { href: "/save", label: "Goals", icon: <path d="M12 3v18M3 12h18M5 5h14v14H5z" /> },
-  { href: "/withdraw", label: "Withdraw", icon: <path d="M12 4v12M7 11l5 5 5-5M4 20h16" /> },
-];
-
-/** The board side's tabs (see ModeSwitch). */
-export const BOARD_TABS: Tab[] = [
   {
     href: "/board",
-    label: "My link",
+    label: "Board",
+    also: ["/board/"],
     icon: <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />,
   },
-  { href: "/board/products", label: "Products", icon: <path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10" /> },
-  {
-    href: "/board/gift-cards",
-    label: "Gift cards",
-    icon: (
-      <path d="M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8C9 8 7 6.5 7 5a2 2 0 0 1 4 0c0 1.5 1 3 1 3zm0 0c3 0 5-1.5 5-3a2 2 0 0 0-4 0c0 1.5-1 3-1 3z" />
-    ),
-  },
-  { href: "/board/orders", label: "Orders", icon: <path d="M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1" /> },
+  { href: "/wallet", label: "Wallet", also: ["/cheques", "/save", "/withdraw"], icon: <path d="M3 7h18v13H3zM16 13h2M5 7l2-3h10l2 3" /> },
 ];
 
-const COLS: Record<number, string> = { 3: "grid-cols-3", 4: "grid-cols-4", 5: "grid-cols-5" };
+/** @deprecated The board no longer has its own tabs; kept so old imports still build. */
+export const BOARD_TABS = TABS;
+
+function isOn(tab: Tab, path: string) {
+  if (tab.href === "/") return path === "/";
+  return path === tab.href || (tab.also ?? []).some((p) => (p.endsWith("/") ? path.startsWith(p) : path === p));
+}
+
+type Action = { label: string; detail: string; href: string; icon: ReactNode };
+
+/** Everything you can start from anywhere, behind the + button. */
+const ACTIONS: Action[] = [
+  { label: "New invoice", detail: "Bill a client in NIM or USDT", href: "/new", icon: <path d="M12 5v14M5 12h14" /> },
+  { label: "Send", detail: "To anyone on NimBill, by their tag", href: "/send", icon: <path d="M7 17L17 7M9 7h8v8" /> },
+  { label: "Pay", detail: "An invoice, by its number", href: "/pay", icon: <path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6" /> },
+  {
+    label: "Write a cheque",
+    detail: "Send NIM as a link or QR code",
+    href: "/cheques",
+    icon: <path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" />,
+  },
+  {
+    label: "Cash a cheque",
+    detail: "Paste a code or open a link",
+    href: "/cheques#cash",
+    icon: (
+      <>
+        <path d="M3 7h18v10H3z" />
+        <circle cx="12" cy="12" r="2" />
+      </>
+    ),
+  },
+];
+
+/** The + button's sheet: slides up on phones, a small window on wider screens. Built on <dialog>. */
+function NewMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = dialog.current;
+    if (!d) return;
+    if (open && !d.open) d.showModal();
+    if (!open && d.open) d.close();
+  }, [open]);
+  return (
+    <dialog
+      ref={dialog}
+      aria-labelledby="new-menu-title"
+      onClose={onClose}
+      onClick={(e) => e.target === dialog.current && dialog.current?.close()}
+      className={cx(
+        "fixed m-0 mt-auto w-full max-w-none rounded-t-3xl border-t border-line bg-paper p-0 text-ink",
+        // Always a dark scrim, in either theme (ink is near-white in the dark one).
+        "sheet-up backdrop:bg-black/60 sm:m-auto sm:max-w-sm sm:rounded-3xl sm:border",
+      )}
+    >
+      <div className="p-4 pb-[max(1rem,var(--safe-area-inset-bottom,0px),env(safe-area-inset-bottom,0px))]">
+        <div className="mb-2 flex items-center justify-between px-2">
+          <h2 id="new-menu-title" className="text-title">
+            Start something
+          </h2>
+          <button
+            type="button"
+            onClick={() => dialog.current?.close()}
+            aria-label="Close"
+            className="flex h-11 w-11 items-center justify-center rounded-full transition-colors duration-150 hover:bg-subtle"
+          >
+            <svg aria-hidden {...TAB_ICON} width={18} height={18}>
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        </div>
+        <ul className="space-y-1">
+          {ACTIONS.map((a, i) => (
+            <li key={a.href}>
+              <Link
+                href={a.href}
+                onClick={() => dialog.current?.close()}
+                className="flex min-h-14 items-center gap-3 rounded-xl px-2 py-2 transition-colors duration-150 hover:bg-subtle"
+              >
+                <span
+                  aria-hidden
+                  className={cx(
+                    "flex h-11 w-11 shrink-0 items-center justify-center rounded-full",
+                    i === 0 ? "bg-accent text-on-accent" : "bg-subtle text-ink",
+                  )}
+                >
+                  <svg {...TAB_ICON} width={20} height={20}>
+                    {a.icon}
+                  </svg>
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-title-sm">{a.label}</span>
+                  <span className="block text-body-sm text-muted">{a.detail}</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </dialog>
+  );
+}
 
 /**
- * The signed-in app's main navigation: a bar along the bottom on phones (where NimBill mostly
- * runs, inside Nimiq Pay), a rail to the right of the page on wide screens.
+ * The signed-in app's main navigation: a floating dock along the bottom on phones (where NimBill
+ * mostly runs, inside Nimiq Pay), a rail down the left on wide screens. Four places and a + button.
  */
-export function TabBar({ tabs = TABS }: { tabs?: Tab[] }) {
+export function TabBar() {
   const path = usePathname();
+  const [menu, setMenu] = useState(false);
+  const item = (t: Tab) => {
+    const on = isOn(t, path);
+    return (
+      <li key={t.href}>
+        <Link
+          href={t.href}
+          aria-current={on ? "page" : undefined}
+          aria-label={t.label}
+          title={t.label}
+          className={cx(
+            "flex h-12 w-14 items-center justify-center rounded-full transition-[background-color,color] duration-150 lg:h-12 lg:w-12",
+            on ? "bg-dock-on text-dock-on-fg" : "text-dock-muted hover:text-dock-on-fg",
+          )}
+        >
+          <svg aria-hidden {...TAB_ICON}>
+            {t.icon}
+          </svg>
+        </Link>
+      </li>
+    );
+  };
   return (
     <>
-      {/* Keeps the last bit of the page clear of the fixed bar. */}
+      {/* Keeps the last bit of the page clear of the floating dock. */}
       <div
         aria-hidden
-        className="no-print h-[calc(4rem+max(var(--safe-area-inset-bottom,0px),env(safe-area-inset-bottom,0px)))] lg:hidden"
+        className="no-print h-[calc(6rem+max(var(--safe-area-inset-bottom,0px),env(safe-area-inset-bottom,0px)))] lg:hidden"
       />
       {/* The larger of Nimiq Pay's injected inset and the browser's own: Nimiq Pay may report 0 while
           the web view still runs under the system gesture bar (Android edge to edge). */}
       <nav
         aria-label="Main"
         className={cx(
-          "no-print fixed inset-x-0 bottom-0 z-20 border-t border-line bg-paper/95 pb-[max(var(--safe-area-inset-bottom,0px),env(safe-area-inset-bottom,0px))] backdrop-blur-md",
-          "lg:inset-x-auto lg:top-24 lg:bottom-auto lg:left-[calc(50%+19.5rem)] lg:w-44 lg:rounded-2xl lg:border lg:bg-paper lg:p-1.5 lg:pb-1.5 lg:backdrop-blur-none",
+          "no-print fixed inset-x-0 bottom-[calc(0.75rem+max(var(--safe-area-inset-bottom,0px),env(safe-area-inset-bottom,0px)))] z-20 flex justify-center px-4",
+          "lg:inset-x-auto lg:top-1/2 lg:bottom-auto lg:left-6 lg:-translate-y-1/2 lg:px-0",
         )}
       >
-        <ul className={cx("mx-auto grid max-w-xl gap-1 px-2 py-1.5 lg:grid-cols-1 lg:p-0", COLS[tabs.length])}>
-          {tabs.map((t) => {
-            // A tab whose path starts another tab's ("/board" and "/board/products") only matches exactly.
-            const on = tabs.some((o) => o.href !== t.href && o.href.startsWith(t.href)) ? path === t.href : path.startsWith(t.href);
-            return (
-              <li key={t.href}>
-                <Link
-                  href={t.href}
-                  aria-current={on ? "page" : undefined}
-                  // Phones: the highlight is a pill behind the icon only, so the label never sits
-                  // flush against its edges. The side rail (lg) highlights the whole row.
-                  className={cx(
-                    "group flex h-[3.25rem] flex-col items-center justify-center gap-1 text-ink transition-[background-color,color] duration-150 lg:h-11 lg:flex-row lg:justify-start lg:gap-3 lg:rounded-xl lg:px-3",
-                    on ? "lg:bg-ink lg:text-paper" : "lg:hover:bg-subtle",
-                  )}
-                >
-                  <span
-                    className={cx(
-                      "flex h-7 w-14 items-center justify-center rounded-full transition-[background-color,color] duration-150 lg:h-auto lg:w-auto lg:bg-transparent lg:text-inherit",
-                      on ? "bg-ink text-paper" : "group-hover:bg-subtle",
-                    )}
-                  >
-                    <svg aria-hidden {...TAB_ICON}>
-                      {t.icon}
-                    </svg>
-                  </span>
-                  <span
-                    className={cx(
-                      "font-mono text-eyebrow uppercase lg:text-label lg:tracking-normal lg:normal-case",
-                      on && "font-semibold",
-                    )}
-                  >
-                    {t.label}
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
+        <ul className="flex items-center gap-1 rounded-full bg-dock p-1.5 shadow-md lg:flex-col">
+          {item(TABS[0])}
+          {item(TABS[1])}
+          <li>
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              aria-expanded={menu}
+              aria-label="Start something new"
+              title="New"
+              onClick={() => setMenu(true)}
+              className="mx-1 flex h-12 w-12 items-center justify-center rounded-full bg-dock-plus text-dock-plus-fg transition-[scale] duration-150 motion-safe:active:scale-95 lg:mx-0 lg:my-1"
+            >
+              <svg aria-hidden {...TAB_ICON}>
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+            </button>
+          </li>
+          {item(TABS[2])}
+          {item(TABS[3])}
         </ul>
       </nav>
+      <NewMenu open={menu} onClose={() => setMenu(false)} />
     </>
   );
 }

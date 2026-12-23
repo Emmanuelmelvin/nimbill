@@ -2,7 +2,7 @@ import type { HTMLAttributes, ReactNode } from "react";
 import { withCoins } from "./coins";
 import { cx } from "./cx";
 
-export type CardTone = "default" | "strong" | "subtle" | "inverse";
+export type CardTone = "default" | "strong" | "subtle" | "inverse" | "tile" | "accent" | "warning";
 export type CardPadding = "none" | "sm" | "md";
 
 const TONES: Record<CardTone, string> = {
@@ -10,6 +10,12 @@ const TONES: Record<CardTone, string> = {
   strong: "rounded-2xl border border-ink bg-paper text-ink",
   subtle: "rounded-2xl border border-transparent bg-subtle text-ink",
   inverse: "rounded-2xl border border-ink bg-ink text-paper",
+  // Bento tiles on the app's tinted canvas: a tonal step, no hairline.
+  tile: "rounded-2xl border border-transparent bg-paper text-ink",
+  // The one tile per screen that leads: black in the light theme, NIM gold in the dark one.
+  accent: "rounded-2xl border border-accent bg-accent text-on-accent",
+  // Something waiting on you (overdue money): warnings are dashed.
+  warning: "rounded-2xl border border-dashed border-accent bg-paper text-ink",
 };
 
 const PADDING: Record<CardPadding, string> = { none: "", sm: "p-4", md: "p-6" };

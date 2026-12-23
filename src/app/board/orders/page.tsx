@@ -17,7 +17,7 @@ const VIEWS = [
 
 export default function Orders() {
   return (
-    <BoardPage title="Orders" description="Everything paid through your board, each with its receipt.">
+    <BoardPage back="/board" title="Orders" description="Everything paid through your board, each with its receipt.">
       <OrderList />
     </BoardPage>
   );

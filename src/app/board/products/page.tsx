@@ -12,7 +12,7 @@ import { MAX_PRODUCTS } from "@/lib/schemas";
 
 export default function Products() {
   return (
-    <BoardPage title="Products" description="What you sell on your board. Buyers get a ready-made invoice.">
+    <BoardPage back="/board" title="Products" description="What you sell on your board. Buyers get a ready-made invoice.">
       <ProductList />
     </BoardPage>
   );

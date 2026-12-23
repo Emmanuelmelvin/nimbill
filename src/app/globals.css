@@ -5,18 +5,72 @@
 /*
   NimBill design tokens, built on the 71UI system that Squadout uses (designs/design.md in the
   Squadout repo): its type scale, spacing, radius and states, with NimBill's own colours.
-  NimBill stays black and white: no accent colour and no red. Errors are inverted (white on black).
+  Two colour themes share every token name, so screens never care which one is on:
+  - light (default): black and white, no accent colour and no red. Errors are inverted (white on black).
+  - dark: the same roles on near-black, with NIM gold as the one accent.
+  The theme is set by data-theme on <html> (see ThemeScript in components/Theme.tsx), only on the
+  signed-in app. Public pages (invoices, the pay board, docs, the landing page) always use light.
+  An element with data-theme="light" forces the light values for everything inside it.
   Components live in src/components/ui: use them instead of styling raw elements.
-  Contrast ratios are measured on paper (#fff) unless noted.
+  Contrast ratios are measured on paper unless noted.
 */
+:root,
+[data-theme="light"] {
+  --nb-ink: #000000; /* text, filled buttons, focus ring: 21:1 */
+  --nb-ink-soft: #262626; /* filled button hover */
+  --nb-paper: #ffffff; /* cards and tiles */
+  --nb-canvas: #f2f2f2; /* the app's page behind the tiles */
+  --nb-subtle: #f5f5f5; /* tonal step: wells, hover fills */
+  --nb-muted: #666666; /* secondary text: 5.74:1 on paper, 5.26:1 on subtle */
+  --nb-line: #e5e5e5; /* hairlines and card edges */
+  --nb-edge: #8a8a8a; /* form control borders: 3.45:1 against white */
+  --nb-accent: #000000; /* the hero tile, the goal ring, the overdue outline */
+  --nb-on-accent: #ffffff;
+  --nb-dock: #000000; /* the floating tab bar */
+  --nb-dock-muted: #8a8a8a;
+  --nb-dock-on: #262626; /* the current tab's pill */
+  --nb-dock-on-fg: #ffffff;
+  --nb-dock-plus: #ffffff; /* the + button */
+  --nb-dock-plus-fg: #000000;
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  --nb-ink: #fafafa; /* 18.1:1 on paper */
+  --nb-ink-soft: #d4d4d4;
+  --nb-paper: #151515;
+  --nb-canvas: #0a0a0a;
+  --nb-subtle: #1f1f1f;
+  --nb-muted: #a3a3a3; /* 7.4:1 on paper */
+  --nb-line: #262626;
+  --nb-edge: #6b6b6b;
+  --nb-accent: #e9b213; /* NIM gold */
+  --nb-on-accent: #000000; /* 10.6:1 on gold */
+  --nb-dock: #1a1a1a;
+  --nb-dock-muted: #8a8a8a;
+  --nb-dock-on: #2a2a2a;
+  --nb-dock-on-fg: #e9b213;
+  --nb-dock-plus: #e9b213;
+  --nb-dock-plus-fg: #000000;
+  color-scheme: dark;
+}
+
 @theme inline {
-  --color-ink: #000000; /* text, filled buttons, focus ring: 21:1 */
-  --color-ink-soft: #262626; /* filled button hover */
-  --color-paper: #ffffff;
-  --color-subtle: #f5f5f5; /* tonal step: wells, hover fills */
-  --color-muted: #666666; /* secondary text: 5.74:1 on paper, 5.26:1 on subtle */
-  --color-line: #e5e5e5; /* hairlines and card edges */
-  --color-edge: #8a8a8a; /* form control borders: 3.45:1 against white */
+  --color-ink: var(--nb-ink);
+  --color-ink-soft: var(--nb-ink-soft);
+  --color-paper: var(--nb-paper);
+  --color-canvas: var(--nb-canvas);
+  --color-subtle: var(--nb-subtle);
+  --color-muted: var(--nb-muted);
+  --color-line: var(--nb-line);
+  --color-edge: var(--nb-edge);
+  --color-accent: var(--nb-accent);
+  --color-on-accent: var(--nb-on-accent);
+  --color-dock: var(--nb-dock);
+  --color-dock-muted: var(--nb-dock-muted);
+  --color-dock-on: var(--nb-dock-on);
+  --color-dock-on-fg: var(--nb-dock-on-fg);
+  --color-dock-plus: var(--nb-dock-plus);
+  --color-dock-plus-fg: var(--nb-dock-plus-fg);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -104,6 +158,11 @@
     background: var(--color-paper);
     color: var(--color-ink);
     -webkit-tap-highlight-color: transparent;
+  }
+  /* The signed-in app (any page with data-theme set) sits on a tinted canvas, with tiles on top. */
+  html[data-theme],
+  html[data-theme] body {
+    background: var(--color-canvas);
   }
   h1,
   h2,

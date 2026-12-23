@@ -36,7 +36,7 @@ const VIEWS = [
 
 export default function GiftCards() {
   return (
-    <BoardPage title="Gift cards" description="Cards people spend with you, and money clients paid in advance.">
+    <BoardPage back="/board" title="Gift cards" description="Cards people spend with you, and money clients paid in advance.">
       <GiftCardScreen />
     </BoardPage>
   );

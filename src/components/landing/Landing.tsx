@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { PayByNumber } from "@/components/PayByNumber";
+import { useForceLight } from "@/components/Theme";
 import {
   Alert,
   Button,
@@ -38,8 +39,10 @@ import { Reveal, StepHeading, Tile, delay, useLiveNumbers, type TileFace } from 
  * one picture, so the page reads at a glance. It still shows the product rather than describing it.
  */
 export function Landing() {
+  // The landing page lives at "/", like the signed-in home, but always shows the light theme.
+  useForceLight();
   return (
-    <div className="bleed">
+    <div className="bleed" data-theme="light">
       <Nav />
       <Hero />
       <CurrencySection />
