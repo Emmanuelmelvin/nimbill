@@ -25,11 +25,17 @@ export function LiveUsage() {
   const dash = failed ? "Not available" : "…";
 
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    // The NIM total runs to many digits, too wide for a quarter of the row, so it gets a row of its own.
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
       <Stat label="Invoices created" value={s ? s.invoicesCreated : dash} />
       <Stat label="Invoices paid" value={s ? paid : dash} />
-      <Stat label="Paid in NIM" value={s ? `${paidInNim} of ${paid}` : dash} sub="on the Nimiq chain" />
-      <Stat label="NIM received" value={s ? <CoinAmount units={nim} asset="NIM" /> : dash} />
+      <Stat
+        label="Paid in NIM"
+        value={s ? `${paidInNim} of ${paid}` : dash}
+        sub="on the Nimiq chain"
+        className="col-span-2 sm:col-span-1"
+      />
+      <Stat label="NIM received" value={s ? <CoinAmount units={nim} asset="NIM" wrapUnit /> : dash} className="col-span-2 sm:col-span-3" />
     </div>
   );
 }

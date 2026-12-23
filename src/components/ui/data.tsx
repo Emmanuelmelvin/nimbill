@@ -11,9 +11,11 @@ export function Eyebrow({ children, className }: { children: ReactNode; classNam
 /** A number with a label, for summaries and dashboards. */
 export function Stat({ label, value, sub, className }: { label: ReactNode; value: ReactNode; sub?: ReactNode; className?: string }) {
   return (
-    <div className={cardStyles({ padding: "sm", className })}>
+    // min-w-0 lets the card shrink to its grid column instead of growing to fit a long value.
+    <div className={cardStyles({ padding: "sm", className: cx("min-w-0", className) })}>
       <Eyebrow>{label}</Eyebrow>
-      <p className="mt-2 text-title-lg break-words tabular-nums">{withCoins(value)}</p>
+      {/* A big amount may not fit a narrow card: its unit drops to the next line rather than running past the edge. */}
+      <p className="mt-2 text-title-lg break-words tabular-nums">{withCoins(value, { wrapUnit: true })}</p>
       {sub && <p className="mt-1 text-caption text-muted">{withCoins(sub)}</p>}
     </div>
   );
