@@ -22,6 +22,7 @@ import {
   TextLink,
 } from "@/components/ui";
 import { EarningsCard } from "@/components/EarningsCard";
+import { InvoiceFilters } from "@/components/InvoiceFilters";
 import { RemindMenu, ViewedStatus } from "@/components/InvoiceReminder";
 import { TabPage } from "@/components/TabPage";
 import { TransferList } from "@/components/TransferList";
@@ -30,6 +31,16 @@ import { toast } from "@/lib/client/toast";
 import { formatFiat } from "@/lib/currencies";
 import { localDate, type EarningPoint } from "@/lib/earnings";
 import { latestSendOn, utcToday } from "@/lib/schemas";
+import {
+  activeFilterCount,
+  countByStatus,
+  currenciesUsed,
+  DEFAULT_QUERY,
+  filterInvoices,
+  isOverdue,
+  type InvoiceQuery,
+  type StatusFilter,
+} from "@/lib/invoice-filters";
 import { formatMoney, type Fx } from "@/lib/money";
 
 /** An invoice as its owner sees it: with the private client email, when the client first opened it, and a dollar value for adding up. */
@@ -64,16 +75,10 @@ const INTERVAL_LABELS: Record<PublicRecurringInvoice["interval"], { badge: strin
   yearly: { badge: "Yearly", per: "yr" },
 };
 
-const FILTERS = [
-  { value: "all", label: "All" },
-  { value: "unpaid", label: "Unpaid" },
-  { value: "overdue", label: "Overdue" },
-  { value: "paid", label: "Paid" },
-  // Not invoice statuses: these show invoices waiting to be sent, and the schedules that repeat them.
-  { value: "scheduled", label: "Scheduled" },
-  { value: "recurring", label: "Recurring" },
-] as const;
-type Filter = (typeof FILTERS)[number]["value"];
+// The status chips, in order. "scheduled" and "recurring" aren't invoice statuses: they show invoices
+// waiting to be sent, and the schedules that repeat them, so only the full list offers them.
+const STATUSES: readonly StatusFilter[] = ["all", "unpaid", "overdue", "paid", "cancelled", "expired", "scheduled", "recurring"];
+const CLIENT_STATUSES = STATUSES.filter((s) => s !== "scheduled" && s !== "recurring");
 
 const EXPORT_RANGES = [
   { value: "30d", label: "Last 30 days" },
@@ -90,7 +95,6 @@ type ScheduleAction = "pause" | "resume" | "cancel" | "issue_now";
 const patchSchedule = (id: string, body: { action: ScheduleAction } | { action: "reschedule"; sendOn: string }) =>
   api<{ recurring: PublicRecurringInvoice; invoice: PublicInvoice | null }>(`/api/recurring/${id}`, { method: "PATCH", body });
 
-const isOverdue = (i: PublicInvoice, today: string) => i.status === "unpaid" && !!i.dueDate && i.dueDate < today;
 
 export default function Invoices() {
   return (
@@ -113,10 +117,12 @@ function InvoicesScreen() {
   const params = useSearchParams();
   const initialView = params.get("view");
   const [view, setView] = useState<View>(initialView === "transfers" ? "transfers" : "invoices");
-  // "?view=overdue" is linked from the home screen's overdue tile.
-  const [filter, setFilter] = useState<Filter>(
-    initialView === "recurring" || initialView === "scheduled" || initialView === "overdue" ? initialView : "all",
-  );
+  // "?view=overdue" is linked from the home screen's overdue tile. The filters stay as they are when
+  // switching to Clients and back.
+  const [query, setQuery] = useState<InvoiceQuery>(() => ({
+    ...DEFAULT_QUERY,
+    status: initialView === "recurring" || initialView === "scheduled" || initialView === "overdue" ? initialView : "all",
+  }));
 
   const load = () => {
     api<Listing>("/api/invoices")
@@ -128,15 +134,12 @@ function InvoicesScreen() {
     load();
   }, []);
 
-  const showingRecurring = view === "invoices" && filter === "recurring";
-  const showingScheduled = view === "invoices" && filter === "scheduled";
+  const showingRecurring = view === "invoices" && query.status === "recurring";
+  const showingScheduled = view === "invoices" && query.status === "scheduled";
 
+  // New invoices start from the + in the tab bar, so this page has no create button of its own.
   return (
     <div className="space-y-5">
-      <LinkButton href={showingRecurring ? "/new?recurring=1" : "/new"} size="lg" block>
-        {showingRecurring ? "+ New recurring invoice" : showingScheduled ? "+ Schedule an invoice" : "+ New invoice"}
-      </LinkButton>
-
       {error && <Alert kind="error">{error}</Alert>}
       {!data && !error && <Loader compact />}
       {data && (
@@ -159,8 +162,10 @@ function InvoicesScreen() {
               invoices={data.invoices}
               recurring={data.recurring ?? []}
               scheduled={data.scheduled ?? []}
-              filter={filter}
-              onFilter={setFilter}
+              query={query}
+              onQuery={setQuery}
+              fx={data.fx}
+              currency={data.currency}
               onChanged={load}
             />
           ) : (
@@ -176,41 +181,78 @@ function InvoicesScreen() {
 }
 
 /**
- * A filterable invoice list. With `recurring` and `scheduled`, the dropdown also offers "Scheduled"
- * and "Recurring" and the filter is controlled by the caller; without them (one client's invoices)
- * it keeps its own.
+ * A searchable, filterable invoice list. With `recurring` and `scheduled`, the status chips also offer
+ * "Scheduled" and "Recurring" and the filters are controlled by the caller; without them (one
+ * client's invoices) it keeps its own.
  */
 function InvoiceList({
   invoices,
   recurring,
   scheduled,
-  filter: controlledFilter,
-  onFilter,
+  query: controlledQuery,
+  onQuery,
+  fx,
+  currency,
   onChanged,
 }: {
   invoices: OwnInvoice[];
   recurring?: PublicRecurringInvoice[];
   scheduled?: PublicRecurringInvoice[];
-  filter?: Filter;
-  onFilter?: (f: Filter) => void;
+  query?: InvoiceQuery;
+  onQuery?: (q: InvoiceQuery) => void;
+  fx: Fx | null;
+  currency: string;
   onChanged?: () => void;
 }) {
-  const [ownFilter, setOwnFilter] = useState<Filter>("all");
-  const filter = controlledFilter ?? ownFilter;
-  const setFilter = onFilter ?? setOwnFilter;
-  const options = recurring ? FILTERS : FILTERS.filter((f) => f.value !== "recurring" && f.value !== "scheduled");
+  const [ownQuery, setOwnQuery] = useState<InvoiceQuery>(DEFAULT_QUERY);
+  const query = controlledQuery ?? ownQuery;
+  const setQuery = onQuery ?? setOwnQuery;
   const today = localDate();
-  const shown = invoices.filter((i) => filter === "all" || (filter === "overdue" ? isOverdue(i, today) : i.status === filter));
+  const shown = useMemo(() => filterInvoices(invoices, query, today), [invoices, query, today]);
+  const counts = useMemo(
+    () => ({
+      ...countByStatus(invoices, query, today),
+      ...(recurring ? { recurring: recurring.length } : {}),
+      ...(scheduled ? { scheduled: scheduled.length } : {}),
+    }),
+    [invoices, recurring, scheduled, query, today],
+  );
+  const currencies = useMemo(() => currenciesUsed(invoices), [invoices]);
+  const narrowed = query.search.trim() !== "" || activeFilterCount(query) > 0;
+  // A total is only honest when every invoice shown has a dollar value to add up.
+  const totalUsd = shown.every((i) => i.usd !== null) ? shown.reduce((sum, i) => sum + (i.usd ?? 0), 0) : null;
+  const clear = () => setQuery({ ...DEFAULT_QUERY, status: query.status });
   return (
     <section className="space-y-3">
-      <Dropdown aria-label="Filter invoices" options={options} value={filter} onChange={setFilter} labels="name" />
-      {filter === "recurring" && recurring ? (
+      <InvoiceFilters
+        query={query}
+        onChange={setQuery}
+        counts={counts}
+        statuses={recurring ? STATUSES : CLIENT_STATUSES}
+        currencies={currencies}
+      />
+      {query.status === "recurring" && recurring ? (
         <RecurringList recurring={recurring} onChanged={onChanged ?? (() => {})} />
-      ) : filter === "scheduled" && scheduled ? (
+      ) : query.status === "scheduled" && scheduled ? (
         <ScheduledList scheduled={scheduled} onChanged={onChanged ?? (() => {})} />
       ) : shown.length === 0 ? (
-        <p className="py-6 text-center text-sm text-muted">Nothing here.</p>
+        <div className="space-y-1 py-6 text-center">
+          <p className="text-sm text-muted">{narrowed ? "No invoices match these filters." : "Nothing here."}</p>
+          {narrowed && <TextButton onClick={clear}>Clear search and filters</TextButton>}
+        </div>
       ) : (
+        <>
+        <div className="flex min-h-9 items-center justify-between gap-3 px-1">
+          <p className="text-caption text-muted tabular-nums">
+            {shown.length} {shown.length === 1 ? "invoice" : "invoices"}
+            {totalUsd !== null && totalUsd > 0 && <> · {formatMoney(totalUsd, currency, fx)}</>}
+          </p>
+          {narrowed && (
+            <TextButton className="text-caption" onClick={clear}>
+              Clear
+            </TextButton>
+          )}
+        </div>
         <Card as="div" padding="none">
           <ul className="divide-y divide-line">
             {shown.map((inv) => (
@@ -241,6 +283,7 @@ function InvoiceList({
             ))}
           </ul>
         </Card>
+        </>
       )}
     </section>
   );
@@ -391,7 +434,8 @@ function RecurringList({ recurring, onChanged }: { recurring: PublicRecurringInv
       </Card>
       <p className="text-xs text-muted">
         Each cycle creates a new invoice with its own number and emails it to your client (when an address is saved) and to you. Clients
-        always pay at the live NIM or USDT rate when they open the invoice.
+        always pay at the live NIM or USDT rate when they open the invoice.{" "}
+        <TextLink href="/new?recurring=1">New recurring invoice</TextLink>
       </p>
     </section>
   );
@@ -742,7 +786,7 @@ function ClientDetail({
           Invoice {client.name} again
         </LinkButton>
       )}
-      {invoices.length > 0 && <InvoiceList invoices={invoices} />}
+      {invoices.length > 0 && <InvoiceList invoices={invoices} fx={fx} currency={currency} />}
     </section>
   );
 }
