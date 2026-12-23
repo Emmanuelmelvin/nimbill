@@ -10,11 +10,23 @@ function initials(name: string): string {
  * A merchant's photo in a circle with a border. Without a photo it shows their initials on black,
  * so every board still has a face.
  */
-export function Avatar({ src, name, className }: { src: string | null | undefined; name: string; className?: string }) {
+export function Avatar({
+  src,
+  name,
+  className,
+  onAccent,
+}: {
+  src: string | null | undefined;
+  name: string;
+  className?: string;
+  /** On an accent tile: the circle takes the tile's text colour so it still stands out. */
+  onAccent?: boolean;
+}) {
   return (
     <span
       className={cx(
-        "flex aspect-square shrink-0 items-center justify-center overflow-hidden rounded-full border border-ink bg-ink font-mono font-semibold text-paper",
+        "flex aspect-square shrink-0 items-center justify-center overflow-hidden rounded-full border font-mono font-semibold",
+        onAccent ? "border-on-accent bg-on-accent text-accent" : "border-ink bg-ink text-paper",
         className,
       )}
     >

@@ -24,7 +24,6 @@ import {
   Input,
   LinkButton,
   Loader,
-  ModeSwitch,
   OpenInNimiqPay,
   PageTitle,
   SegmentedControl,
@@ -36,6 +35,7 @@ import {
 import { WriterShareCard } from "@/app/c/[id]/page";
 import { formatChequeCode, linkKeyFromSecret, newChequeSecret, parseChequeInput, refundKeyFromSecret } from "@/lib/cheque-crypto";
 import type { PublicCheque } from "@/lib/cheques";
+import { amountText, chequeTitle, statusLabel } from "@/lib/cheque-labels";
 import { api } from "@/lib/client/api";
 import {
   allSavedChequeRefundSecrets,
@@ -79,9 +79,6 @@ const KINDS = [
   { value: "tag" as RecipientKind, label: "For a @tag" },
 ] as const;
 
-const amountText = (c: Pick<PublicCheque, "currency" | "fiatAmount" | "amount">) =>
-  c.currency === "NIM" ? formatAsset(c.amount, "NIM") : formatFiat(c.fiatAmount, c.currency);
-
 export default function ChequesPage() {
   // Starts on "write" on both the server and the first browser render (so hydration matches),
   // then the effect below switches to the tab in the URL hash.
@@ -104,8 +101,7 @@ export default function ChequesPage() {
 
   return (
     <>
-      <Header />
-      <ModeSwitch />
+      <Header back="/wallet" />
       <PageTitle
         title="Cheques"
         description="Money you can hand to anyone as a link, QR code or cheque code. Fully funded, so it never bounces."
@@ -738,22 +734,6 @@ const FILTERS = [
   { value: "received" as ListFilter, label: "Received" },
 ] as const;
 
-function statusLabel(c: PublicCheque): string {
-  const received = c.direction === "received";
-  switch (c.status) {
-    case "funded":
-      return received ? "Ready to cash" : "Funded · open";
-    case "settling":
-      return "Cashing…";
-    case "cashed":
-      return received ? "Cashed by you ✓" : "Cashed ✓";
-    case "cancelled":
-      return "Cancelled";
-    default:
-      return "Unfunded";
-  }
-}
-
 function ChequeList({ onSwitchToCash }: { onSwitchToCash: () => void }) {
   const [cheques, setCheques] = useState<PublicCheque[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -828,13 +808,7 @@ function ChequeList({ onSwitchToCash }: { onSwitchToCash: () => void }) {
               const secret = getSavedChequeSecret(c.id);
               const href = `/c/${c.id}${secret ? `#${secret}` : ""}`;
               const received = c.direction === "received";
-              const title = received
-                ? `From ${c.writer.name}${c.writer.handle ? ` · ${c.writer.handle}` : ""}`
-                : c.recipient.kind === "tag"
-                  ? `To ${c.recipient.handle}`
-                  : c.status === "cashed" && c.claimedBy
-                    ? `Free cheque · cashed by ${c.claimedBy.name}`
-                    : "Free cheque · anyone";
+              const title = chequeTitle(c);
               return (
                 <li key={c.id}>
                   <Link href={href} className="flex items-center justify-between gap-3 p-4 transition-colors hover:bg-subtle">

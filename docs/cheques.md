@@ -12,7 +12,7 @@ Here is how we built a digital cheque that never bounces, works in your local cu
 
 ## Two ways to write a cheque: open to anyone, or locked to one person
 
-When you open the Cheques tab in NimBill, you can write a cheque in NIM or in any of our 19 local currencies (including Naira, Shillings, Cedis, Euros, and Dollars). If you type an amount in your local currency, NimBill converts it at the live exchange rate and locks that NIM inside the cheque right away. Then you pick who can cash it:
+When you open Cheques from the Wallet tab in NimBill, you can write a cheque in NIM or in any of our 19 local currencies (including Naira, Shillings, Cedis, Euros, and Dollars). If you type an amount in your local currency, NimBill converts it at the live exchange rate and locks that NIM inside the cheque right away. Then you pick who can cash it:
 
 - **A free cheque (first to claim).** Think of this like cash inside a greeting card. You can send the link over WhatsApp, print the QR code on a poster, or drop it into a group chat as a giveaway. The first person to open it and tap **Cash** gets the full amount.
 - **A tag-locked cheque (made out to a @tag).** If you write a cheque to a specific NimBill user like **tunde@nimbill**, it works like writing their name on the "Pay to the order of" line. Even if someone else sees the link or scans the QR code, the cheque will refuse to pay anyone except Tunde.

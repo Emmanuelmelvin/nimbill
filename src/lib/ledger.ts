@@ -90,7 +90,8 @@ export async function prepareLedger(merchantAddress: string): Promise<{ fx: Fx |
   return { fx, currency };
 }
 
-export type OpenInvoice = { usd: number | null; dueDate: string | null };
+/** An invoice still awaiting payment: enough for the home screen to say who owes what. */
+export type OpenInvoice = { id: string; number: string; clientName: string; usd: number | null; dueDate: string | null };
 
 /** Every payment received and every invoice still awaiting payment. */
 export async function getEarnings(merchantAddress: string, fx: Fx | null): Promise<{ points: EarningPoint[]; open: OpenInvoice[] }> {
@@ -113,7 +114,7 @@ export async function getEarnings(merchantAddress: string, fx: Fx | null): Promi
       });
     } else if (inv.status === "unpaid" && inv.source === "direct") {
       // Unpaid board invoices were started by visitors and may never be paid, so they aren't "owed".
-      open.push({ usd: invoiceUsd(inv, fx), dueDate: inv.dueDate });
+      open.push({ id: inv.id, number: inv.number, clientName: inv.clientName, usd: invoiceUsd(inv, fx), dueDate: inv.dueDate });
     }
   }
   points.sort((a, b) => a.at.localeCompare(b.at));

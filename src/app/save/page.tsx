@@ -7,7 +7,7 @@ import { useLedger } from "@/lib/client/ledger";
 
 export default function Save() {
   return (
-    <TabPage title="Goals" description="Set a target for what you earn, and put your NIM to work.">
+    <TabPage back="/wallet" title="Goals" description="Set a target for what you earn, and put your NIM to work.">
       <SaveScreen />
     </TabPage>
   );
@@ -22,7 +22,10 @@ function SaveScreen() {
       {error && <Alert kind="error">{error}</Alert>}
       {!ledger && !error && <Loader compact />}
       {ledger && <GoalsCard goals={ledger.goals} points={ledger.points} fx={ledger.fx} currency={ledger.currency} onChanged={reload} />}
-      <StakeCard suggestedLuna={nimEarned} />
+      {/* The Wallet's staking tile links here. */}
+      <div id="stake" className="scroll-mt-4">
+        <StakeCard suggestedLuna={nimEarned} />
+      </div>
     </div>
   );
 }

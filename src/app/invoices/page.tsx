@@ -113,7 +113,10 @@ function InvoicesScreen() {
   const params = useSearchParams();
   const initialView = params.get("view");
   const [view, setView] = useState<View>(initialView === "transfers" ? "transfers" : "invoices");
-  const [filter, setFilter] = useState<Filter>(initialView === "recurring" || initialView === "scheduled" ? initialView : "all");
+  // "?view=overdue" is linked from the home screen's overdue tile.
+  const [filter, setFilter] = useState<Filter>(
+    initialView === "recurring" || initialView === "scheduled" || initialView === "overdue" ? initialView : "all",
+  );
 
   const load = () => {
     api<Listing>("/api/invoices")

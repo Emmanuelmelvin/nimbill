@@ -1,7 +1,20 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Alert, Button, Card, CodeBlock, CopyButton, Eyebrow, Field, Header, OpenInNimiqPay, PageTitle } from "@/components/ui";
+import {
+  Alert,
+  Button,
+  Card,
+  CodeBlock,
+  CopyButton,
+  Eyebrow,
+  Field,
+  Header,
+  OpenInNimiqPay,
+  PageTitle,
+  SegmentedControl,
+} from "@/components/ui";
+import { THEME_PREFS, useThemePref } from "@/components/Theme";
 import { CurrencySelect } from "@/components/CurrencySelect";
 import { ProfileForm } from "@/components/ProfileForm";
 import { WebhooksCard } from "@/components/WebhooksCard";
@@ -89,6 +102,22 @@ function DisplayCurrency() {
   );
 }
 
+/** Light, dark, or whatever the phone uses. Saved on this device and applied straight away. */
+function Appearance() {
+  const [pref, setPref] = useThemePref();
+  return (
+    <Card className="space-y-3">
+      <div>
+        <h2 className="text-title-sm">Theme</h2>
+        <p className="mt-1 text-sm text-muted">
+          Light is black and white. Dark adds NIM gold. Auto follows your phone. Saved on this device.
+        </p>
+      </div>
+      <SegmentedControl label="Theme" kind="radio" size="md" block options={THEME_PREFS} value={pref} onChange={setPref} />
+    </Card>
+  );
+}
+
 export default function Settings() {
   const router = useRouter();
   const { merchant, loading } = useSession();
@@ -125,6 +154,7 @@ export default function Settings() {
           <ProfileForm withEmail />
         </Card>
         <DisplayCurrency />
+        <Appearance />
         {/* Stores create invoices on the merchant's board, which needs a tag. */}
         {merchant.tag && <WebhooksCard />}
         <Button

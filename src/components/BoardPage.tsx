@@ -1,24 +1,36 @@
 "use client";
 import type { ReactNode } from "react";
 import { useSession } from "@/lib/client/session";
-import { BOARD_TABS, Header, Loader, ModeSwitch, OpenInNimiqPay, PageTitle, TabBar } from "./ui";
+import { Header, Loader, OpenInNimiqPay, PageTitle, TabBar } from "./ui";
 
-/** A screen on the board side: header, mode switch, title, content, and the board's own tabs. */
-export function BoardPage({ title, description, children }: { title: string; description?: ReactNode; children: ReactNode }) {
+/**
+ * A screen on the board side: header, title, content and the tab bar. The board's own pages
+ * (products, gift cards, orders) open from tiles on the board and pass `back="/board"`.
+ */
+export function BoardPage({
+  title,
+  description,
+  back,
+  children,
+}: {
+  title: string;
+  description?: ReactNode;
+  back?: string;
+  children: ReactNode;
+}) {
   const { merchant, loading } = useSession();
   return (
     <>
-      <Header />
+      <Header back={back} />
       {loading ? (
         <Loader />
       ) : !merchant ? (
         <OpenInNimiqPay text="Sign in with Nimiq Pay to see your board." />
       ) : (
         <>
-          <ModeSwitch />
           <PageTitle title={title} description={description} />
           {children}
-          <TabBar tabs={BOARD_TABS} />
+          <TabBar />
         </>
       )}
     </>
