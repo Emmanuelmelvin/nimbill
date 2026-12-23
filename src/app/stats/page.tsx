@@ -46,23 +46,29 @@ export default function StatsPage() {
           <div className="grid grid-cols-2 gap-3">
             <Stat label="Invoices paid" value={String(count(real))} sub={`${s.invoicesCreated} created`} />
             <Stat label="Sample invoices paid" value={String(count(demo))} sub="by people trying NimBill" />
-            <Stat label="NIM received" value={formatAsset(vol(real, "NIM"), "NIM")} />
-            <Stat label="USDT received" value={formatAsset(vol(real, "USDT"), "USDT")} />
+            {/* Totals run to many digits, so on phones each gets a full row instead of half of one. */}
+            <Stat label="NIM received" value={formatAsset(vol(real, "NIM"), "NIM")} className="col-span-2 sm:col-span-1" />
+            <Stat label="USDT received" value={formatAsset(vol(real, "USDT"), "USDT")} className="col-span-2 sm:col-span-1" />
           </div>
           <Card padding="none">
             <CardHeader title="Latest payments" className="border-b border-line p-4" />
             {s.recent.length === 0 && <p className="p-4 text-sm text-muted">No payments yet.</p>}
             <ul className="divide-y divide-line">
               {s.recent.map((r) => (
-                <li key={r.txHash} className="flex items-center justify-between gap-3 p-4 text-sm">
-                  <div>
+                // On phones the coin amount sits under the price, on the left: the right edge is where the
+                // chat button floats, and a right-aligned amount would scroll under it.
+                <li
+                  key={r.txHash}
+                  className="flex flex-col items-start gap-2 p-4 text-sm md:flex-row md:items-center md:justify-between md:gap-3"
+                >
+                  <div className="min-w-0">
                     <p className="flex items-center gap-2 font-medium tabular-nums">
                       {formatFiat(r.total, r.currency)} {r.isDemo && <Badge variant="muted">Sample</Badge>}
                     </p>
                     <p className="text-xs text-muted">{new Date(r.paidAt).toLocaleString()}</p>
                   </div>
                   <a
-                    className="text-right font-mono text-xs underline decoration-1 underline-offset-4 hover:decoration-2"
+                    className="font-mono text-xs tabular-nums underline decoration-1 underline-offset-4 hover:decoration-2 md:text-right"
                     href={r.asset === "NIM" ? nimExplorerTx(r.txHash) : polygonExplorerTx(r.txHash)}
                     target="_blank"
                     rel="noreferrer"

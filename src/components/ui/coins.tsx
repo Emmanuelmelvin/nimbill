@@ -9,8 +9,15 @@ import { formatAsset } from "@/lib/currencies";
 // optional number right before it: "92,500.00 NIM", "0.009999 USDT", "1.5 NIM".
 const COIN = /(\d[\d,]*(?:\.\d+)?\s)?\b(NIM|USDT)\b/g;
 
+/**
+ * How a coin mention may break across lines. By default the whole amount stays on one line. With
+ * `wrapUnit`, the logo and number still stay together but the unit may drop to the next line when
+ * the amount is wider than its box, as in a narrow stat card: "[logo] 1,234,567.89" then "NIM".
+ */
+export type CoinTextOptions = { wrapUnit?: boolean };
+
 /** `text` with a logo before each coin mention. Returns the string itself when there is none. */
-export function coinText(text: string): ReactNode {
+export function coinText(text: string, { wrapUnit }: CoinTextOptions = {}): ReactNode {
   COIN.lastIndex = 0;
   if (!COIN.test(text)) return text;
   COIN.lastIndex = 0;
@@ -20,13 +27,24 @@ export function coinText(text: string): ReactNode {
     const at = m.index ?? 0;
     if (at > last) out.push(text.slice(last, at));
     const coin = m[2] as "NIM" | "USDT";
+    const number = m[1]?.trimEnd();
     out.push(
       // data-coin marks a mention that already has its logo, so nested helpers never add a second one.
-      <span key={at} data-coin="" className="whitespace-nowrap">
-        <CoinIcon coin={coin} inline />
-        {m[1] ?? ""}
-        {coin}
-      </span>,
+      wrapUnit && number ? (
+        <span key={at} data-coin="">
+          <span className="whitespace-nowrap">
+            <CoinIcon coin={coin} inline />
+            {number}
+          </span>{" "}
+          {coin}
+        </span>
+      ) : (
+        <span key={at} data-coin="" className="whitespace-nowrap">
+          <CoinIcon coin={coin} inline />
+          {m[1] ?? ""}
+          {coin}
+        </span>
+      ),
     );
     last = at + m[0].length;
   }
@@ -39,8 +57,8 @@ export function coinText(text: string): ReactNode {
  * (as in `Send {amount} NIM`). Elements are left as they are, so code, inputs and anything that
  * already has a logo are never touched.
  */
-export function withCoins(node: ReactNode): ReactNode {
-  if (typeof node === "string") return coinText(node);
+export function withCoins(node: ReactNode, options?: CoinTextOptions): ReactNode {
+  if (typeof node === "string") return coinText(node, options);
   if (Array.isArray(node)) {
     // Join neighbouring text first: JSX splits `Staked {n} NIM` into "Staked ", n, " NIM".
     const parts: ReactNode[] = [];
@@ -51,17 +69,17 @@ export function withCoins(node: ReactNode): ReactNode {
       else parts.push(text);
     }
     return parts.map((p, i) => {
-      if (typeof p === "string") return <Fragment key={`t${i}`}>{coinText(p)}</Fragment>;
+      if (typeof p === "string") return <Fragment key={`t${i}`}>{coinText(p, options)}</Fragment>;
       // A fragment is just more text (`{x && <> also locks {n} NIM</>}`): look inside it too.
       if (isValidElement(p) && p.type === Fragment) {
-        return <Fragment key={p.key ?? `f${i}`}>{withCoins((p.props as { children?: ReactNode }).children)}</Fragment>;
+        return <Fragment key={p.key ?? `f${i}`}>{withCoins((p.props as { children?: ReactNode }).children, options)}</Fragment>;
       }
       return p;
     });
   }
   if (isValidElement(node) && node.type === Fragment) {
     const props = node.props as { children?: ReactNode };
-    return <>{withCoins(props.children)}</>;
+    return <>{withCoins(props.children, options)}</>;
   }
   return node;
 }
@@ -91,7 +109,7 @@ export function CoinText({ children }: { children: ReactNode }) {
   return <>{withCoins(children)}</>;
 }
 
-/** A coin amount with its logo: [logo] 92,500.00 NIM. */
-export function CoinAmount({ units, asset }: { units: string | number | bigint; asset: "NIM" | "USDT" }) {
-  return <>{coinText(formatAsset(units, asset))}</>;
+/** A coin amount with its logo: [logo] 92,500.00 NIM. `wrapUnit` lets the unit drop to the next line in a narrow box. */
+export function CoinAmount({ units, asset, wrapUnit }: { units: string | number | bigint; asset: "NIM" | "USDT"; wrapUnit?: boolean }) {
+  return <>{coinText(formatAsset(units, asset), { wrapUnit })}</>;
 }
