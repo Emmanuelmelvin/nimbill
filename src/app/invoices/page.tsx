@@ -23,7 +23,7 @@ import {
 } from "@/components/ui";
 import { EarningsCard } from "@/components/EarningsCard";
 import { InvoiceFilters } from "@/components/InvoiceFilters";
-import { RemindMenu, ViewedStatus } from "@/components/InvoiceReminder";
+import { daysOverdue, RemindMenu, timeAgo } from "@/components/InvoiceReminder";
 import { TabPage } from "@/components/TabPage";
 import { TransferList } from "@/components/TransferList";
 import { api, type BookClient, type PublicInvoice, type PublicRecurringInvoice } from "@/lib/client/api";
@@ -254,32 +254,47 @@ function InvoiceList({
           </div>
           <Card as="div" padding="none">
             <ul className="divide-y divide-line">
-              {shown.map((inv) => (
-                <li key={inv.id}>
-                  <Link href={`/i/${inv.id}`} className="flex items-center justify-between gap-3 p-4 transition-colors hover:bg-subtle">
-                    <div className="min-w-0">
-                      <p className="truncate font-semibold">{inv.clientName}</p>
-                      <p className="font-mono text-xs text-muted">
-                        {inv.number} · {new Date(inv.createdAt).toLocaleDateString()}
-                        {inv.sentBy === "recurring" ? " · Recurring" : inv.sentBy === "schedule" ? " · Scheduled" : ""}
-                      </p>
-                      {inv.status === "unpaid" && <ViewedStatus viewedAt={inv.viewedAt} className="mt-1" />}
-                    </div>
-                    <div className="flex shrink-0 flex-col items-end gap-1 text-right">
-                      <p className="font-semibold tabular-nums">{formatFiat(inv.total, inv.currency)}</p>
-                      {inv.payment ? (
-                        <p className="font-mono text-xs">
-                          <CoinAmount units={inv.payment.amount} asset={inv.payment.asset as "NIM" | "USDT"} />
+              {shown.map((inv) => {
+                const late = daysOverdue(inv, today);
+                return (
+                  <li key={inv.id} className="relative transition-colors hover:bg-subtle">
+                    {/* The link covers the whole row; Remind sits above it, since a button can't sit inside an <a>. */}
+                    <Link href={`/i/${inv.id}`} aria-label={`${inv.number} for ${inv.clientName}`} className="absolute inset-0" />
+                    <div className="pointer-events-none relative flex items-start justify-between gap-3 p-4">
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold">{inv.clientName}</p>
+                        <p className="mt-1 text-label text-muted tabular-nums">
+                          {inv.number} · {new Date(inv.createdAt).toLocaleDateString()}
+                          {inv.sentBy === "recurring" ? " · Recurring" : inv.sentBy === "schedule" ? " · Scheduled" : ""}
+                          {inv.status === "unpaid" && <> · {inv.viewedAt ? `Viewed ${timeAgo(inv.viewedAt)}` : "Not opened yet"}</>}
                         </p>
-                      ) : (
-                        <StatusBadge status={inv.status} dueDate={inv.dueDate} />
-                      )}
+                      </div>
+                      <div className="flex shrink-0 flex-col items-end gap-1 text-right">
+                        <p className="font-semibold tabular-nums">{formatFiat(inv.total, inv.currency)}</p>
+                        {late > 0 ? (
+                          <>
+                            <p className="text-label whitespace-nowrap text-accent tabular-nums">
+                              {late === 1 ? "1 day overdue" : `${late} days overdue`}
+                            </p>
+                            <RemindMenu
+                              inv={inv}
+                              clientEmail={inv.clientEmail}
+                              appearance="link"
+                              className="pointer-events-auto relative"
+                            />
+                          </>
+                        ) : inv.payment ? (
+                          <p className="font-mono text-xs">
+                            <CoinAmount units={inv.payment.amount} asset={inv.payment.asset as "NIM" | "USDT"} />
+                          </p>
+                        ) : (
+                          <StatusBadge status={inv.status} dueDate={inv.dueDate} />
+                        )}
+                      </div>
                     </div>
-                  </Link>
-                  {/* Outside the row's link: buttons can't sit inside an <a>. */}
-                  {isOverdue(inv, today) && <RemindMenu inv={inv} clientEmail={inv.clientEmail} className="px-4 pb-4" />}
-                </li>
-              ))}
+                  </li>
+                );
+              })}
             </ul>
           </Card>
         </>
