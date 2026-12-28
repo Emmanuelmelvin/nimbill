@@ -109,7 +109,18 @@ type ReminderPick = "" | "whatsapp" | "email" | "copy";
  * beside it (WhatsApp, Email when the client's address is known, Copy message). Nothing is shown
  * expanded; picking an option opens the merchant's own app or copies the message.
  */
-export function RemindMenu({ inv, clientEmail, className }: { inv: PublicInvoice; clientEmail?: string | null; className?: string }) {
+export function RemindMenu({
+  inv,
+  clientEmail,
+  className,
+  appearance = "button",
+}: {
+  inv: PublicInvoice;
+  clientEmail?: string | null;
+  className?: string;
+  /** "button": the late chip beside a "Send reminder" control. "link": just a plain underlined "Remind", for rows that show how late it is themselves. */
+  appearance?: "button" | "link";
+}) {
   const origin = useOrigin();
   if (!origin) return null;
   const late = daysOverdue(inv);
@@ -131,6 +142,23 @@ export function RemindMenu({ inv, clientEmail, className }: { inv: PublicInvoice
       toast.success("Reminder copied", { description: "Paste it into any chat or email." });
     }
   };
+
+  if (appearance === "link") {
+    return (
+      <div className={cx("flex items-center", className)}>
+        <Dropdown
+          aria-label={`Remind ${inv.clientName}`}
+          options={options}
+          value=""
+          placeholder="Remind"
+          onChange={(pick) => void send(pick)}
+          labels="name"
+          size="sm"
+          appearance="link"
+        />
+      </div>
+    );
+  }
 
   return (
     <div className={cx("flex items-center gap-2", className)}>

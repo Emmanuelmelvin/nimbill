@@ -32,6 +32,7 @@ export function Dropdown<T extends string>({
   labels = "code",
   "aria-label": ariaLabel,
   size = "md",
+  appearance = "field",
 }: {
   id?: string;
   options: readonly DropdownOption<T>[];
@@ -45,6 +46,8 @@ export function Dropdown<T extends string>({
   "aria-label"?: string;
   /** "md": a full-width form field. "sm": compact and only as wide as its text (next to a chip, in a list row). */
   size?: "md" | "sm";
+  /** "field": a bordered control. "link": plain underlined text with no border or chevron, for a quiet action in a list row. */
+  appearance?: "field" | "link";
 }) {
   const listId = useId();
   const root = useRef<HTMLDivElement>(null);
@@ -141,11 +144,15 @@ export function Dropdown<T extends string>({
         // Space "clicks" a button on key-up; we already handled it on key-down.
         onKeyUp={(e) => e.key === " " && e.preventDefault()}
         onBlur={() => setOpen(false)}
-        className={cx(
-          size === "sm" ? CONTROL_SM : CONTROL,
-          "cursor-pointer text-left",
-          open && "border-ink shadow-[inset_0_0_0_1px_var(--color-ink)]",
-        )}
+        className={
+          appearance === "link"
+            ? "-my-2 inline-flex min-h-6 cursor-pointer items-center rounded-sm py-2 text-sm font-medium text-ink underline underline-offset-[3px] transition-colors duration-150 hover:text-muted"
+            : cx(
+                size === "sm" ? CONTROL_SM : CONTROL,
+                "cursor-pointer text-left",
+                open && "border-ink shadow-[inset_0_0_0_1px_var(--color-ink)]",
+              )
+        }
       >
         <span className={cx("flex items-center", size === "sm" ? "gap-2" : "gap-2.5")}>
           {selected ? (
@@ -160,9 +167,17 @@ export function Dropdown<T extends string>({
             // Small menus are actions ("Send reminder"), so their label reads as a label, not a faded hint.
             <span className={cx("min-w-0 flex-1 truncate", size === "sm" ? "font-medium" : "text-muted/70")}>{placeholder}</span>
           )}
-          <svg aria-hidden className={cx("shrink-0 transition-transform", open && "rotate-180")} width="12" height="12" viewBox="0 0 12 12">
-            <path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="square" />
-          </svg>
+          {appearance !== "link" && (
+            <svg
+              aria-hidden
+              className={cx("shrink-0 transition-transform", open && "rotate-180")}
+              width="12"
+              height="12"
+              viewBox="0 0 12 12"
+            >
+              <path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="square" />
+            </svg>
+          )}
         </span>
       </button>
 
