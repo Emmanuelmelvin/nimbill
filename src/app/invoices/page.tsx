@@ -15,7 +15,7 @@ import {
   Input,
   LinkButton,
   Loader,
-  SegmentedControl,
+  SheetPicker,
   Stat,
   StatusBadge,
   TextButton,
@@ -143,7 +143,7 @@ function InvoicesScreen() {
       {!data && !error && <Loader compact />}
       {data && (
         <>
-          <SegmentedControl label="View" options={VIEWS} value={view} onChange={setView} size="md" block />
+          <SheetPicker label="View" options={VIEWS} value={view} onChange={setView} />
           {view === "transfers" ? (
             <TransferList />
           ) : data.invoices.length === 0 && (data.recurring ?? []).length === 0 && (data.scheduled ?? []).length === 0 ? (
