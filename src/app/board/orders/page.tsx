@@ -2,7 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BoardPage } from "@/components/BoardPage";
-import { Alert, CoinAmount, EmptyState, LinkButton, Loader, SegmentedControl } from "@/components/ui";
+import { Alert, CoinAmount, EmptyState, LinkButton, Loader, SheetPicker } from "@/components/ui";
 import { api, type PublicInvoice } from "@/lib/client/api";
 import { formatFiat } from "@/lib/currencies";
 import { formatMoney, type Fx } from "@/lib/money";
@@ -55,7 +55,7 @@ function OrderList() {
 
   return (
     <div className="space-y-4">
-      <SegmentedControl label="Show" options={VIEWS} value={view} onChange={setView} block size="md" />
+      <SheetPicker label="Show" options={VIEWS} value={view} onChange={setView} />
       {view === "paid" && (
         <p className="font-mono text-eyebrow text-muted uppercase">
           {formatMoney(paidTotal, data.currency, data.fx, { whole: true })} from {shown.length} {shown.length === 1 ? "order" : "orders"}

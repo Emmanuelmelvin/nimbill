@@ -2,7 +2,7 @@
 import { posthog } from "posthog-js";
 import { useEffect, useState } from "react";
 import { TabPage } from "@/components/TabPage";
-import { SegmentedControl } from "@/components/ui";
+import { SheetPicker } from "@/components/ui";
 import { CryptoWithdraw } from "@/components/withdraw/CryptoWithdraw";
 import { FiatWithdraw } from "@/components/withdraw/FiatWithdraw";
 
@@ -21,9 +21,8 @@ export default function Withdraw() {
       description="Payments land in your own wallet, so your NIM and USDT are already yours to move."
     >
       <div className="space-y-4">
-        <SegmentedControl<Tab>
+        <SheetPicker<Tab>
           label="Withdraw to"
-          block
           value={tab}
           onChange={setTab}
           options={[

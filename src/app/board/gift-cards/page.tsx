@@ -17,7 +17,7 @@ import {
   Input,
   LinkButton,
   Loader,
-  SegmentedControl,
+  SheetPicker,
   Textarea,
 } from "@/components/ui";
 import { api, type GiftCardView, type MerchantGiftCard, type PublicInvoice } from "@/lib/client/api";
@@ -64,7 +64,7 @@ function GiftCardScreen() {
 
   return (
     <div className="space-y-5">
-      <SegmentedControl
+      <SheetPicker
         label="Show"
         options={VIEWS}
         value={view}
@@ -72,8 +72,6 @@ function GiftCardScreen() {
           setView(v);
           setMaking(false);
         }}
-        block
-        size="md"
       />
 
       {view === "gift_card" ? (

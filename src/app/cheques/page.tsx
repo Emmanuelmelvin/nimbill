@@ -27,6 +27,7 @@ import {
   OpenInNimiqPay,
   PageTitle,
   SegmentedControl,
+  SheetPicker,
   Spinner,
   TabBar,
   TextButton,
@@ -107,7 +108,7 @@ export default function ChequesPage() {
         description="Money you can hand to anyone as a link, QR code or cheque code. Fully funded, so it never bounces."
       />
       <div className="space-y-5">
-        <SegmentedControl label="Cheque action" options={TABS} value={tab} onChange={selectTab} block />
+        <SheetPicker label="Cheque action" options={TABS} value={tab} onChange={selectTab} />
         {tab === "cash" ? (
           <CashByCode />
         ) : tab === "mine" ? (
