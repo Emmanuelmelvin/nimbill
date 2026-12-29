@@ -1,6 +1,6 @@
 "use client";
 import { useId, useState, type ReactNode } from "react";
-import { Dropdown, Field, Input, SegmentedControl, TextButton, cx } from "@/components/ui";
+import { Dropdown, Field, Input, SheetPicker, TextButton, cx } from "@/components/ui";
 import { activeFilterCount, DATE_RANGES, DEFAULT_QUERY, SORT_ORDERS, type InvoiceQuery, type StatusFilter } from "@/lib/invoice-filters";
 
 const STATUS_LABELS: Record<StatusFilter, string> = {
@@ -41,7 +41,7 @@ export function InvoiceFilters({
   const set = (patch: Partial<InvoiceQuery>) => onChange({ ...query, ...patch });
 
   const always: StatusFilter[] = ["all", "unpaid", "paid", "scheduled", "recurring"];
-  const chips = statuses
+  const sheetOptions = statuses
     .filter((s) => always.includes(s) || (counts[s] ?? 0) > 0 || s === query.status)
     .map((s) => ({ value: s, label: <ChipLabel text={STATUS_LABELS[s]} count={counts[s]} /> }));
 
@@ -109,7 +109,7 @@ export function InvoiceFilters({
         </button>
       </div>
 
-      <SegmentedControl label="Status" options={chips} value={query.status} onChange={(status) => set({ status })} />
+      <SheetPicker label="Status" options={sheetOptions} value={query.status} onChange={(status) => set({ status })} />
 
       {open && (
         <div id={panelId} className="space-y-4 rounded-2xl bg-subtle p-4">
