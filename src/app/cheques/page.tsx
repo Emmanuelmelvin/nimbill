@@ -76,7 +76,7 @@ const TAB_HASH: Record<Tab, string> = { write: "", cash: "#cash", mine: "#mine" 
 const tabFromHash = (hash: string): Tab | null => (hash === "#cash" ? "cash" : hash === "#mine" ? "mine" : null);
 
 const KINDS = [
-  { value: "free" as RecipientKind, label: "Free (first to claim)" },
+  { value: "free" as RecipientKind, label: "Free to claim" },
   { value: "tag" as RecipientKind, label: "For a @tag" },
 ] as const;
 
