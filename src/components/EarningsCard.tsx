@@ -15,7 +15,7 @@ import {
 } from "@/lib/earnings";
 import { formatMoney, toUsd, type Fx, type Unit } from "@/lib/money";
 import { CurrencyLabel } from "./CurrencyIcon";
-import { Card, CoinAmount, CoinText, Eyebrow, SegmentedControl, cx } from "./ui";
+import { Card, CoinAmount, CoinText, Eyebrow, SegmentedControl, SheetPicker, cx } from "./ui";
 
 const BAR_GAP: Record<RangeKey, string> = { today: "gap-px", "7d": "gap-2", "30d": "gap-px", "90d": "gap-1", "1y": "gap-1", all: "gap-1" };
 
@@ -75,7 +75,7 @@ export function EarningsCard({
   return (
     <Card className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <SegmentedControl
+        <SheetPicker
           label="Period"
           options={RANGES}
           value={range}
