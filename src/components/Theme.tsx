@@ -20,10 +20,10 @@ const EVENT = "nimbill-theme-change";
 
 /** The signed-in app's own screens: the only pages that follow the chosen theme. */
 const APP_EXACT = ["/", "/pay", "/new", "/send", "/settings", "/wallet", "/invoices", "/cheques", "/save", "/withdraw"];
-const APP_PREFIX = ["/board"];
+const APP_PREFIX = ["/board", "/i/", "/c/"];
 
 export function isAppPath(path: string): boolean {
-  return APP_EXACT.includes(path) || APP_PREFIX.some((p) => path === p || path.startsWith(`${p}/`));
+  return APP_EXACT.includes(path) || APP_PREFIX.some((p) => path === p || path.startsWith(p) || path.startsWith(p.replace(/\/$/, "") + "/"));
 }
 
 function readPref(): ThemePref {
@@ -54,7 +54,7 @@ function apply(path: string) {
  * Kept in step with isAppPath and resolve above.
  */
 export const THEME_SCRIPT = `(function(){try{var p=location.pathname,e=${JSON.stringify(APP_EXACT)},x=${JSON.stringify(APP_PREFIX)};
-var app=e.indexOf(p)>=0||x.some(function(a){return p===a||p.indexOf(a+"/")===0});if(!app)return;
+var app=e.indexOf(p)>=0||x.some(function(a){return p===a||p.startsWith(a)||p.startsWith(a.replace(/\\/$/,"")+"/")||a.endsWith("/")&&p.startsWith(a)});if(!app)return;
 var v=localStorage.getItem("${KEY}");if(v!=="light"&&v!=="dark")v=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";
 document.documentElement.setAttribute("data-theme",v)}catch(_){}})();`;
 
