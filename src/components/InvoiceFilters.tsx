@@ -1,6 +1,6 @@
 "use client";
-import { useEffect, useId, useRef, useState } from "react";
-import { Dropdown, Field, Input, TextButton, cx } from "@/components/ui";
+import { useEffect, useId, useRef } from "react";
+import { Field, Input, Select, TextButton, cx } from "@/components/ui";
 import { activeFilterCount, DATE_RANGES, DEFAULT_QUERY, SORT_ORDERS, type InvoiceQuery, type StatusFilter } from "@/lib/invoice-filters";
 
 const STATUS_LABELS: Record<StatusFilter, string> = {
@@ -203,33 +203,40 @@ export function InvoiceFilters({
             <p className="pb-3 text-label font-medium text-muted">More filters</p>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               <Field label="Created" size="sm">
-                <Dropdown
+                <Select
                   aria-label="Created"
-                  labels="name"
-                  options={DATE_RANGES}
                   value={query.range}
-                  onChange={(range) => set({ range })}
-                />
+                  onChange={(e) => set({ range: e.target.value as InvoiceQuery["range"] })}
+                >
+                  {DATE_RANGES.map((o) => (
+                    <option key={o.value} value={o.value}>{o.label}</option>
+                  ))}
+                </Select>
               </Field>
               {currencies.length > 1 && (
                 <Field label="Currency" size="sm">
-                  <Dropdown
+                  <Select
                     aria-label="Currency"
-                    labels="name"
-                    options={[{ value: "all", label: "All" }, ...currencies.map((c) => ({ value: c, label: c }))]}
                     value={query.currency}
-                    onChange={(currency) => set({ currency })}
-                  />
+                    onChange={(e) => set({ currency: e.target.value })}
+                  >
+                    <option value="all">All</option>
+                    {currencies.map((c) => (
+                      <option key={c} value={c}>{c}</option>
+                    ))}
+                  </Select>
                 </Field>
               )}
               <Field label="Order" size="sm" className={currencies.length > 1 ? "col-span-2 sm:col-span-1" : undefined}>
-                <Dropdown
+                <Select
                   aria-label="Order"
-                  labels="name"
-                  options={SORT_ORDERS}
                   value={query.sort}
-                  onChange={(sort) => set({ sort })}
-                />
+                  onChange={(e) => set({ sort: e.target.value as InvoiceQuery["sort"] })}
+                >
+                  {SORT_ORDERS.map((o) => (
+                    <option key={o.value} value={o.value}>{o.label}</option>
+                  ))}
+                </Select>
               </Field>
             </div>
             {query.range === "custom" && (
