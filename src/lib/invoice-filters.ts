@@ -175,10 +175,10 @@ export function countByStatus(list: readonly FilterableInvoice[], q: InvoiceQuer
   return counts;
 }
 
-/** How many choices behind the Filters button differ from the defaults (dates, currency, order). */
+/** How many choices behind the Filters button differ from the defaults (status, dates, currency, order). */
 export function activeFilterCount(q: InvoiceQuery): number {
   const datesSet = q.range !== "any" && (q.range !== "custom" || !!q.from || !!q.to);
-  return (datesSet ? 1 : 0) + (q.currency !== "all" ? 1 : 0) + (q.sort !== DEFAULT_QUERY.sort ? 1 : 0);
+  return (q.status !== "all" ? 1 : 0) + (datesSet ? 1 : 0) + (q.currency !== "all" ? 1 : 0) + (q.sort !== DEFAULT_QUERY.sort ? 1 : 0);
 }
 
 /** The currencies used, most-used first, for the currency filter. */

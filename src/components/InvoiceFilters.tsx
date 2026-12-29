@@ -1,6 +1,6 @@
 "use client";
-import { useId, useState, type ReactNode } from "react";
-import { Dropdown, Field, Input, SheetPicker, TextButton, cx } from "@/components/ui";
+import { useEffect, useId, useRef, useState } from "react";
+import { Dropdown, Field, Input, TextButton, cx } from "@/components/ui";
 import { activeFilterCount, DATE_RANGES, DEFAULT_QUERY, SORT_ORDERS, type InvoiceQuery, type StatusFilter } from "@/lib/invoice-filters";
 
 const STATUS_LABELS: Record<StatusFilter, string> = {
@@ -15,9 +15,10 @@ const STATUS_LABELS: Record<StatusFilter, string> = {
 };
 
 /**
- * The bar above the invoice list: a search field, a Filters button (dates, currency, order) and a
- * row of status chips with counts. Chips with nothing in them are left out, except the ones that
- * always mean something (All, Unpaid, Paid, and Scheduled / Recurring where offered).
+ * The bar above the invoice list: a search field and a Filters button.
+ * The Filters button opens a bottom sheet containing:
+ *   - Status (All / Unpaid / Overdue / Paid / Cancelled / Expired / Scheduled / Recurring)
+ *   - Created date range, currency, sort order, and custom date range
  */
 export function InvoiceFilters({
   query,
@@ -29,29 +30,38 @@ export function InvoiceFilters({
   query: InvoiceQuery;
   onChange: (q: InvoiceQuery) => void;
   counts: Partial<Record<StatusFilter, number>>;
-  /** The chips to offer, in order. */
   statuses: readonly StatusFilter[];
-  /** Currencies on the invoices; the currency filter shows only when there are two or more. */
   currencies: readonly string[];
 }) {
-  const panelId = useId();
   const searchId = useId();
+  const panelId = useId();
+  const dialog = useRef<HTMLDialogElement>(null);
   const active = activeFilterCount(query);
-  const [open, setOpen] = useState(false);
   const set = (patch: Partial<InvoiceQuery>) => onChange({ ...query, ...patch });
 
+  const openSheet = () => dialog.current?.showModal();
+  const closeSheet = () => dialog.current?.close();
+
+  // Close on backdrop click
+  useEffect(() => {
+    const d = dialog.current;
+    if (!d) return;
+    const onBackdrop = (e: MouseEvent) => { if (e.target === d) d.close(); };
+    d.addEventListener("click", onBackdrop);
+    return () => d.removeEventListener("click", onBackdrop);
+  }, []);
+
   const always: StatusFilter[] = ["all", "unpaid", "paid", "scheduled", "recurring"];
-  const sheetOptions = statuses
-    .filter((s) => always.includes(s) || (counts[s] ?? 0) > 0 || s === query.status)
-    .map((s) => ({ value: s, label: <ChipLabel text={STATUS_LABELS[s]} count={counts[s]} /> }));
+  const visibleStatuses = statuses.filter(
+    (s) => always.includes(s) || (counts[s] ?? 0) > 0 || s === query.status,
+  );
 
   return (
     <div className="space-y-3">
+      {/* Search + Filters row */}
       <div className="flex gap-2">
         <div className="relative min-w-0 flex-1">
-          <label htmlFor={searchId} className="sr-only">
-            Search invoices
-          </label>
+          <label htmlFor={searchId} className="sr-only">Search invoices</label>
           <svg
             aria-hidden
             viewBox="0 0 20 20"
@@ -76,14 +86,14 @@ export function InvoiceFilters({
             className="pl-11 [&::-webkit-search-cancel-button]:cursor-pointer"
           />
         </div>
+
+        {/* Filters trigger */}
         <button
           type="button"
-          aria-expanded={open}
-          aria-controls={panelId}
-          onClick={() => setOpen((o) => !o)}
+          onClick={openSheet}
           className={cx(
             "inline-flex min-h-12 shrink-0 items-center gap-2 rounded-full border px-4 font-medium transition-[background-color,border-color,color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
-            open || active > 0
+            active > 0
               ? "border-ink bg-ink text-paper hover:bg-ink-soft"
               : "border-edge bg-paper text-ink hover:border-ink hover:bg-subtle",
           )}
@@ -103,79 +113,155 @@ export function InvoiceFilters({
           {active > 0 && (
             <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-paper px-1.5 text-caption font-medium text-ink tabular-nums">
               {active}
-              <span className="sr-only"> on</span>
+              <span className="sr-only"> active</span>
             </span>
           )}
         </button>
       </div>
 
-      <SheetPicker label="Status" options={sheetOptions} value={query.status} onChange={(status) => set({ status })} />
-
-      {open && (
-        <div id={panelId} className="space-y-4 rounded-2xl bg-subtle p-4">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <Field label="Created" size="sm">
-              <Dropdown aria-label="Created" labels="name" options={DATE_RANGES} value={query.range} onChange={(range) => set({ range })} />
-            </Field>
-            {currencies.length > 1 && (
-              <Field label="Currency" size="sm">
-                <Dropdown
-                  aria-label="Currency"
-                  labels="name"
-                  options={[{ value: "all", label: "All" }, ...currencies.map((c) => ({ value: c, label: c }))]}
-                  value={query.currency}
-                  onChange={(currency) => set({ currency })}
-                />
-              </Field>
-            )}
-            <Field label="Order" size="sm" className={currencies.length > 1 ? "col-span-2 sm:col-span-1" : undefined}>
-              <Dropdown aria-label="Order" labels="name" options={SORT_ORDERS} value={query.sort} onChange={(sort) => set({ sort })} />
-            </Field>
+      {/* Bottom-sheet filter panel */}
+      <dialog
+        ref={dialog}
+        aria-labelledby={`${panelId}-title`}
+        className={cx(
+          "fixed m-0 mt-auto w-full max-w-none rounded-t-3xl border-t border-line bg-paper p-0 text-ink",
+          "sheet-up backdrop:bg-black/60 sm:m-auto sm:max-w-sm sm:rounded-3xl sm:border",
+        )}
+      >
+        <div className="pb-[max(1.5rem,var(--safe-area-inset-bottom,0px),env(safe-area-inset-bottom,0px))]">
+          {/* Drag handle */}
+          <div className="flex justify-center pt-3 pb-1" aria-hidden>
+            <span className="h-1 w-10 rounded-full bg-edge" />
           </div>
-          {query.range === "custom" && (
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="From" htmlFor={`${panelId}-from`} size="sm">
-                <Input
-                  id={`${panelId}-from`}
-                  type="date"
-                  value={query.from}
-                  max={query.to || undefined}
-                  onChange={(e) => set({ from: e.target.value })}
+
+          {/* Title row */}
+          <div className="flex items-center justify-between px-6 py-3">
+            <p id={`${panelId}-title`} className="text-base font-semibold">Filters</p>
+            {active > 0 && (
+              <TextButton
+                onClick={() =>
+                  set({
+                    status: DEFAULT_QUERY.status,
+                    range: DEFAULT_QUERY.range,
+                    from: "",
+                    to: "",
+                    currency: DEFAULT_QUERY.currency,
+                    sort: DEFAULT_QUERY.sort,
+                  })
+                }
+              >
+                Reset all
+              </TextButton>
+            )}
+          </div>
+
+          {/* Status section */}
+          <div className="border-t border-line">
+            <p className="px-6 pt-4 pb-2 text-label font-medium text-muted">Status</p>
+            <ul>
+              {visibleStatuses.map((s, i) => {
+                const on = s === query.status;
+                const count = counts[s];
+                return (
+                  <li key={s} className={cx(i > 0 && "border-t border-line")}>
+                    <button
+                      type="button"
+                      onClick={() => set({ status: s })}
+                      className="flex w-full items-center justify-between px-6 py-3.5 text-left text-base transition-colors duration-150 hover:bg-subtle"
+                    >
+                      <span className={on ? "font-medium" : undefined}>{STATUS_LABELS[s]}</span>
+                      <span className="flex items-center gap-3">
+                        {count !== undefined && (
+                          <span className="tabular-nums text-sm text-muted">{count}</span>
+                        )}
+                        {on ? (
+                          <svg
+                            aria-hidden
+                            viewBox="0 0 16 16"
+                            className="h-5 w-5 shrink-0 text-accent"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.25"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <path d="M3.5 8.5l3 3 6-6.5" />
+                          </svg>
+                        ) : (
+                          <span className="h-5 w-5 shrink-0" aria-hidden />
+                        )}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+
+          {/* Date / currency / sort section */}
+          <div className="border-t border-line px-6 pt-4 pb-2">
+            <p className="pb-3 text-label font-medium text-muted">More filters</p>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <Field label="Created" size="sm">
+                <Dropdown
+                  aria-label="Created"
+                  labels="name"
+                  options={DATE_RANGES}
+                  value={query.range}
+                  onChange={(range) => set({ range })}
                 />
               </Field>
-              <Field label="To" htmlFor={`${panelId}-to`} size="sm">
-                <Input
-                  id={`${panelId}-to`}
-                  type="date"
-                  value={query.to}
-                  min={query.from || undefined}
-                  onChange={(e) => set({ to: e.target.value })}
+              {currencies.length > 1 && (
+                <Field label="Currency" size="sm">
+                  <Dropdown
+                    aria-label="Currency"
+                    labels="name"
+                    options={[{ value: "all", label: "All" }, ...currencies.map((c) => ({ value: c, label: c }))]}
+                    value={query.currency}
+                    onChange={(currency) => set({ currency })}
+                  />
+                </Field>
+              )}
+              <Field label="Order" size="sm" className={currencies.length > 1 ? "col-span-2 sm:col-span-1" : undefined}>
+                <Dropdown
+                  aria-label="Order"
+                  labels="name"
+                  options={SORT_ORDERS}
+                  value={query.sort}
+                  onChange={(sort) => set({ sort })}
                 />
               </Field>
             </div>
-          )}
-          <div className="flex items-center justify-between gap-3">
-            <TextButton
-              disabled={active === 0}
-              onClick={() =>
-                set({ range: DEFAULT_QUERY.range, from: "", to: "", currency: DEFAULT_QUERY.currency, sort: DEFAULT_QUERY.sort })
-              }
-            >
-              Reset
-            </TextButton>
-            <TextButton onClick={() => setOpen(false)}>Done</TextButton>
+            {query.range === "custom" && (
+              <div className="mt-3 grid grid-cols-2 gap-3">
+                <Field label="From" htmlFor={`${panelId}-from`} size="sm">
+                  <Input
+                    id={`${panelId}-from`}
+                    type="date"
+                    value={query.from}
+                    max={query.to || undefined}
+                    onChange={(e) => set({ from: e.target.value })}
+                  />
+                </Field>
+                <Field label="To" htmlFor={`${panelId}-to`} size="sm">
+                  <Input
+                    id={`${panelId}-to`}
+                    type="date"
+                    value={query.to}
+                    min={query.from || undefined}
+                    onChange={(e) => set({ to: e.target.value })}
+                  />
+                </Field>
+              </div>
+            )}
+          </div>
+
+          {/* Done */}
+          <div className="flex justify-end px-6 pt-2">
+            <TextButton muted={false} onClick={closeSheet}>Done</TextButton>
           </div>
         </div>
-      )}
+      </dialog>
     </div>
-  );
-}
-
-function ChipLabel({ text, count }: { text: string; count?: number }): ReactNode {
-  return (
-    <span className="inline-flex items-center gap-1.5">
-      {text}
-      {count !== undefined && <span className="tabular-nums opacity-60">{count}</span>}
-    </span>
   );
 }
