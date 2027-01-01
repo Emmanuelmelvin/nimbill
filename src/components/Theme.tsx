@@ -23,7 +23,9 @@ const APP_EXACT = ["/", "/pay", "/new", "/send", "/settings", "/wallet", "/invoi
 const APP_PREFIX = ["/board", "/i/", "/c/"];
 
 export function isAppPath(path: string): boolean {
-  return APP_EXACT.includes(path) || APP_PREFIX.some((p) => path === p || path.startsWith(p) || path.startsWith(p.replace(/\/$/, "") + "/"));
+  return (
+    APP_EXACT.includes(path) || APP_PREFIX.some((p) => path === p || path.startsWith(p) || path.startsWith(p.replace(/\/$/, "") + "/"))
+  );
 }
 
 function readPref(): ThemePref {

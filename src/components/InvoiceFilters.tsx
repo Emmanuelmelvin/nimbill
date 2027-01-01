@@ -46,22 +46,24 @@ export function InvoiceFilters({
   useEffect(() => {
     const d = dialog.current;
     if (!d) return;
-    const onBackdrop = (e: MouseEvent) => { if (e.target === d) d.close(); };
+    const onBackdrop = (e: MouseEvent) => {
+      if (e.target === d) d.close();
+    };
     d.addEventListener("click", onBackdrop);
     return () => d.removeEventListener("click", onBackdrop);
   }, []);
 
   const always: StatusFilter[] = ["all", "unpaid", "paid", "scheduled", "recurring"];
-  const visibleStatuses = statuses.filter(
-    (s) => always.includes(s) || (counts[s] ?? 0) > 0 || s === query.status,
-  );
+  const visibleStatuses = statuses.filter((s) => always.includes(s) || (counts[s] ?? 0) > 0 || s === query.status);
 
   return (
     <div className="space-y-3">
       {/* Search + Filters row */}
       <div className="flex gap-2">
         <div className="relative min-w-0 flex-1">
-          <label htmlFor={searchId} className="sr-only">Search invoices</label>
+          <label htmlFor={searchId} className="sr-only">
+            Search invoices
+          </label>
           <svg
             aria-hidden
             viewBox="0 0 20 20"
@@ -136,7 +138,9 @@ export function InvoiceFilters({
 
           {/* Title row */}
           <div className="flex items-center justify-between px-6 py-3">
-            <p id={`${panelId}-title`} className="text-base font-semibold">Filters</p>
+            <p id={`${panelId}-title`} className="text-base font-semibold">
+              Filters
+            </p>
             {active > 0 && (
               <TextButton
                 onClick={() =>
@@ -171,9 +175,7 @@ export function InvoiceFilters({
                     >
                       <span className={on ? "font-medium" : undefined}>{STATUS_LABELS[s]}</span>
                       <span className="flex items-center gap-3">
-                        {count !== undefined && (
-                          <span className="tabular-nums text-sm text-muted">{count}</span>
-                        )}
+                        {count !== undefined && <span className="text-sm text-muted tabular-nums">{count}</span>}
                         {on ? (
                           <svg
                             aria-hidden
@@ -203,38 +205,32 @@ export function InvoiceFilters({
             <p className="pb-3 text-label font-medium text-muted">More filters</p>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               <Field label="Created" size="sm">
-                <Select
-                  aria-label="Created"
-                  value={query.range}
-                  onChange={(e) => set({ range: e.target.value as InvoiceQuery["range"] })}
-                >
+                <Select aria-label="Created" value={query.range} onChange={(e) => set({ range: e.target.value as InvoiceQuery["range"] })}>
                   {DATE_RANGES.map((o) => (
-                    <option key={o.value} value={o.value}>{o.label}</option>
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
                   ))}
                 </Select>
               </Field>
               {currencies.length > 1 && (
                 <Field label="Currency" size="sm">
-                  <Select
-                    aria-label="Currency"
-                    value={query.currency}
-                    onChange={(e) => set({ currency: e.target.value })}
-                  >
+                  <Select aria-label="Currency" value={query.currency} onChange={(e) => set({ currency: e.target.value })}>
                     <option value="all">All</option>
                     {currencies.map((c) => (
-                      <option key={c} value={c}>{c}</option>
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
                     ))}
                   </Select>
                 </Field>
               )}
               <Field label="Order" size="sm" className={currencies.length > 1 ? "col-span-2 sm:col-span-1" : undefined}>
-                <Select
-                  aria-label="Order"
-                  value={query.sort}
-                  onChange={(e) => set({ sort: e.target.value as InvoiceQuery["sort"] })}
-                >
+                <Select aria-label="Order" value={query.sort} onChange={(e) => set({ sort: e.target.value as InvoiceQuery["sort"] })}>
                   {SORT_ORDERS.map((o) => (
-                    <option key={o.value} value={o.value}>{o.label}</option>
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
                   ))}
                 </Select>
               </Field>
@@ -265,7 +261,9 @@ export function InvoiceFilters({
 
           {/* Done */}
           <div className="flex justify-end px-6 pt-2">
-            <TextButton muted={false} onClick={closeSheet}>Done</TextButton>
+            <TextButton muted={false} onClick={closeSheet}>
+              Done
+            </TextButton>
           </div>
         </div>
       </dialog>

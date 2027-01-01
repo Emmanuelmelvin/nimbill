@@ -109,9 +109,12 @@ test("chip counts follow the other filters", () => {
   expect(acme).toMatchObject({ all: 2, unpaid: 1, overdue: 0, paid: 1 });
 });
 
-test("the Filters button counts dates, currency and order, not search or status", () => {
-  expect(activeFilterCount(q({ search: "x", status: "paid" }))).toBe(0);
+test("the Filters button counts status, dates, currency and order, not search", () => {
+  expect(activeFilterCount(q({}))).toBe(0);
+  expect(activeFilterCount(q({ search: "x" }))).toBe(0);
+  expect(activeFilterCount(q({ search: "x", status: "paid" }))).toBe(1);
   expect(activeFilterCount(q({ range: "custom" }))).toBe(0);
   expect(activeFilterCount(q({ range: "custom", from: "2026-01-01" }))).toBe(1);
   expect(activeFilterCount(q({ range: "30d", currency: "NGN", sort: "amount" }))).toBe(3);
+  expect(activeFilterCount(q({ status: "overdue", range: "30d", currency: "NGN", sort: "amount" }))).toBe(4);
 });
