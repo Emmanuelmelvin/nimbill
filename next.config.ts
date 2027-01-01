@@ -4,7 +4,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // PGlite (local dev database) ships WASM + data files that must not be bundled; winston loads
   // its transports dynamically and runs best unbundled on the server.
-  serverExternalPackages: ["@electric-sql/pglite", "winston", "winston-transport"],
+  serverExternalPackages: ["@electric-sql/pglite", "pg", "winston", "winston-transport"],
   // CI type checks in its own job (bun check, the same tsconfig and route types), so its Build job
   // sets NIMBILL_CI_TYPECHECKED to skip this copy. Every other build, Vercel's included, still checks.
   typescript: { ignoreBuildErrors: process.env.NIMBILL_CI_TYPECHECKED === "1" },

@@ -268,7 +268,7 @@ async function spawnInvoiceForSchedule(rec: RecurringInvoice, issueDate: string)
 /**
  * Give a claimed cycle back after its invoice could not be created, so the next run retries it
  * instead of silently skipping a billing period. Only applies while nobody has moved the schedule
- * since our claim. (The Neon HTTP driver has no interactive transactions, hence this compensation.)
+ * since our claim. (The app uses no interactive transactions, so it works on every driver, hence this compensation.)
  */
 async function releaseClaim(rec: RecurringInvoice, claimedNextRunDate: string): Promise<void> {
   const db = await getDb();

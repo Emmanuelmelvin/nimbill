@@ -19,6 +19,10 @@ The worker runs the web app's own code from `src/lib` (the same payment matching
 so the two can't disagree about whether an invoice is paid. Node runs the TypeScript directly; there
 is no build step.
 
+The frequent jobs (`deliver`, `withdraw`, `payin`) first ask the database for a single row, and read or
+claim whole rows only when there is something to do. That keeps an idle worker's traffic small enough
+for a free database plan without checking less often.
+
 ## Environment
 
 | Variable                               | Required  | Notes                                                                                                                      |
@@ -52,7 +56,7 @@ bun run worker -- --once
 ```
 
 Locally, give the web app and the worker the same Postgres `DATABASE_URL` (a local Postgres or a
-Neon dev branch). The embedded development database (`.data/pglite`) can only be open in **one**
+separate development database). The embedded development database (`.data/pglite`) can only be open in **one**
 process: with it, stop `bun run dev` first and pass `--embedded-db` (the worker refuses to start on
 it otherwise, because two processes on it overwrite each other's data):
 

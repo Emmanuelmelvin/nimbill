@@ -7,8 +7,8 @@ import type { GiftCard, GiftCardKind, GiftCardUse, Invoice } from "./db/schema";
 // apart, with no import of lib/invoices.ts, so markPaid can call it without an import cycle.
 //
 // A card's balance only ever moves inside one SQL statement that also moves the matching
-// gift_card_uses row and the invoice, so the three can never disagree: neon-http has no
-// interactive transactions, and a single statement is all-or-nothing on every driver.
+// gift_card_uses row and the invoice, so the three can never disagree: a single statement is
+// all-or-nothing on every driver, and not all of them have interactive transactions.
 
 /** Whole cents of a decimal string ("1500.5" → 150050). Amounts here always have 2 decimals. */
 export const toCents = (s: string | number | null | undefined) => Math.round(Number(s ?? 0) * 100);

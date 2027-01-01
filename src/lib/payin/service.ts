@@ -219,23 +219,24 @@ export async function reportOpenPayins(now = Date.now()): Promise<Record<string,
 export async function advanceOpenPayins(limit = 50): Promise<number> {
   if (!payinsLive()) return 0;
   const db = await getDb();
-  const open = await db
-    .select()
+  const due = and(
+    inArray(schema.payins.status, OPEN),
+    gt(schema.payins.createdAt, new Date(Date.now() - WATCH_FOR_MS)),
+    // Still within the time the client was given, or not checked for a while.
+    or(
+      gt(schema.payins.deadline, new Date()),
+      isNull(schema.payins.checkedAt),
+      lt(schema.payins.checkedAt, new Date(Date.now() - LATE_CHECK_EVERY_MS)),
+    ),
+  );
+  // Asked every 10 seconds and usually there is nothing: look for one row before reading whole ones.
+  const [any] = await db
+    .select({ one: sql`1` })
     .from(schema.payins)
-    .where(
-      and(
-        inArray(schema.payins.status, OPEN),
-        gt(schema.payins.createdAt, new Date(Date.now() - WATCH_FOR_MS)),
-        // Still within the time the client was given, or not checked for a while.
-        or(
-          gt(schema.payins.deadline, new Date()),
-          isNull(schema.payins.checkedAt),
-          lt(schema.payins.checkedAt, new Date(Date.now() - LATE_CHECK_EVERY_MS)),
-        ),
-      ),
-    )
-    .orderBy(schema.payins.checkedAt)
-    .limit(limit);
+    .where(due)
+    .limit(1);
+  if (!any) return 0;
+  const open = await db.select().from(schema.payins).where(due).orderBy(schema.payins.checkedAt).limit(limit);
   let moved = 0;
   for (const p of open) {
     try {
