@@ -2,6 +2,7 @@ import type { ComponentType } from "react";
 import GiftCards from "./gift-cards";
 import HowWeBuiltCheques from "./how-we-built-cheques";
 import MoneyInToMoneyOut from "./money-in-to-money-out";
+import NimToLocalCurrency from "./nim-to-local-currency";
 import NonCustodialForMerchants from "./non-custodial-for-merchants";
 import PayFromAnyChain from "./pay-from-any-chain";
 import PayWithNimBill from "./pay-with-nimbill";
@@ -33,6 +34,20 @@ const cover = (slug: string, alt: string) => ({ src: `/blog/covers/${slug}.svg`,
 const MERCICHIDI = { name: "mercichidi", url: "https://x.com/mercichidi" };
 
 export const POSTS: Post[] = [
+  {
+    slug: "nim-to-local-currency",
+    title: "Our New Year's resolution: turning NIM into naira and other local currencies",
+    description:
+      "The biggest challenge in building NimBill is the step from NIM to the money people spend every day. We want to build it into NimBill, and release it as an API that other builders can use. Here is the plan, and what we're waiting on.",
+    date: "2027-01-01",
+    author: MERCICHIDI,
+    tags: ["Behind the Scenes", "Developers"],
+    cover: cover(
+      "nim-to-local-currency",
+      "A NIM card with a dashed arrow to a naira card, and the two places we plan to offer it: in NimBill, and as an API",
+    ),
+    Body: NimToLocalCurrency,
+  },
   {
     slug: "store-to-paid-order",
     title: "From an empty store to a paid order: a Pay with NimBill tutorial",
