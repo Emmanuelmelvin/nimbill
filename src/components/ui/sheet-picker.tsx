@@ -48,7 +48,7 @@ export function SheetPicker<T extends string>({
         type="button"
         onClick={open}
         className={cx(
-          "inline-flex items-center gap-1.5 rounded-full border border-edge bg-paper px-4 font-medium transition-[background-color,border-color] duration-150 hover:border-ink hover:bg-subtle min-h-11 text-base",
+          "inline-flex min-h-11 items-center gap-1.5 rounded-full border border-edge bg-paper px-4 text-base font-medium transition-[background-color,border-color] duration-150 hover:border-ink hover:bg-subtle",
           className,
         )}
       >

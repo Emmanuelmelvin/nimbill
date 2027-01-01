@@ -175,7 +175,7 @@ export function InvoiceFilters({
                     >
                       <span className={on ? "font-medium" : undefined}>{STATUS_LABELS[s]}</span>
                       <span className="flex items-center gap-3">
-                        {count !== undefined && <span className="tabular-nums text-sm text-muted">{count}</span>}
+                        {count !== undefined && <span className="text-sm text-muted tabular-nums">{count}</span>}
                         {on ? (
                           <svg
                             aria-hidden
