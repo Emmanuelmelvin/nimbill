@@ -53,13 +53,7 @@ export function SheetPicker<T extends string>({
         )}
       >
         <span>{selected?.label ?? label}</span>
-        <svg
-          aria-hidden
-          width="12"
-          height="12"
-          viewBox="0 0 12 12"
-          className="shrink-0 text-muted"
-        >
+        <svg aria-hidden width="12" height="12" viewBox="0 0 12 12" className="shrink-0 text-muted">
           <path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="square" />
         </svg>
       </button>
