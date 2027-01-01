@@ -269,8 +269,23 @@ export async function reportBacklog(now = Date.now()): Promise<number | null> {
   return overdue;
 }
 
+/**
+ * Is anything due? The worker asks this every 2 seconds and the answer is nearly always no, so it
+ * reads one column of at most one row instead of claiming (which describes every column each time).
+ */
+async function anythingDue(): Promise<boolean> {
+  const db = await getDb();
+  const rows = await db
+    .select({ one: sql`1` })
+    .from(schema.webhookEvents)
+    .where(and(eq(schema.webhookEvents.status, "pending"), lte(schema.webhookEvents.nextAttemptAt, sql`now()`)))
+    .limit(1);
+  return rows.length > 0;
+}
+
 /** Claim and send everything that is due. Returns how many events were tried. */
 export async function deliverDue(limit = 20): Promise<number> {
+  if (!(await anythingDue())) return 0;
   const events = await claimDue(limit);
   await Promise.all(events.map(deliver));
   return events.length;

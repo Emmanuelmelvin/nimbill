@@ -395,19 +395,21 @@ export async function listWithdrawals(nimiqAddress: string, limit = 15): Promise
 export async function advanceOpenWithdrawals(limit = 25): Promise<number> {
   const db = await getDb();
   const rescueSince = new Date(Date.now() - CANCEL_RESCUE_MS);
-  const open = await db
-    .select()
+  const due = and(
+    or(
+      inArray(schema.withdrawals.status, OPEN),
+      and(eq(schema.withdrawals.status, "cancelled"), gt(schema.withdrawals.createdAt, rescueSince)),
+    ),
+    lt(schema.withdrawals.updatedAt, new Date(Date.now() - 4_000)),
+  );
+  // Asked every 5 seconds and usually there is nothing: look for one row before reading whole ones.
+  const [any] = await db
+    .select({ one: sql`1` })
     .from(schema.withdrawals)
-    .where(
-      and(
-        or(
-          inArray(schema.withdrawals.status, OPEN),
-          and(eq(schema.withdrawals.status, "cancelled"), gt(schema.withdrawals.createdAt, rescueSince)),
-        ),
-        lt(schema.withdrawals.updatedAt, new Date(Date.now() - 4_000)),
-      ),
-    )
-    .limit(limit);
+    .where(due)
+    .limit(1);
+  if (!any) return 0;
+  const open = await db.select().from(schema.withdrawals).where(due).limit(limit);
   for (const w of open) {
     try {
       await advance(w);

@@ -218,7 +218,7 @@ In a desktop browser the app works too, but wallet actions show an "Open in Nimi
 
 - **Next.js 16** (App Router, TypeScript, Tailwind CSS 4), mobile-first
 - **@nimiq/mini-app-sdk** for the Nimiq provider; **viem** for ERC-20 encoding
-- **Postgres** via Drizzle ORM: [Neon](https://neon.tech) in production, embedded [PGlite](https://pglite.dev) locally (zero setup)
+- **Postgres** via Drizzle ORM: [Supabase](https://supabase.com) in production, embedded [PGlite](https://pglite.dev) locally (zero setup)
 - **Nimiq RPC** ([rpc.nimiqwatch.com](https://rpc.nimiqwatch.com)), **Polygon RPC**, **NEAR Intents 1Click API** (cross-chain payins), **Lendaswap** (withdrawals), **CoinGecko** prices and the **Nimiq Validators API**
 - `@noble/curves` and `@noble/hashes` for signature verification and cheque keys
 - A small **webhook worker** (Node, no build step, no open port) that runs the app's own code from `src/lib`
@@ -249,10 +249,10 @@ bun run test:api        # 130+ end-to-end API checks against the running dev ser
 
 Git hooks ([hk](https://hk.jdx.dev), configured in `hk.pkl`): before a commit, the staged files are formatted and linted; before a push, the same checks as CI run, then the tests your branch can reach. Install hk once (`mise use hk`, `brew install hk` or a [release binary](https://github.com/jdx/hk/releases)), then run `hk install` in this folder.
 
-## Deploy (Vercel + Neon)
+## Deploy (Vercel + Supabase)
 
 1. Push this repo to GitHub (public, MIT).
-2. Create a free Postgres database on [neon.tech](https://neon.tech) and copy the connection string.
+2. Create a free Postgres database on [supabase.com](https://supabase.com) and copy the connection string of the shared pooler in transaction mode (port 6543). Keep the app's tables in a schema of their own, owned by a role of their own with that schema as its `search_path`: Supabase's Data API exposes the `public` schema.
 3. Import the repo on [vercel.com/new](https://vercel.com/new) and add these environment variables: `DATABASE_URL`, `SESSION_SECRET` (32+ random characters), `CHEQUE_KEY_SECRET` (recommended: 32+ random characters, never rotate it while cheques are open), `DEMO_MERCHANT_ADDRESS` (your Nimiq address), and `WEBHOOK_KEY_SECRET` (32+ random characters) if stores will use webhooks. Tables are created automatically on first request.
 4. Open `https://<your-app>.vercel.app` in Nimiq Pay → Mini Apps → Custom URL, and pay the sample invoice to check it end to end.
 5. For webhooks, run the worker on any container host (Fly.io, Railway, Render, a VPS) with the same `DATABASE_URL` and `WEBHOOK_KEY_SECRET`, plus `SITE_URL`: `docker build -f worker/Dockerfile -t nimbill-worker .` ([details](worker/README.md)).
